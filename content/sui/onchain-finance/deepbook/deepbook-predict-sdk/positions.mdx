@@ -71,13 +71,13 @@ Every function is a member of `client.predict`, which [DeepBook Predict SDK](/on
 
 ## How do queued orders work? {#queued-orders}
 
-A mint or an early sell is a queued order. You place it with its limits and its money, it waits in its market's queue until Pyth Lazer publishes its signed price for the order's price instant, τ, about 800 ms after placement, and a keeper or any other caller then fills it at that price or refunds it.
+A mint or an early sell is a queued order. Its price instant, τ (tau), is the moment, about 800 ms after placement, whose price fills the order. You place the order with its limits and its money, it waits in its market's queue until Pyth Lazer publishes its signed price for τ, and a keeper or any other caller then fills it at that price or refunds it.
 
 A queued order differs from an immediate trade in 4 ways:
 
 - **Placement and fill are separate transactions.** The enqueue debits the order's budget and a flat order fee into the order's escrow and returns a record ID. The fill lands about a second later in another caller's transaction. Unused budget comes back at the fill.
 - **The slippage is cents per contract.** `slippageCents` bounds how far the all-in price per `$1` of payout might rise above the quote's price without the fee subsidy, so `slippageCents: 10` lets a contract quoted at 42 cents before the subsidy fill at up to 52 cents, fees included. It is never a percentage. `'auto'` sizes it from a model of the price's movement until τ.
-- **A filled mint is an Open record.** It stays in the market's queue rather than entering the account, so `read.positions` does not list it. Follow it by its record ID, sell it with another queued order, and let the queue's settlement walk pay it after expiry.
+- **A filled mint is an Open record.** It stays in the market's queue rather than entering the account, so `read.positions` does not list it. Follow it by its record ID, sell it with another queued order, and let the queue's [settlement walk](#settlement) pay it after expiry.
 - **A refund is a normal outcome.** An order that misses its limits at τ, or that the market cannot cover, gets a refund with a reason code, and a refund for the order's own limits or for admission keeps the order fee.
 
 ### `read.executionMode` {#execution-mode}
@@ -171,13 +171,13 @@ Keepers refund an order still unfinished 5 seconds after its τ, so these builde
 
 ### `read.settlement` and `cost.settledPayout` {#settlement}
 
-After expiry, `read.market`, `read.price`, and the quotes abort with `ELivePricingExpired`, and the queue's keeper settles the market, pays each Open record, and deletes it, usually within seconds. `read.settlement(m)` still works: it returns the settlement price as a decimal and as `settlementPriceRaw`, with `tickSizeRaw`, or `settled: false` until a keeper settles. Pass the stored `orderId` with those 2 raw values to `cost.settledPayout` for what the position is owed at that price, in raw USDC. That is a calculation, not proof of payment: the payout walk's `OpenRecordSettled` event is the payment to the account's receive address, and a record the walk skipped, because the market was short of cash or the address was denied, emits `OpenRecordPayoutSkipped` instead and stays Open until `tx.payOpen` pays it. `read.pendingFunds(owner)` reports refunds, sell proceeds, and payouts that reached the account but are not settled into its stored balance yet, which `read.balance` already counts.
+After expiry, `read.market`, `read.price`, and the quotes abort with `ELivePricingExpired`, and the queue's keeper settles the market and then runs the settlement walk, which pays each Open record and deletes it, usually within seconds. `read.settlement(m)` still works: it returns the settlement price as a decimal and as `settlementPriceRaw`, with `tickSizeRaw`, or `settled: false` until a keeper settles. Pass the stored `orderId` with those 2 raw values to `cost.settledPayout` for what the position is owed at that price, in raw USDC. That is a calculation, not proof of payment: the payout walk's `OpenRecordSettled` event is the payment to the account's receive address, and a record the walk skipped, because the market was short of cash or the address was denied, emits `OpenRecordPayoutSkipped` instead and stays Open until `tx.payOpen` pays it. `read.pendingFunds(owner)` reports refunds, sell proceeds, and payouts that reached the account but are not settled into its stored balance yet, which `read.balance` already counts.
 
 <ImportContent source="packages/deepbook-v3/src/predict/client.ts" mode="code" org="MystenLabs" repo="ts-sdks" branch="26f6fdfae9604d08f27ebe150f1533fb95800422" lines="2973-2973" />
 
 ### Queue decoders {#queue-decoders}
 
-`decode.queueEvents` returns every queue event in a result, tagged and in chain order, and `queue.reduceOrderEvents` folds a stream of them into the same order states the reads return, for an indexer or an event feed. The typed decoders are `decode.cohortCommits`, `decode.queuedFills`, `decode.queuedRefunds`, `decode.openRecordPayouts`, `decode.marketPayoutsCompleted`, `decode.recordFunds`, and `decode.queueOps`. They match the order-flow package's events against its original ID, and `decode.queuedFills` sits beside `decode.mints` and `decode.redeems`, which still read the Predict `OrderMinted` and `LiveOrderRedeemed` that every fill emits.
+`decode.queueEvents` returns every queue event in a result, tagged and in chain order, and `queue.reduceOrderEvents` folds a stream of them into the same order states the reads return, for an indexer or an event feed. The typed decoders are `decode.cohortCommits`, `decode.queuedFills`, `decode.queuedRefunds`, `decode.openRecordPayouts`, `decode.marketPayoutsCompleted`, `decode.recordFunds`, and `decode.queueOps`. They match the order-flow package's events against its original ID. `decode.queuedFills` sits beside `decode.mints` and `decode.redeems`, which still read the Predict event that each fill emits: `decode.mints` reads the `OrderMinted` event of a mint fill, and `decode.redeems` reads the `LiveOrderRedeemed` event of a sell fill.
 
 ### Queued-order examples {#queued-examples}
 
@@ -217,7 +217,7 @@ Use `read.quoteMint` to quote an exact payout quantity. It returns a `Promise<Mi
 
 - `trading`: The trading fee before the sponsor subsidy, summed over the finite boundaries of the range.
 - `subsidy`: The sponsor-funded part of the trading fee, which you do not pay.
-- `builder`: The builder add-on. On protocol version 5 an account quote charges none, because an order pays a builder fee only when it names one, as [Name a builder fee](/onchain-finance/deepbook/deepbook-predict/contract-information/predict#builder-fees) describes.
+- `builder`: The builder add-on. On protocol version 5 an account quote charges none, because an order pays a builder fee only when it names one, as [Name a builder fee](/onchain-finance/deepbook/deepbook-predict/contract-information/predict) describes.
 - `penalty`: The retired congestion surcharge, 0 on a queued preview.
 - `referral`: The part of the trading fee that the protocol routes to a referrer, 0 unless the account has a referrer.
 - `inventoryImpact`: The inventory-impact charge, a separate charge that `cost` includes.
@@ -234,11 +234,11 @@ For a preview that costs no chain call at all, [Predict Cost SDK](/onchain-finan
 
 ### Why do the immediate builders abort? {#immediate-builders}
 
-`tx.mint`, `tx.mintAmount`, and `tx.mintCost` build the [retired immediate mints](/onchain-finance/deepbook/deepbook-predict/contract-information/predict#mint-a-position), `tx.redeem` builds the retired live close, and `read.quoteRedeem` quotes it. Every call they build aborts with `EDelayedExecutionRequired` on both networks, and version 2.7.0 deprecates the 5 functions. Build every trade with [`tx.enqueuePlan`](#enqueue-plan) or the `enqueue*` builders instead, and quote an early sell with `read.planSell` or `read.quoteSell`.
+`tx.mint`, `tx.mintAmount`, and `tx.mintCost` build the [retired immediate mints](/onchain-finance/deepbook/deepbook-predict/contract-information/predict), `tx.redeem` builds the retired live close, and `read.quoteRedeem` quotes it. Every call they build aborts with `EDelayedExecutionRequired` on both networks, and version 2.7.0 deprecates the 5 functions. Build every trade with [`tx.enqueuePlan`](#enqueue-plan) or the `enqueue*` builders instead, and quote an early sell with `read.planSell` or `read.quoteSell`.
 
 ### `tx.claimSettled` {#claim-settled}
 
-`tx.claimSettled` builds the owner-authorized `redeem_settled` for a position held in the account, which only an immediate mint from before the delayed-execution cutover created. Protocol version 5 retires `redeem_settled`, so the transaction it builds aborts with `EDelayedExecutionRequired` on both networks, as [Retired settled redemption](/onchain-finance/deepbook/deepbook-predict/contract-information/predict#redeem-a-position) describes. Through protocol version 4 it worked this way, and it returns a `Promise<Transaction>`. A settled claim always closes the order in full, so the builder takes no quantity, and the order ID identifies the position, so it takes no side or strike. The payout is the full quantity when the settlement price lands inside the position's range and 0 otherwise. It does not pay a queued fill, which the queue's settlement walk pays instead.
+`tx.claimSettled` builds the owner-authorized `redeem_settled` for a position held in the account, which only an immediate mint from before the delayed-execution cutover created. Protocol version 5 retires `redeem_settled`, so the transaction it builds aborts with `EDelayedExecutionRequired` on both networks, as [Retired settled redemption](/onchain-finance/deepbook/deepbook-predict/contract-information/predict) describes. Through protocol version 4 it worked this way, and it returns a `Promise<Transaction>`. A settled claim always closes the order in full, so the builder takes no quantity, and the order ID identifies the position, so it takes no side or strike. The payout is the full quantity when the settlement price lands inside the position's range and 0 otherwise. It does not pay a queued fill, which the queue's settlement walk pays instead.
 
 Through protocol version 4, a claim before settlement aborted with `EMarketNotSettled`, and expiry alone does not settle a market. Settlement runs through the permissionless `expiry_market::try_settle`, which the SDK does not build.
 
