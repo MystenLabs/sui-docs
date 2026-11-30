@@ -70,25 +70,25 @@ answer: >-
   @mysten/deepbook-v3 SDK returns both networks' identifiers.
 ---
 
-DeepBook Predict runs on Sui Mainnet and Sui Testnet as 2 separate deployments, `deepbook-predict-mainnet` and `deepbook-predict-testnet`. Both run `predict` protocol version 5, `deepbook_predict_orders` protocol version 2, and `sessions` protocol version 4, together with the `deepbook_predict_math`, `propbook`, `account`, and `deepbook_core_account` versions they link, so every trade is a [queued order](/onchain-finance/deepbook/deepbook-predict/contract-information/predict) and the 2 networks expose the same entrypoints. Version 2.13.0 or later of [`@mysten/deepbook-v3`](https://www.npmjs.com/package/@mysten/deepbook-v3) returns the identifiers on this page from `getConfig`, as [DeepBook Predict SDK](/onchain-finance/deepbook/deepbook-predict-sdk#client) explains.
+DeepBook Predict runs on Sui Mainnet and Sui Testnet as 2 separate deployments, `deepbook-predict-mainnet` and `deepbook-predict-testnet`. Both run `predict` protocol version 5, `deepbook_predict_orders` protocol version 2, and `sessions` protocol version 4, together with the `deepbook_predict_math`, `propbook`, `account`, and `deepbook_core_account` versions they link, so every trade is a [queued order](/onchain-finance/deepbook/deepbook-predict/contract-information/predict#queued-orders) and the 2 networks expose the same entrypoints. Version 2.13.0 or later of [`@mysten/deepbook-v3`](https://www.npmjs.com/package/@mysten/deepbook-v3) returns the identifiers on this page from `getConfig`, as [DeepBook Predict SDK](/onchain-finance/deepbook/deepbook-predict-sdk#client) explains.
 
 The Mainnet publish comes from DeepBookV3 source commit [`7b169bde`](https://github.com/MystenLabs/deepbookv3/tree/7b169bde2c2a25fee3ac9aa4686e346309bfe570/packages/predict), and the original Testnet publish from source commit [`4d752fb8`](https://github.com/MystenLabs/deepbookv3/tree/4d752fb82d909a821c85bcc5d3963725efb546f4/packages/predict), whose Move sources are byte-identical to the Mainnet ones. Both networks then took the same 4 upgrades:
 
 | **Protocol version** | **What it added** | **Source commit** |
 | --- | --- | --- |
-| 2 | The [`mint_exact_cost`](/onchain-finance/deepbook/deepbook-predict/contract-information/predict) all-in budget entrypoint and its session wrapper, in `predict` and `sessions` version 2. Protocol version 4 retired both in favor of the `enqueue_exact_cost` queued order. | [`8d7d42a0`](https://github.com/MystenLabs/deepbookv3/tree/8d7d42a0f48bc6434bc282d45d2403809b4e492c/packages/predict) |
-| 3 | [`plp::add_usdc_to_plp`](/onchain-finance/deepbook/deepbook-predict/contract-information/vault) | [`abb4cfd9`](https://github.com/MystenLabs/deepbookv3/tree/abb4cfd93b2e51f7925941fe5d53b3fe70fc140c/packages/predict) |
+| 2 | The [`mint_exact_cost`](/onchain-finance/deepbook/deepbook-predict/contract-information/predict#mint-a-position) all-in budget entrypoint and its session wrapper, in `predict` and `sessions` version 2. Protocol version 4 retired both in favor of the `enqueue_exact_cost` queued order. | [`8d7d42a0`](https://github.com/MystenLabs/deepbookv3/tree/8d7d42a0f48bc6434bc282d45d2403809b4e492c/packages/predict) |
+| 3 | [`plp::add_usdc_to_plp`](/onchain-finance/deepbook/deepbook-predict/contract-information/vault#add-usdc) | [`abb4cfd9`](https://github.com/MystenLabs/deepbookv3/tree/abb4cfd93b2e51f7925941fe5d53b3fe70fc140c/packages/predict) |
 | 4 | Delayed execution: the queued-order flow, `sessions` protocol version 3, and the new `deepbook_predict_orders` and `deepbook_predict_math` packages. The immediate mint and live-redeem entrypoints abort. | [`29117434`](https://github.com/MystenLabs/deepbookv3/tree/2911743402372d3e79ab5d48a0f9ed64f1a32159/packages/predict), with Mainnet built from the byte-identical `98128174` |
-| 5 | [Builder fees named on each order](/onchain-finance/deepbook/deepbook-predict/contract-information/predict), [fee bands](/onchain-finance/deepbook/deepbook-predict/design), the admin-managed [cadence table](/onchain-finance/deepbook/deepbook-predict/contract-information/registry), narrower entry bands at market creation, and SVI priced at 1e18, together with `deepbook_predict_orders` protocol version 2, `sessions` protocol version 4, and new versions of `propbook`, `deepbook_predict_math`, and `account`. `redeem_settled` and `redeem_settled_permissionless` abort. | [`046ffd1e`](https://github.com/MystenLabs/deepbookv3/tree/046ffd1e2af6ae511146a0fcb92f5eb8a7e843af/packages/predict) |
+| 5 | [Builder fees named on each order](/onchain-finance/deepbook/deepbook-predict/contract-information/predict#builder-fees), [fee bands](/onchain-finance/deepbook/deepbook-predict/design#fee-bands), the admin-managed [cadence table](/onchain-finance/deepbook/deepbook-predict/contract-information/registry#cadence-configuration), narrower entry bands at market creation, and SVI priced at 1e18, together with `deepbook_predict_orders` protocol version 2, `sessions` protocol version 4, and new versions of `propbook`, `deepbook_predict_math`, and `account`. `redeem_settled` and `redeem_settled_permissionless` abort. | [`046ffd1e`](https://github.com/MystenLabs/deepbookv3/tree/046ffd1e2af6ae511146a0fcb92f5eb8a7e843af/packages/predict) |
 
 An integration built for protocol version 4 meets these differences:
 
-- **Builder fees:** An order pays a builder fee only when it names a `BuilderCode` and a fee per contract through a `_with_builder` entrypoint, capped at `builder_fee_cap`. A code attached to the account no longer affects fees, and the account quotes charge no builder fee. See [Name a builder fee](/onchain-finance/deepbook/deepbook-predict/contract-information/predict).
-- **Settled redemption:** `redeem_settled`, `redeem_settled_permissionless`, and the Sessions `redeem_settled` wrapper always abort, and the settled-redeem keeper allowlist setters abort with `ESettledRedeemRetired`. See [Retired settled redemption](/onchain-finance/deepbook/deepbook-predict/contract-information/predict).
-- **Fees:** A market created after an admin sets fee bands charges a multiple of the trading fee inside them. See [Fee bands](/onchain-finance/deepbook/deepbook-predict/design).
-- **Cadences:** Cadence IDs index a table that `registry::add_cadence` can extend past the 6 built-in cadences, so read the periods with `registry::cadence_periods` rather than hardcoding 6. See [Registry](/onchain-finance/deepbook/deepbook-predict/contract-information/registry).
+- **Builder fees:** An order pays a builder fee only when it names a `BuilderCode` and a fee per contract through a `_with_builder` entrypoint, capped at `builder_fee_cap`. A code attached to the account no longer affects fees, and the account quotes charge no builder fee. See [Name a builder fee](/onchain-finance/deepbook/deepbook-predict/contract-information/predict#builder-fees).
+- **Settled redemption:** `redeem_settled`, `redeem_settled_permissionless`, and the Sessions `redeem_settled` wrapper always abort, and the settled-redeem keeper allowlist setters abort with `ESettledRedeemRetired`. See [Retired settled redemption](/onchain-finance/deepbook/deepbook-predict/contract-information/predict#redeem-a-position).
+- **Fees:** A market created after an admin sets fee bands charges a multiple of the trading fee inside them. See [Fee bands](/onchain-finance/deepbook/deepbook-predict/design#fee-bands).
+- **Cadences:** Cadence IDs index a table that `registry::add_cadence` can extend past the 6 built-in cadences, so read the periods with `registry::cadence_periods` rather than hardcoding 6. See [Registry](/onchain-finance/deepbook/deepbook-predict/contract-information/registry#cadence-configuration).
 - **Entry bands:** A market's entry band can be narrower than the template, so read each market's own band. See [Market creation](/onchain-finance/deepbook/deepbook-predict/contract-information/registry#market-creation).
-- **SVI precision:** Predict reads each SVI row at the decimals its Propbook store signs at, 9 or 18. See [Oracle](/onchain-finance/deepbook/deepbook-predict/contract-information/oracle).
+- **SVI precision:** Predict reads each SVI row at the decimals its Propbook store signs at, 9 or 18. See [Oracle](/onchain-finance/deepbook/deepbook-predict/contract-information/oracle#svi-decimals).
 - **Sessions:** A session spot order needs its pool on an admin allowlist, and a session's builder fee needs the account owner's approval. See [Sessions](/onchain-finance/deepbook/deepbook-predict/contract-information/sessions).
 
 Every upgrade kept its original ID, so the lineage is unchanged and every object, position, account, and session grant created before it stays valid.
@@ -286,7 +286,7 @@ As on Mainnet, the PLP type carries `predict`'s original ID, `0x59d71119…`, no
 
 Each `ExpiryMarket` is its own shared object, one per underlying and expiry. Market IDs are not deployment configuration: read them from `registry::expiry_market_id` onchain or from `read.markets()` at runtime. Each network's Predict package defines the PLP type, so it differs per network and changes with every redeployment; a package upgrade leaves it alone, because it stays at the original ID. The quote coin type differs per network too, so always take it from `getConfig(network).quoteCoinType` rather than from a symbol.
 
-The entrypoint surface is the same on both networks: the queued-order entrypoints in `deepbook_predict_orders`, with and without a builder fee, the queued session wrappers in `sessions` protocol version 4, and `plp::add_usdc_to_plp`. The immediate mints, `redeem_live`, `redeem_settled`, and their session wrappers abort, as [Retired immediate trades](/onchain-finance/deepbook/deepbook-predict/contract-information/predict) describes.
+The entrypoint surface is the same on both networks: the queued-order entrypoints in `deepbook_predict_orders`, with and without a builder fee, the queued session wrappers in `sessions` protocol version 4, and `plp::add_usdc_to_plp`. The immediate mints, `redeem_live`, `redeem_settled`, and their session wrappers abort, as [Retired immediate trades](/onchain-finance/deepbook/deepbook-predict/contract-information/predict#mint-a-position) describes.
 
 ## Underlyings and oracle objects {#underlyings-and-oracle-objects}
 
@@ -387,7 +387,7 @@ The only finite boundary a market admits off its admission grid is its own refer
 | Fee bands | None | None | Every contract price pays 1x the trading fee |
 | Exponentially weighted moving average (EWMA) congestion penalty | Retired | Retired | Protocol version 4 retires the surcharge |
 
-On both networks the [delayed-execution policy](/onchain-finance/deepbook/deepbook-predict/contract-information/predict) on the `OrderDesk` adds its own values: an 800 ms delay on Pyth Lazer's 200 ms channel, so an order prices 600 to 800 ms after it is placed, a 5-second stall timeout, an order fee of 0.02 USDC, and capacities of 100 mints and 100 sells per market with at most 5 waiting orders per account.
+On both networks the [delayed-execution policy](/onchain-finance/deepbook/deepbook-predict/contract-information/predict#delayed-execution-policy) on the `OrderDesk` adds its own values: an 800 ms delay on Pyth Lazer's 200 ms channel, so an order prices 600 to 800 ms after it is placed, a 5-second stall timeout, an order fee of 0.02 USDC, and capacities of 100 mints and 100 sells per market with at most 5 waiting orders per account.
 
 The strike-exposure template is the policy each new market snapshots at creation:
 
@@ -582,47 +582,11 @@ The `SupplyFilled` and `WithdrawFilled` payloads name their quote amounts `usdc_
 
 Stream Predict events with `SubscriptionService.SubscribeEvents`, filtering on the Predict package ID, and page the same events historically with `LedgerService.ListEvents` under an identical filter. Sui full nodes no longer serve the older WebSocket subscription API, so do not build on `sui_subscribeEvent`.
 
-Subscribe to market creation and settlement on Testnet. The `PACKAGE` value is the Testnet `predict` original ID, because event type prefixes use the original ID rather than the call target:
+Subscribe to market creation and settlement on Testnet. The `PACKAGE` value is the Testnet `predict` original ID, because event type prefixes use the original ID rather than the call target. For Mainnet, swap in the Mainnet `predict` original ID, `0x89aea622e7bb3bdd598bde87dde40ee31c9eed4971b9546e23ec83de3c48bbba`, not its call target, and `fullnode.mainnet.sui.io:443`:
 
 ```shell
 $ PACKAGE=0x59d71119e990573a738dd3ff9c4c7d28d6893af69c87c1a7f3a2e90e280ce2f4
 $ ENDPOINT=fullnode.testnet.sui.io:443
-$ METHOD=sui.rpc.v2.SubscriptionService/SubscribeEvents
-
-$ grpcurl -format text -d "
-read_mask {
-  paths: \"event_type\"
-  paths: \"json\"
-  paths: \"sender\"
-  paths: \"checkpoint\"
-  paths: \"transaction_digest\"
-  paths: \"transaction_index\"
-  paths: \"event_index\"
-}
-filter {
-  terms {
-    literals {
-      event_type {
-        event_type: \"${PACKAGE}::config_events::MarketCreated\"
-      }
-    }
-  }
-  terms {
-    literals {
-      event_type {
-        event_type: \"${PACKAGE}::config_events::MarketSettled\"
-      }
-    }
-  }
-}
-" "$ENDPOINT" "$METHOD"
-```
-
-On Mainnet, set `PACKAGE` to the Mainnet `predict` original ID, not its call target, and `ENDPOINT` to `fullnode.mainnet.sui.io:443`:
-
-```shell
-$ PACKAGE=0x89aea622e7bb3bdd598bde87dde40ee31c9eed4971b9546e23ec83de3c48bbba
-$ ENDPOINT=fullnode.mainnet.sui.io:443
 $ METHOD=sui.rpc.v2.SubscriptionService/SubscribeEvents
 
 $ grpcurl -format text -d "
@@ -689,7 +653,7 @@ A Move abort names the module it came from and a number. Error numbers restart a
 | **Module** | **Reference page** |
 | --- | --- |
 | `expiry_market`, `strike_exposure_config` | [Predict](/onchain-finance/deepbook/deepbook-predict/contract-information/predict) |
-| `queue`, `desk`, `delayed_execution_config`, and `lazer_price`, from the Testnet order-flow packages | [Predict](/onchain-finance/deepbook/deepbook-predict/contract-information/predict) |
+| `queue`, `desk`, `delayed_execution_config`, and `lazer_price`, from the Testnet order-flow packages | [Predict](/onchain-finance/deepbook/deepbook-predict/contract-information/predict#queue-errors) |
 | `order`, `strike_exposure` | [Strikes and Ticks](/onchain-finance/deepbook/deepbook-predict/contract-information/market-keys) |
 | `plp`, `lp_book`, `pool_accounting`, `expiry_cash` | [Vault](/onchain-finance/deepbook/deepbook-predict/contract-information/vault) |
 | `pricing` and the propbook modules | [Oracle](/onchain-finance/deepbook/deepbook-predict/contract-information/oracle) |
