@@ -314,7 +314,7 @@ This matches network behavior: the protocol checks a withdrawal limit against th
 
 #### `deepbook::math::EUnderflow`
 
-`EUnderflow` is abort code `1` in the `deepbook::math` module. The module uses it for one check: a fixed-point multiplication or division result must be greater than zero. These public functions run that check:
+`EUnderflow` is abort code `1` in the `deepbook::math` module of the deprecated DeepBook V2 package (`0xdee9`) in the Sui framework. DeepBookV3 does not define this error. The module uses it for one check: a fixed-point multiplication or division result must be greater than zero. These public functions run that check:
 
 - `mul`
 - `mul_round`
@@ -322,15 +322,7 @@ This matches network behavior: the protocol checks a withdrawal limit against th
 
 Each function computes the result with integer arithmetic that rounds down, then asserts that the result is non-zero. When your inputs are small enough that the result rounds down to `0`, the function aborts with `EUnderflow`. The functions in `deepbook::math` that multiply show the check:
 
-```move
-    // multiply two floating numbers and assert the result is non zero
-    // Note that this function will still round down
-    public fun mul(x: u64, y: u64): u64 {
-        let (_, result) = unsafe_mul_round(x, y);
-        assert!(result > 0, EUnderflow);
-        result
-    }
-```
+<ImportContent source="crates/sui-framework/packages/deepbook/sources/math.move" mode="code" fun="mul" noComments />
 
 `div_round` runs the same `assert!(result > 0, EUnderflow)` check after it divides `x` by `y`, so a small `x` paired with a large `y` also aborts.
 
@@ -356,9 +348,20 @@ To fix the error:
 The error message tells you which edition you need. It takes one of these forms:
 
 - `not supported by current edition '{edition}'; the '{supporting_edition}' edition supports this feature`: switch to the named edition.
-- `not supported by any current edition`: the feature is still in development, so remove it from your code.
+- `not supported by any current edition '{edition}', the feature is still in development`: remove the feature from your code.
+- `under development and should not be used right now.`: remove the feature from your code.
 
-Most often, the package uses the `legacy` edition, or no edition, and the code uses Move 2024 syntax. The `2024` edition enables features such as enums, macro functions, method syntax (dot calls), positional fields, `let mut`, block labels, nested `use`, `public(package)` visibility, and clever assertions.
+Most often, the package uses the `legacy` edition, or no edition, and the code uses Move 2024 syntax. The `2024` edition enables features such as the following:
+
+- Enums
+- Macro functions
+- Method syntax (dot calls)
+- Positional fields
+- `let mut`
+- Block labels
+- Nested `use`
+- `public(package)` visibility
+- Clever assertions
 
 ##### Solution
 
@@ -472,8 +475,8 @@ upgrade-capability = "0xb1e66de71201747a0e23c4e6183a7f481e07658836b426cc6449113d
 To fix the error:
 
 1. Confirm that you published the package on the network you are upgrading on. If you did not, run `sui client publish` first. An upgrade only applies to a package that already exists onchain.
-2. Open `Published.toml` and check that it has a `[published.<env>]` entry for your active environment, with a `published-at` address. A successful `sui client publish` or `sui client upgrade` writes this entry for you.
-3. If you published the package with `sui client test-publish`, the CLI did not write to `Published.toml`. It recorded the publication in the file you passed with `--pubfile-path`. Upgrade that package with `sui client test-upgrade --pubfile-path <pubfile> --build-env <env>` instead of `sui client upgrade`.
+2. Open `Published.toml` and check that it has a `[published.ENV]` entry for your active environment, with a `published-at` address. A successful `sui client publish` or `sui client upgrade` writes this entry for you.
+3. If you published the package with `sui client test-publish`, the CLI did not write to `Published.toml`. It recorded the publication in the file you passed with `--pubfile-path`, or `Pub.ENV.toml` by default. Upgrade that package with `sui client test-upgrade --pubfile-path PUBFILE_PATH --build-env ENV` instead of `sui client upgrade`.
 
 See [Move Package Management](/develop/manage-packages/move-package-management) for details on publication files.
 
