@@ -53,9 +53,10 @@ questions:
   - What replaces JSON-RPC WebSocket subscriptions?
   - Why does my migrated query return no historical data?
 answer: >-
-  Choose between gRPC and GraphQL RPC when migrating from the deprecated
-  JSON-RPC API. Includes a method mapping, decision criteria, and common
-  migration gotchas.
+  The Sui JSON-RPC API is deprecated, and Sui Foundation disabled it on its
+  Mainnet full nodes the week of July 27, 2026. Replace it with gRPC for full
+  node access, Archival Service access, and transaction execution, or with
+  GraphQL RPC for structured queries over live and historical data.
 ---
 
 import Tabs from '@theme/Tabs';
@@ -65,7 +66,7 @@ The deprecated Sui JSON-RPC API has 2 replacements: [gRPC](/develop/accessing-da
 
 <ImportContent source="json-rpc-deprecation" mode="snippet" />
 
-JSON-RPC is deprecated. Sui is decommissioning it on the following timeline. The Mainnet shutoff has already taken effect, so the remaining milestones remove the infrastructure behind it:
+JSON-RPC is deprecated. Sui Foundation disabled JSON-RPC on its Mainnet full nodes the week of July 27, 2026. The remaining milestones remove the infrastructure behind it, ending with full decommission, including code removal, in mid-October 2026:
 
 | Milestone | Target date |
 | --- | --- |
@@ -156,7 +157,7 @@ The 3 interfaces differ in how they reach pruned history:
 
 ### Typed requests replace positional JSON-RPC params
 
-JSON-RPC accepts a positional array of arguments. gRPC uses typed protobuf messages, and GraphQL uses named, typed arguments and selection sets. When you port a call, do not translate positional indices directly. Read the schema and pass each value by name, including the response shape selector. For gRPC, use a `FieldMask` to fetch only the fields you need rather than the entire response. See [field masks](/develop/accessing-data/grpc/using-grpc#field-masks) for the rules.
+JSON-RPC accepts a positional array of arguments. gRPC uses typed protobuf messages, and GraphQL uses named, typed arguments and selection sets. When you port a call, do not translate positional indices directly. Read the schema and pass each value by name, including the response shape selector. For gRPC, use a `FieldMask` to fetch only the fields you need rather than the entire response. A field mask lists the response fields you want the server to return. For example, to read a transaction's events from `LedgerService.GetTransaction`, include `events` in the field mask. See [field masks](/develop/accessing-data/grpc/using-grpc#field-masks) for the rules.
 
 ### What replaces JSON-RPC WebSocket subscriptions? {#websocket-subscriptions-are-replaced-by-grpc-streaming}
 
