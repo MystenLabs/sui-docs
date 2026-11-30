@@ -101,7 +101,7 @@ $ sui client new-address ed25519
 </TabItem>
 </Tabs>
 
-## Request SUI tokens from faucet {#online-faucet}
+## How to request SUI tokens from the faucet {#online-faucet}
 
 Visit the [online faucet](https://faucet.sui.io/) to request SUI tokens.
 
@@ -123,7 +123,7 @@ You can also use the following community-provided faucets to obtain SUI tokens:
 
 These faucets have their own separate limits, such as one request per day or one request every few hours.
 
-### Verify token balance 
+### How to verify your token balance {#verify-token-balance}
 
 To check your balance of SUI tokens and confirm you received some from the faucet, use the command:
 
@@ -149,7 +149,7 @@ You should have a balance of SUI tokens:
 
 If you do not have a balance, repeat the [request SUI tokens from faucet](#online-faucet) steps, or use an [alternative faucet method](#alternative-faucets).
 
-### Faucet SUI is an address balance {#address-balance}
+### Why does `sui client gas` show no coins? {#address-balance}
 
 The faucet credits the SUI to your address balance rather than creating a coin object. The Sui CLI pays gas from an address balance, so publishing and calling packages work as usual, but `sui client gas` lists no coins for a wallet funded only by the faucet:
 
@@ -162,7 +162,7 @@ $ sui client gas --json
 }
 ```
 
-Tools that pay from coin objects cannot spend an address balance. The Walrus client through version 1.60 is one: on a wallet funded only by the faucet, `walrus get-wal` and `walrus store` fail with `could not find SUI coins with sufficient balance` even though `sui client balance` shows the SUI. To create a coin object, split one off your address balance with a programmable transaction block, replacing `YOUR_ADDRESS` with your active address:
+Tools that pay from coin objects cannot spend an address balance. The Walrus client through version 1.60 is one: on a wallet funded only by the faucet, `walrus get-wal` and `walrus store` fail with `could not find SUI coins with sufficient balance` even though `sui client balance` shows the SUI. To create a coin object, split one off your address balance with a [programmable transaction block](/develop/transactions/ptbs/prog-txn-blocks) (PTB). A PTB chains several commands into a single transaction. Replace `YOUR_ADDRESS` with your active address:
 
 ```sh
 $ sui client ptb --split-coins gas "[600000000]" --assign coin --transfer-objects "[coin]" @YOUR_ADDRESS --gas-budget 20000000
@@ -244,7 +244,7 @@ await requestSuiFromFaucetV2({
 
 ## SUI tokens on a local network
 
-If you are running a local Sui network, you can get SUI tokens from your local faucet. See the [Connect to a Local Network](/getting-started/onboarding/local-network#use-the-local-faucet) topic for details.
+If you are running a local Sui network, you can get SUI tokens from your local faucet. See the [Connect to a Local Network](/getting-started/onboarding/local-network) topic for details.
 
 After you have SUI tokens, you're ready to [build and publish your first package](/getting-started/onboarding/hello-world).
 
