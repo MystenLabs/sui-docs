@@ -312,6 +312,70 @@ This matches network behavior: the protocol checks a withdrawal limit against th
 
 ---
 
+#### `deepbook::math::EUnderflow`
+
+`EUnderflow` is abort code `1` in the `deepbook::math` module. The module uses it for one check: a fixed-point multiplication or division result must be greater than zero. These public functions run that check:
+
+- `mul`
+- `mul_round`
+- `div_round`
+
+Each function computes the result with integer arithmetic that rounds down, then asserts that the result is non-zero. When your inputs are small enough that the result rounds down to `0`, the function aborts with `EUnderflow`. The functions in `deepbook::math` that multiply show the check:
+
+```move
+    // multiply two floating numbers and assert the result is non zero
+    // Note that this function will still round down
+    public fun mul(x: u64, y: u64): u64 {
+        let (_, result) = unsafe_mul_round(x, y);
+        assert!(result > 0, EUnderflow);
+        result
+    }
+```
+
+`div_round` runs the same `assert!(result > 0, EUnderflow)` check after it divides `x` by `y`, so a small `x` paired with a large `y` also aborts.
+
+##### Solution
+
+To fix the error:
+
+1. Find the call that passes values into `mul`, `mul_round`, or `div_round`. The abort location in the error names the function.
+2. Check that neither operand is `0`. A zero operand always produces a zero product.
+3. Increase the amounts you pass, for example a larger quantity or price, so the rounded-down result stays above `0`.
+4. Run the transaction again.
+
+**Resources**
+
+- [Framework abort codes](/references/errors/framework-abort-codes)
+
+---
+
+#### `feature is not supported in specified edition`
+
+`EC13001` (legacy code `E13001`) is the `FeatureTooNew` compiler diagnostic. The Move compiler reports it when your code uses a language feature that the edition set for your package does not support. The compiler checks each feature against the edition of the package that contains the code.
+
+The error message tells you which edition you need. It takes one of these forms:
+
+- `not supported by current edition '{edition}'; the '{supporting_edition}' edition supports this feature`: switch to the named edition.
+- `not supported by any current edition`: the feature is still in development, so remove it from your code.
+
+Most often, the package uses the `legacy` edition, or no edition, and the code uses Move 2024 syntax. The `2024` edition enables features such as enums, macro functions, method syntax (dot calls), positional fields, `let mut`, block labels, nested `use`, `public(package)` visibility, and clever assertions.
+
+##### Solution
+
+To fix the error:
+
+1. Open the `Move.toml` file of the package that the error points to.
+2. In the `[package]` section, set the `edition` field to a supported edition that includes the feature, for example `edition = "2024"`.
+3. Rebuild the package.
+
+The manifest accepts the editions `legacy`, `2024.alpha`, `2024.beta`, and `2024`. Any other value, such as `2025`, fails when the package system parses the manifest. If you invoke the compiler directly instead of through a package, set the edition with the command line flag.
+
+**Resources**
+
+- [Move compiler diagnostics](/references/errors/move-compiler-diagnostics)
+
+---
+
 ## How do I fix system errors?
 
 Errors in this section relate to the system.
@@ -381,6 +445,41 @@ The network does not receive a response within a certain time period. This error
 ##### Solution 
 
 Retry the request or increase the timeout duration if you control the client. 
+
+---
+
+#### `Cannot upgrade package without having a published id`
+
+`sui client upgrade` needs the address where the package currently lives onchain. The CLI reads the published address from the compiled package and passes it to the upgrade transaction. If the package has no recorded published address, the command stops with `Cannot upgrade package without having a published id` before it builds any transaction.
+
+The package system records publication information in the `Published.toml` file. The file contains one entry for each environment where you published the package. Each entry holds the published address, the original ID (the address of the first version), the version number, and the upgrade capability. If a package records an address in both `Published.toml` and a legacy `published-at` field in `Move.toml`, the `Published.toml` address wins.
+
+An entry for Testnet looks like this:
+
+```toml
+[published.testnet]
+chain-id = "4c78adac"
+published-at = "0x745a39bd6058ed853de1cef41b976266486dd286db48491a20a6e1df4bce8a34"
+original-id = "0x745a39bd6058ed853de1cef41b976266486dd286db48491a20a6e1df4bce8a34"
+version = 1
+toolchain-version = "1.76.0"
+build-config = { flavor = "sui", edition = "2024" }
+upgrade-capability = "0xb1e66de71201747a0e23c4e6183a7f481e07658836b426cc6449113d0e7f4906"
+```
+
+##### Solution
+
+To fix the error:
+
+1. Confirm that you published the package on the network you are upgrading on. If you did not, run `sui client publish` first. An upgrade only applies to a package that already exists onchain.
+2. Open `Published.toml` and check that it has a `[published.<env>]` entry for your active environment, with a `published-at` address. A successful `sui client publish` or `sui client upgrade` writes this entry for you.
+3. If you published the package with `sui client test-publish`, the CLI did not write to `Published.toml`. It recorded the publication in the file you passed with `--pubfile-path`. Upgrade that package with `sui client test-upgrade --pubfile-path <pubfile> --build-env <env>` instead of `sui client upgrade`.
+
+See [Move Package Management](/develop/manage-packages/move-package-management) for details on publication files.
+
+**Resources**
+
+- [Move Package Management](/develop/manage-packages/move-package-management)
 
 ---
 
