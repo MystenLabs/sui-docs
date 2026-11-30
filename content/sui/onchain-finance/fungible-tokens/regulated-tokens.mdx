@@ -64,7 +64,7 @@ The `DenyList` is a shared object on the network. An address with `DenyCapV2` ca
 
 :::info
 
-The `DenyList` object is a system object at address `0x403`. You cannot create it yourself.
+The `DenyList` object is a system object at address `0x403`. You cannot create it yourself. It is separate from the `CoinRegistry` system object at address `0xc`: the `Currency<T>` object in the `CoinRegistry` tracks whether the coin is regulated, while the `DenyList` holds the denied addresses.
 
 :::
 
@@ -184,7 +184,7 @@ For all `Coin` functions available, see the Sui framework [`coin` module documen
 
 The frontend code provides functions to manage the addresses assigned to the deny list for your coin. These call the `deny_list_v2_add` and `deny_list_v2_remove` functions in the `coin` module. Each call passes the `DenyList` object (`0x403`), your `DenyCapV2` object ID, and the address you want to add or remove.
 
-If you add an address to the deny list, you might notice that you can still send tokens to that address. The address can still receive coins until the end of the epoch in which you called the function. If you try to send the regulated coin from the blocked address, the attempt results in an error. After the next epoch starts, the address can no longer receive the coins either. If you remove the address, it can receive coins immediately but must wait until the epoch after removal before the address can include the coins as transaction inputs.
+If you add an address to the deny list, you might notice that you can still send tokens to that address. The address can still receive coins until the end of the epoch in which you called the function. If you try to send the regulated coin from the blocked address, the attempt results in an error. After the next epoch starts, the address can no longer receive the coins either. If you remove the address, receiving and sending recover at different times. The address can receive coins immediately. The address cannot include the coins as transaction inputs until the epoch after removal.
 
 To use these functions, pass the address you want to add or remove. The frontend function then calls the relevant Move module in the framework, adding the `DenyList` object (`0x403`) and your `DenyCapV2` object ID. You receive the `DenyCapV2` ID at the time of publishing the smart contract. In this example, you add that value to the `.env` file that the frontend function reads from.
 
