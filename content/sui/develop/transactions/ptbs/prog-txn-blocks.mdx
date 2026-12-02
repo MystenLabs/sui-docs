@@ -416,7 +416,7 @@ Accesses the gas coin by mutable reference and loads `Input(2)` as `100u64` (cop
 
 | State | Value |
 | :---- | :---- |
-| Gas coin balance | `499,900 MIST` |
+| Gas coin balance | `499,900 MIST` (the `500_000` left after the maximum gas budget deduction, minus the `100` split) |
 | Result | `[Coin<SUI> { id: new_coin, value: 100 }]` |
 
 **Command 1: `MoveCall("some_package", "some_marketplace", "buy_two", ...)`**
@@ -493,7 +493,7 @@ Results: [
 
 **Transaction effects:**
 
-- Coin split from gas (`new_coin`) does not appear (created and deleted in same transaction).
+- Coin split from gas (`new_coin`) does not appear in the effects: command 1 takes it by value, where `buy_two` consumes it, so the same transaction creates and deletes it.
 
 - Gas coin and `Item { id: id1 }` transferred to `0x808`. Remaining gas returned to the gas coin despite the owner change, so `0x808` receives the unused gas with the coin.
 
