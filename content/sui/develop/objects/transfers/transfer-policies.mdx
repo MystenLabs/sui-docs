@@ -48,7 +48,7 @@ In a kiosk, creating and sharing a `TransferPolicy<T>` makes the type `T` tradab
 
 By default, a single `TransferPolicy` enforces nothing and requires no user action. It confirms `TransferRequests` and therefore unblocks a transaction. However, the system allows setting rules. A rule is a way to request an additional action from the user before the request can be confirmed.
 
-The rule logic enables someone to publish a new rule module, such as a fixed fee and add it to the `TransferPolicy`. After the rule is added, `TransferRequest` needs to collect a `TransferReceipt` marking that the requirement specified in the rule was completed.
+The rule logic enables someone to publish a new rule module, such as a fixed fee and add it to the `TransferPolicy`. After the rule is added, `TransferRequest` needs to collect a receipt for the rule, marking that the requirement specified in the rule was completed. The rule module adds the receipt by calling `transfer_policy::add_receipt(Rule {}, &mut request)`, which records the rule's type in the request's `receipts`.
 
 A rule needs to provide 4 main components:
 

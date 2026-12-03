@@ -44,7 +44,7 @@ answer: >-
   trade caps, so unlike spot, every action routes through the manager and orders
   go through the pool proxy. Each manager is bound to one DeepBook pool and
   borrows one side from one isolated MarginPool, valued through Pyth oracles.
-  Anyone can liquidate positions at the pool's liquidation risk ratio
+  Anyone can liquidate positions below the pool's liquidation risk ratio
   through the margin liquidation vault. Index the MarginManager and MarginPool
   events to track positions, loans, and liquidations.
 builder_paths:
@@ -105,7 +105,7 @@ Because a risk read values the position, it takes Pyth `PriceInfoObject` argumen
 
 ## How does liquidation affect your integration? {#liquidation-from-the-integrators-view}
 
-Anyone can liquidate any position your integration opens once its risk ratio falls to the pool's liquidation risk ratio. Liquidation is permissionless and, in the current deployment, runs through the separate `margin_liquidation` package:
+Anyone can liquidate any position your integration opens once its risk ratio falls below the pool's liquidation risk ratio. Liquidation is permissionless and, in the current deployment, runs through the separate `margin_liquidation` package:
 
 1. Anyone calls the package's entry.
 2. The entry checks eligibility with the registry.
@@ -139,5 +139,5 @@ Every row below reflects current source or an existing reference page.
 | Oracle dependency | None | Pyth prices required for borrow, withdraw, trade, and valuation | [Oracle risk](/onchain-finance/deepbook/deepbook-margin/margin-risks#oracle-risk) |
 | Withdrawal | Withdraw settled funds anytime | Gated by the Min Withdraw Risk Ratio | [Risk ratio](/onchain-finance/deepbook/deepbook-margin/contract-information/risk-ratio) |
 | Cost | DEEP trading fee per fill | DEEP trading fee plus continuously accruing borrow interest | [Interest rates](/onchain-finance/deepbook/deepbook-margin/contract-information/interest-rates) |
-| Liquidation | None | Permissionless at the liquidation threshold, routed through the liquidation vault | [Margin Risks](/onchain-finance/deepbook/deepbook-margin/margin-risks#how-does-liquidation-work) |
+| Liquidation | None | Permissionless below the liquidation threshold, routed through the liquidation vault | [Margin Risks](/onchain-finance/deepbook/deepbook-margin/margin-risks#how-does-liquidation-work) |
 | New failure modes | Insufficient balance, off-tick or below min size | Adds risk-ratio aborts, stale-oracle reverts, and empty-pool borrow failures | [Workflow troubleshooting](/onchain-finance/deepbook/deepbook-margin/leveraged-workflow#troubleshooting) |

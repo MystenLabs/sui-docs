@@ -51,7 +51,7 @@ The biggest difference between Sui and Solana development lies in the programmin
 |------|---------------|------------|
 | Model | Account-based model where accounts store all data. Programs declare read/write accounts upfront. Everything is an account (programs, data, wallets). | Object ownership inherent to Sui, objects are first class citizens and encompass everything owned on Sui. |
 | Data storage | Programs, stateless accounts that contain instructions, store data. | Move objects store data. |
-| Inheritance | No inheritance. Rust uses traits for shared behavior and composition over inheritance. | No interfaces, no polymorphism. However, Move has generics, like `Type<T>`. |
+| Inheritance | No inheritance. Rust uses traits for shared behavior and composition over inheritance. | No inheritance and no interfaces. Move supports parametric polymorphism through generics, like `Type<T>`. |
 | Dynamic dispatch | Allowed through trait objects, but not commonly used in Solana programs due to performance overhead. | Not allowed |
 | Asset and token accessibility | Tokens stored in Program Derived Addresses (PDAs). Access controlled through program logic and signer verification. | Anyone can access shared objects. Only the object owner can access owned objects. |
 | Access control | Signer-based access control. Programs verify transaction signers and account ownership. PDAs enable program-controlled accounts. | Mostly [capability based access control](https://move-book.com/programmability/capability) through owned objects. Identity and role-based access control is possible. |
@@ -111,7 +111,7 @@ To mutate the data, the owner of the objects calls the contract functions using 
 
 In Rust, if you want to chain together results of multiple program calls, you typically need to create multiple sequential transactions or use Cross-Program Invocations (CPIs) within a program. CPIs allow programs to call other programs atomically within a single transaction, but they are limited to 4 levels deep and require careful account management. Client-side transaction chaining lacks atomicity guarantees because each transaction is independent and a failure in one does not revert the others.
 
-In Move, PTBs solve this problem. PTBs give builders the ability to chain contract calls together with atomicity guarantees during runtime. A Sui PTB can have up to 1,024 different contract calls in it, or other actions. PTBs effectively provide a limited scripting language that is straightforward yet expressive, powerful, and secure.
+In Move, PTBs solve this problem. PTBs give builders the ability to chain contract calls together with atomicity guarantees during runtime. A Sui PTB can have up to 1,023 different contract calls in it, or other actions. PTBs effectively provide a limited scripting language that is straightforward yet expressive, powerful, and secure.
 
 Builders on Sui leverage PTBs to provide experiences that would otherwise be intractable. A good example is a DeFi aggregator that routes token swaps across multiple DeFi protocols with the best price. On Sui, the aggregator uses a single PTB with the guarantee that the transaction executes at the displayed price or reverts completely. The PTB is one of the most powerful Sui features. Experience shows builders who are most successful on Sui are the ones who learn to leverage this feature early and often, leaning into it rather than treating it just as a way to batch transactions.
 
@@ -148,7 +148,7 @@ See [Building Programmable Transaction Blocks](/develop/transactions/ptbs/buildi
 | Storage fees, storage rebates | Rent-exempt accounts require minimum balance. No rent collection since 2021, no rebates. | Low storage fees paid upfront, rebates on destroying objects to incentivize cleanup. |
 | Contract immutability | You can mark programs as upgradeable or immutable at deployment time. | Native mutable and immutable support using upgrade capabilities as objects. |
 | Contract upgrading | Native, the upgrade authority can upgrade programs marked as upgradeable. | Native, upgrade capability mediated. |
-| Composability | Cross-Program Invocations (CPIs) allow programs to call other programs within a transaction. Limited to 4 levels deep. Atomic within transaction boundaries. | Call any number of functions within a single transaction using PTBs. Compose by taking output of one call and passing into another. Ensures atomic execution with up to 1,024 commands per PTB. |
+| Composability | Cross-Program Invocations (CPIs) allow programs to call other programs within a transaction. Limited to 4 levels deep. Atomic within transaction boundaries. | Call any number of functions within a single transaction using PTBs. Compose by taking output of one call and passing into another. Ensures atomic execution with up to 1,023 commands per PTB. |
 | Token royalties | Not enforced directly. Enforced through protocols like MPL Core or extensions like Token22. | Enforced by the chain through Kiosk and transfer policies. |
 | Block time and finality | ~400ms block time, ~12-13 seconds for economic finality (before Alpenglow upgrade). | Sub-second finality for independent transactions, ~390ms with Mysticeti for shared objects. |
 

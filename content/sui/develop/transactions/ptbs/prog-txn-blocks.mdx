@@ -3,7 +3,7 @@ title: What is a PTB?
 description: >-
   Programmable transaction blocks (PTBs) group commands into a single atomic
   transaction on Sui. Covers PTB structure, inputs, commands, execution
-  semantics, gas handling, and the 1,024-command limit.
+  semantics, gas handling, and the 1,023-command limit.
 keywords:
   - programmable transaction blocks
   - transaction blocks
@@ -65,7 +65,7 @@ However, PTBs do not support more intricate programming patterns, such as loops.
 
 The individual transaction commands within a PTB execute in order. You can use the results from one transaction command in any subsequent transaction command within the PTB. The runtime applies the effects of each transaction command in the block, such as object modifications or transfers, atomically at the end of the transaction. If one transaction command fails, the entire block fails and none of the effects from the commands apply.
 
-A PTB can perform up to 1,024 unique operations in a single execution, whereas transactions on traditional blockchains would require 1,024 individual executions to accomplish the same result. This structure also results in cheaper gas fees. The cost of facilitating individual transactions is always more than the cost of those same transactions blocked together in a PTB, resulting in cheaper gas fees.
+A PTB can perform up to 1,023 unique operations in a single execution, whereas transactions on traditional blockchains would require 1,023 individual executions to accomplish the same result. This structure also results in cheaper gas fees. The cost of facilitating individual transactions is always more than the cost of those same transactions blocked together in a PTB, resulting in cheaper gas fees.
 
 ## What are the components of a PTB? {#transaction-components}
 
@@ -233,7 +233,7 @@ Previously, `entry` functions had signature restrictions that limited their para
 :::
 
 **Return types:**
-Move calls cannot return references (`&T` or `&mut T`).
+Move calls can return references (`&T` or `&mut T`), and later commands can use them under the borrowing rules.
 
 **Private generics:**
 Some framework functions have type parameters that you can only instantiate with types defined in the same module. Because PTBs are not modules, they cannot supply these types and therefore cannot call these functions directly. For example, certain `sui::transfer` functions like `transfer` and `share_object` require a type defined in the calling module, so a PTB cannot call them. Instead, use the `public_transfer` and `public_share_object` variants.
@@ -265,7 +265,7 @@ A non-public `entry` function can consume hot potato values, but they must be th
 
 **Shared objects consumed by value**
 
-Consuming a shared object by value permanently marks its clique as always hot. Because you cannot wrap shared objects (you must re-share or delete them), the system treats consuming one by value similarly to a hot potato that you can never resolve. A non-public `entry` function can receive a shared object by value directly, but it cannot receive a value whose clique previously interacted with a shared object consumed by value.
+Consuming a shared object by value permanently marks its clique as always hot. Because the runtime checks that the shared object was re-shared or deleted only at the end of the transaction, the system treats consuming one by value similarly to a hot potato that you can never resolve. A non-public `entry` function can receive a shared object by value directly, but it cannot receive a value whose clique previously interacted with a shared object consumed by value.
 
 **Examples**
 
@@ -353,7 +353,7 @@ Both commands embed their module bytes and dependency IDs directly in the comman
 
 - Takes exactly one PTB argument: a `sui::package::UpgradeTicket` (by value).
 - Returns a single `sui::package::UpgradeReceipt`.
-- Does not call `init` functions. Newly added modules in an upgrade cannot have `init` functions.
+- Calls the `init` function (if present) of each module that the upgrade adds. It does not call `init` for modules that already exist, and it rejects an upgrade that adds an `init` to an existing module.
 - The module digest and package ID in the ticket must match exactly.
 - The runtime enforces the upgrade policy (compatible, additive, dep-only) from the ticket.
 
