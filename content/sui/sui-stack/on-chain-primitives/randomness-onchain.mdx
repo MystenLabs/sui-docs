@@ -145,8 +145,7 @@ module games::dice {
     }
   }
 
-  /// If you guess correctly the output, then you get a GuessedCorrectly object.
-  /// Otherwise you get nothing.
+  /// Returns `Ticket::Won` if you guess the roll correctly, and `Ticket::Lost` otherwise.
   public fun play_dice(guess: u8, fee: Coin<SUI>, r: &Random, ctx: &mut TxContext): Ticket {
     // Pay for the turn
     assert!(coin::value(&fee) == 1000000, EInvalidAmount);
@@ -167,8 +166,8 @@ module games::dice {
 An attacker can deploy the next function:
 
 ```move
-public fun attack(guess: u8, r: &Random, ctx: &mut TxContext): Ticket {
-  let t = dice::play_dice(guess, r, ctx);
+public fun attack(guess: u8, fee: Coin<SUI>, r: &Random, ctx: &mut TxContext): Ticket {
+  let t = dice::play_dice(guess, fee, r, ctx);
   // revert the transaction if play_dice lost
   assert!(dice::is_winner(&t), 0);
   t

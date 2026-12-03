@@ -171,9 +171,9 @@ There are a few limitations to be aware of. First, the current structure of Sui 
 
 At a high level, you implement this feature using the following steps:
 
-1. Use a `Publisher` object you own to set `sui::display` for a specific type.
+1. Create a `Display<T>` for your type with `sui::display_registry`: `new_with_publisher<T>` takes the `Publisher` you own, and `new<T>` takes an `internal::Permit<T>` from the type's module. Each returns the `Display<T>` and a `DisplayCap<T>` that authorizes later changes. The older `sui::display` creation functions now abort.
 2. Sui Move's `Display<T>` defines how different types look. For example, `Display<0xPACKAGE::asset::Asset>` shapes the appearance of a type.
-3. Sui full nodes use Display definitions to organize data when you request it with `{ showDisplay: true }` in queries.
+3. Clients get the rendered fields with the object: `include: { display: true }` in the TypeScript SDK, or `contents { display }` on an object in GraphQL.
 
 A display is a map of keys and values, both strings. Values allow for string interpolation, meaning the value changes dynamically depending on the NFT that you view.
 
