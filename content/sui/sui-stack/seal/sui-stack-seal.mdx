@@ -397,7 +397,7 @@ The flow has 4 steps:
 
 1. **Fetch the encrypted blob.** `fetchFromWalrus` retrieves the raw encrypted bytes from the Walrus aggregator using the blob ID stored on the `Post` object.
 
-2. **Build the approval transaction.** The hook constructs a PTB that calls `posts::seal_approve_access` with the encryption ID, the `Post` object, and the user's `ViewerToken`. The hook never executes this transaction onchain. It passes the transaction as `txBytes` to `fetchKeys`, where the key server uses `dry_run_transaction_block` to evaluate the policy.
+2. **Build the approval transaction.** The hook constructs a PTB that calls `posts::seal_approve_access` with the encryption ID, the `Post` object, and the user's `ViewerToken`. The hook never executes this transaction onchain. It passes the transaction as `txBytes` to `fetchKeys`, where the key server uses `dry_run_transaction_block` to evaluate the policy. A dry run evaluates the transaction without executing it onchain. If the `seal_approve_access` call aborts, the key server denies the request.
 
 3. **Fetch key shares.** `sealClient.fetchKeys` sends the PTB bytes and the session key to the configured key servers. Each server that validates the policy returns a key share. When the client gathers enough shares to meet the threshold, it can derive the decryption key.
 
