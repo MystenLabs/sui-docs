@@ -83,7 +83,7 @@ $ export WALLOG_API_KEY=wla_YOUR_AGENT_TOKEN
 $ wallog hooks install claude-code --agent my-laptop
 ```
 
-`keys create` needs a tenant key in `WALLOG_API_KEY` when you run it. Set `WALLOG_URL` too if the server is not on `http://127.0.0.1:8080`. You can also put the token in the `env` block of the Claude Code settings file, but keep it out of any settings file you commit to version control ([source](https://github.com/MystenLabs/wallog/blob/b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6/examples/claude-code/README.md)).
+`keys create` needs a tenant key in `WALLOG_API_KEY` when you run it. Set `WALLOG_URL` to your server's URL too. Without it, the key goes to `https://walrus-verify.vercel.app`. You can also put the token in the `env` block of the Claude Code settings file, but keep it out of any settings file you commit to version control ([source](https://github.com/MystenLabs/wallog/blob/b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6/examples/claude-code/README.md)).
 
 `hooks install` merges the hooks into `$CLAUDE_CONFIG_DIR/settings.json` when that variable is set, and into `~/.claude/settings.json` otherwise. `--settings PATH` writes another file. Your other settings and hooks stay, and running the command again replaces the Verify SDK entries. `wallog hooks uninstall claude-code` removes them ([source](https://github.com/MystenLabs/wallog/blob/b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6/docs/guides/python-sdk.md)).
 
@@ -158,7 +158,7 @@ $ pip install -e sdks/python -e 'integrations/langchain[langchain]'
 
 Pass the handler in the callbacks of a run:
 
-<ImportContent source="examples/python/langchain_demo.py" mode="code" org="MystenLabs" repo="wallog" branch="b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6" lines="9-17" />
+<ImportContent source="examples/python/langchain_demo.py" mode="code" org="MystenLabs" repo="wallog" branch="b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6" lines="7-17" />
 
 | **Part** | **Value** |
 |---|---|
@@ -191,6 +191,6 @@ With `blocking=False`, call `processor.shutdown()` at exit so that the processor
 
 The LangChain handler and the OpenAI Agents processor with `blocking=True` record inside the framework's callback, so each receipt is a blocking HTTP call. They do not raise into the framework unless you set `raise_errors=True` ([source](https://github.com/MystenLabs/wallog/blob/b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6/docs/guides/python-sdk.md)).
 
-With the default `max_retries=3`, a server that refuses connections costs only the retry pauses, about 1 to 2.5 seconds per receipt. A server that accepts connections and does not answer costs about 42 seconds per receipt once the agent has recorded a receipt. Until the first receipt of an agent object succeeds, every receipt allows 120 seconds per attempt, because the SDK treats it as the receipt that registers the agent's key on Sui. If the server is unreachable from the start of the process, every callback can block about 482 seconds ([source](https://github.com/MystenLabs/wallog/blob/b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6/sdks/python/wallog/client.py), [source](https://github.com/MystenLabs/wallog/blob/b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6/docs/guides/integrating.md)).
+With the default `max_retries=3`, a server that refuses connections costs only the retry pauses, about 1 to 2 seconds per receipt. A server that accepts connections and does not answer costs about 42 seconds per receipt once the agent has recorded a receipt. Until the first receipt of an agent object succeeds, every receipt allows 120 seconds per attempt, because the SDK treats it as the receipt that registers the agent's key on Sui. If the server is unreachable from the start of the process, every callback can block about 482 seconds ([source](https://github.com/MystenLabs/wallog/blob/b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6/sdks/python/wallog/client.py), [source](https://github.com/MystenLabs/wallog/blob/b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6/docs/guides/integrating.md)).
 
 To bound the delay, give the agent an explicit `timeout=` and `max_retries=0`. An explicit `timeout=` replaces the 120-second allowance as well as the 10-second default ([source](https://github.com/MystenLabs/wallog/blob/b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6/docs/guides/python-sdk.md)). For more about timeouts and retries, see [Handling Recording Failures](/sui-stack/verify-sdk/handling-failures).
