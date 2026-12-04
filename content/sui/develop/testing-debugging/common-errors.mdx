@@ -304,7 +304,7 @@ To fix the abort:
 3. Keep the sum of all withdrawals from the same owner and type in one transaction at or below the settled balance.
 4. Pass a non-zero `value`. A zero amount aborts with `EZeroWithdrawal` instead.
 
-This matches network behavior: the protocol checks a withdrawal limit against the settled balance, and unsettled deposits do not count toward it. A related abort, `EUnbackedWithdrawal` (code 11), means a transaction withdrew more than an owner had through a withdrawal you did not reserve against those funds, for example one you kept from an earlier transaction. Create a fresh withdrawal in the transaction that uses it.
+This matches network behavior: the protocol checks a withdrawal limit against the settled balance, and unsettled deposits do not count toward it. A related abort, `EUnbackedWithdrawal` (code 11), means a transaction withdrew more than an owner had through a withdrawal you did not reserve against those funds in that transaction. For example, you create a withdrawal in an earlier transaction and use it in a later one. `EInsufficientFunds` reports reservations in the current transaction that exceed the settled balance, while `EUnbackedWithdrawal` reports a withdrawal that the current transaction did not reserve. Create a fresh withdrawal in the transaction that uses it.
 
 **Resources**
 
