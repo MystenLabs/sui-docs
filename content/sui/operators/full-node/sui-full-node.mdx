@@ -44,7 +44,7 @@ answer: >-
   checkpoints, and epoch changes.
 ---
 
-Sui full nodes validate blockchain activities, including transactions, checkpoints, and epoch changes. Each full node stores and services the queries for the blockchain state and history. Setting up, configuring, and running a full node covers hardware and software requirements, gRPC configuration, network ports, and day-to-day operation.
+Sui full nodes validate blockchain activities, including transactions, checkpoints, and epoch changes. Each full node stores and services the queries for the blockchain state and history. Setting up, configuring, and running a full node covers [hardware and software requirements](#hardware-requirements), [gRPC configuration](#considerations-to-enable-grpc), [network ports](#network-ports), and [day-to-day operation](#operator-runbook). To set up and start a node, go to [How do I set up a full node?](#setting-up-a-full-node) and [How do I start a full node?](#starting-a-full-node).
 
 These instructions are for advanced users. If you only need a local development environment, follow the instructions in [Create a Local Sui Network](/getting-started/onboarding/local-network) instead to create a local full node, validators, and faucet.
 
@@ -238,6 +238,8 @@ A Sui full node uses the following ports by default:
 | `8080` | TCP | Internal validator network | No (validators only) |
 
 Port `8080` serves the internal validator network, and this table lists it for reference only. Full node operators do not need to expose it; full node peering uses `8084/UDP`.
+
+If another process already uses the default metrics port `9184`, change `metrics-address` in `fullnode.yaml` to a different port, for example `9180`. See [Troubleshooting](#troubleshooting).
 
 :::caution
 
@@ -507,7 +509,7 @@ If you receive the following error:
 panicked at error binding to 0.0.0.0:9184: error creating server listener: Address already in use (os error 98)
 ```
 
-Then update the metrics address in your `fullnode.yaml` file to use port `9180`.
+This error means another process already uses port `9184`. Change the port in your `fullnode.yaml` file to a different port, for example `9180`:
 
 ```yaml
 metrics-address: "0.0.0.0:9180"
