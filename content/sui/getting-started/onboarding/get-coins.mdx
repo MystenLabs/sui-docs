@@ -205,12 +205,13 @@ Every method to obtain SUI tokens for Testnet and Devnet has rate limits. If you
 </TabItem>
 <TabItem value="curl" label="cURL">
 
-Use the following cURL commands to set console variables and request tokens directly from the faucet server. Set `NETWORK` to either `testnet` or `devnet`.
+The public Testnet faucet accepts only proof-of-work requests: a client fetches a challenge from `/v3/challenge`, solves it, and submits the solution to `/v3/gas`. The SDK and CLI use the same API on Devnet. cURL cannot solve the challenge, so use `sui client faucet` or the TypeScript SDK for Testnet. A local faucet serves `/v2/gas`, which needs no proof of work.
+
+Use the following cURL commands to set console variables and request tokens directly from a local faucet server.
 
 ```sh
 $ ADDRESS=$(sui client active-address)
-$ NETWORK=testnet
-$ curl --location --request POST "https://faucet.${NETWORK}.sui.io/v2/gas" \
+$ curl --location --request POST "http://127.0.0.1:9123/v2/gas" \
 --header "Content-Type: application/json" \
 --data-raw "{
     \"FixedAmountRequest\": {
@@ -219,7 +220,7 @@ $ curl --location --request POST "https://faucet.${NETWORK}.sui.io/v2/gas" \
 }"
 ```
 
-If you're working with a local network, replace `"https://faucet.${NETWORK}.sui.io/v2/gas"` with the appropriate value based on which package runs your network:
+The local faucet URL depends on which package runs your network:
 
 - `sui-faucet`: `http://127.0.0.1:5003/gas`
 - `sui`: `http://127.0.0.1:9123/gas`
@@ -230,15 +231,18 @@ If you're working with a local network, replace `"https://faucet.${NETWORK}.sui.
 You can access the faucet using the [Sui TypeScript SDK](https://sdk.mystenlabs.com/typescript).
 
 ```typescript
-import { getFaucetHost, requestSuiFromFaucetV2 } from '@mysten/sui/faucet';
+import { getFaucetHost, requestSuiFromFaucetV3 } from '@mysten/sui/faucet';
 
 // get tokens from the Devnet faucet server
-await requestSuiFromFaucetV2({
+await requestSuiFromFaucetV3({
 	// connect to Devnet
 	host: getFaucetHost('devnet'),
 	recipient: '<YOUR SUI ADDRESS>',
 });
 ```
+
+`requestSuiFromFaucetV3` solves the faucet's proof-of-work challenge before it requests tokens. For a local faucet, which needs no proof of work, use `requestSuiFromFaucetV2` with `getFaucetHost('localnet')`.
+
 </TabItem>
 </Tabs>
 

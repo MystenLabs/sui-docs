@@ -47,7 +47,7 @@ answer: >-
   MarginRegistry, deposit collateral, and borrow with borrowBase or borrowQuote
   to open a leveraged position. Monitor the risk ratio with
   getMarginManagerState, then close with a reduce-only order, repay the borrow
-  plus interest, and withdraw. If the risk ratio falls to the pool's liquidation
+  plus interest, and withdraw. If the risk ratio falls below the pool's liquidation
   threshold, anyone can liquidate the position, repaying part of the debt and
   taking a reward from the collateral to restore the target risk ratio.
 builder_paths:
@@ -63,7 +63,7 @@ Margin trading borrows funds against collateral, and anyone can liquidate a borr
 
 :::caution
 
-Leverage multiplies losses as well as gains, and interest accrues on your borrow continuously. If your position's risk ratio falls to the pool's liquidation threshold, anyone can liquidate it, and the fees from that are a permanent loss. This walkthrough uses small Testnet amounts to make each mechanic observable, not to model a position you should hold. See [Margin Risks](/onchain-finance/deepbook/deepbook-margin/margin-risks) for liquidation, interest rate, and oracle risk in detail.
+Leverage multiplies losses as well as gains, and interest accrues on your borrow continuously. If your position's risk ratio falls below the pool's liquidation threshold, anyone can liquidate it, and the fees from that are a permanent loss. This walkthrough uses small Testnet amounts to make each mechanic observable, not to model a position you should hold. See [Margin Risks](/onchain-finance/deepbook/deepbook-margin/margin-risks) for liquidation, interest rate, and oracle risk in detail.
 
 :::
 
@@ -182,7 +182,7 @@ If the price is older than the pool's maximum age, valuation reverts rather than
 
 ## What happens if you do nothing and the price moves against you
 
-If you hold the position and SUI falls, your collateral is worth less against a debt that only grows with interest, so the risk ratio falls. Nothing intervenes on your behalf. When the ratio reaches the pool's liquidation risk ratio, [`can_liquidate`](/onchain-finance/deepbook/deepbook-margin/contract-information/risk-ratio) returns true and the position becomes eligible for liquidation.
+If you hold the position and SUI falls, your collateral is worth less against a debt that only grows with interest, so the risk ratio falls. Nothing intervenes on your behalf. When the ratio falls below the pool's liquidation risk ratio, [`can_liquidate`](/onchain-finance/deepbook/deepbook-margin/contract-information/risk-ratio) returns true and the position becomes eligible for liquidation.
 
 Liquidation is permissionless. Today it runs through the `margin_liquidation` package: `liquidate_base` (and its quote counterpart) is callable by anyone, checks eligibility with `can_liquidate`, and sources the repay capital from a shared liquidation vault.
 
@@ -192,7 +192,7 @@ That entry point calls the inner `margin_manager::liquidate`, which does the set
 
 <ImportContent source="packages/deepbook_margin/sources/margin_manager.move" mode="code" org="MystenLabs" repo="deepbookv3" fun="liquidate" signatureOnly />
 
-[Margin Risks: how liquidation works](/onchain-finance/deepbook/deepbook-margin/margin-risks#how-does-liquidation-work) and the [risk ratio position lifecycle](/onchain-finance/deepbook/deepbook-margin/contract-information/risk-ratio#example-suiusdc-position-lifecycle) work the consequences through with concrete SUI/USDC numbers. In short: partial liquidation leaves you with a smaller, healthier position, but the reward the liquidator takes from your collateral is a permanent loss, and if the position is deeply underwater a full liquidation can occur and the lending pool can take bad debt. Liquidation is immediate once your ratio reaches the threshold, so monitoring and acting early (adding collateral or reducing the position) is the only defense.
+[Margin Risks: how liquidation works](/onchain-finance/deepbook/deepbook-margin/margin-risks#how-does-liquidation-work) and the [risk ratio position lifecycle](/onchain-finance/deepbook/deepbook-margin/contract-information/risk-ratio#example-suiusdc-position-lifecycle) work the consequences through with concrete SUI/USDC numbers. In short: partial liquidation leaves you with a smaller, healthier position, but the reward the liquidator takes from your collateral is a permanent loss, and if the position is deeply underwater a full liquidation can occur and the lending pool can take bad debt. Liquidation is immediate once your ratio falls below the threshold, so monitoring and acting early (adding collateral or reducing the position) is the only defense.
 
 ## Close the position
 

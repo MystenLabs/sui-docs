@@ -84,7 +84,7 @@ The inability to change packages, however, becomes a problem when considering th
 
 Consider the following details before upgrading your packages.
 
-**Module initializers do not re-run with package upgrades.** When you publish your initial package, Move runs the `init` function you define for the package once (and only once) at the time of the publish event. Any `init` functions you might include in subsequent versions of your package are ignored. See the [module initializer section](https://move-book.com/programmability/module-initializer) in The Move Book for more information.
+**Module initializers do not re-run with package upgrades.** When you publish your initial package, Move runs the `init` function you define for the package once (and only once) at the time of the publish event. An upgrade does not re-run `init` for modules that already exist, and it cannot add an `init` to an existing module. If an upgrade adds a new module that defines `init`, the runtime runs that `init` once, during the upgrade. See the [module initializer section](https://move-book.com/programmability/module-initializer) in The Move Book for more information.
 
 You cannot delete old packages from the network. Nothing prevents other packages from accessing the methods and types defined in the old versions of your upgraded packages. Because a transaction identifies a package version by its package ID, any transaction or package that references an old version's package ID can still call it.
 

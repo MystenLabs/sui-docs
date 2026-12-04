@@ -145,8 +145,7 @@ module games::dice {
     }
   }
 
-  /// If you guess correctly the output, then you get a GuessedCorrectly object.
-  /// Otherwise you get nothing.
+  /// Returns `Ticket::Won` if you guess the roll correctly, and `Ticket::Lost` otherwise.
   public fun play_dice(guess: u8, fee: Coin<SUI>, r: &Random, ctx: &mut TxContext): Ticket {
     // Pay for the turn
     assert!(coin::value(&fee) == 1000000, EInvalidAmount);
@@ -167,17 +166,17 @@ module games::dice {
 An attacker can deploy the next function:
 
 ```move
-public fun attack(guess: u8, r: &Random, ctx: &mut TxContext): Ticket {
-  let t = dice::play_dice(guess, r, ctx);
+public fun attack(guess: u8, fee: Coin<SUI>, r: &Random, ctx: &mut TxContext): Ticket {
+  let t = dice::play_dice(guess, fee, r, ctx);
   // revert the transaction if play_dice lost
-  assert!(!dice::is_winner(&t), 0);
+  assert!(dice::is_winner(&t), 0);
   t
 }
 ```
 
 The attacker can now call `attack` with a guess and always revert the fee transfer if the guess is incorrect. To protect against composition attacks, define your function as a private `entry` function so functions from other modules cannot call it.
 
-The Sui Move compiler enforces this behavior by rejecting `public` functions with `Random` as an argument.
+The Sui Move compiler's `public_random` lint warns about `public` functions with `Random` as an argument, but the compiler does not reject them.
 
 ## Programmable transaction block (PTB) restrictions
 
@@ -188,7 +187,7 @@ A similar attack to the one previously described involves PTBs even when `play_d
 
 ```move
 public fun attack(t: Ticket): Ticket {
-  assert!(!dice::is_winner(&t), 0);
+  assert!(dice::is_winner(&t), 0);
   t
 }
 ```
@@ -205,7 +204,7 @@ To protect against PTB-based composition attacks, Sui rejects PTBs that have com
 
 `RandomGenerator` is secure as long as it is created by the consuming module. If passed as an argument, the caller might be able to predict the outputs of that `RandomGenerator` instance, for example, by calling `bcs::to_bytes(&generator)` and parsing its internal state.
 
-The Move compiler enforces this behavior by rejecting `public` functions with `RandomGenerator` as an argument.
+The Sui Move compiler's `public_random` lint warns about `public` functions with `RandomGenerator` as an argument, but the compiler does not reject them.
 
 ## Accessing `Random` from TypeScript
 
