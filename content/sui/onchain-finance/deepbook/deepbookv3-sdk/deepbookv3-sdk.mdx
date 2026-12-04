@@ -86,7 +86,7 @@ https://github.com/MystenLabs/ts-sdks/blob/main/packages/deepbook-v3/src/utils/c
 
 ## How do I set up DeepBookClient? {#deepbookclient}
 
-To work with DeepBookV3, use the client extension to add DeepBook functionality to a Sui client. The [Sui TypeScript SDK](https://sdk.mystenlabs.com/typescript) provides the `SuiGrpcClient` and key functionality necessary to process transactions. The following example imports those libraries, as well.
+To work with DeepBookV3, use the client extension to add DeepBook functionality to a Sui client. The [Sui TypeScript SDK](https://sdk.mystenlabs.com/typescript) provides the `SuiGrpcClient` and key functionality necessary to process transactions. The following example imports those libraries, as well. `SuiGrpcClient` requires both options: `baseUrl` is the endpoint the client calls, and `network` names the network. The `deepbook` extension reads `client.network` to pick the DeepBook package IDs, coins, and pools for that network.
 
 ```tsx
 import { deepbook, type DeepBookClient } from '@mysten/deepbook-v3';
@@ -286,7 +286,7 @@ class DeepBookMarketMaker {
 }
 ```
 
-`createBalanceManagerAndReinitialize` signs and executes a transaction that creates and shares a balance manager. It then searches the transaction effects' `changedObjects` for the created object whose type includes `BalanceManager`, uses that object's ID as the balance manager address, and recreates the client with it.
+`createBalanceManagerAndReinitialize` signs and executes a transaction that creates and shares a balance manager. It then searches the transaction effects' `changedObjects` for the created object whose type includes `BalanceManager`, uses that object's ID as the balance manager address, and recreates the client with it. The call requests `objectTypes` in addition to `effects` because the search reads each object's type from `result.Transaction.objectTypes`. The `signAndExecute` helper in the [Pool](#pool) example does not read object types, so it requests only `effects`.
 
 The `$extend` call adds `client.deepbook` and keeps the Sui client's core API on `client.core`. Use `client.core` for general Sui calls, such as signing and executing a transaction or reading a wallet balance. For example, check the wallet balance with `client.core.getBalance` before you deposit into a balance manager. `depositIntoManager` throws at build time when the wallet holds less than the requested amount.
 
