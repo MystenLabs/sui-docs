@@ -52,7 +52,7 @@ module escrow::lock {
 }
 ```
 
-Any `T: store` can be locked to get a `Locked<T>` and a corresponding `Key`. The `unlock` function takes the `Key` by value, so unlocking consumes the key. Each `Escrow` object records the ID of a key, so you can detect any tampering with the locked value by monitoring that key's ID.
+Any `T: store` can be locked to get a `Locked<T>` and a corresponding `Key`. The `unlock` function takes the `Key` by value, so unlocking destroys that key rather than returning it, and re-locking the object requires a call to `lock` that issues a fresh `Key` with a different ID. Each `Escrow` object records the ID of the key that `lock` issued for its object, so a key ID that no longer matches the recorded one shows that someone opened and re-locked the locked value. This is how you detect tampering by monitoring that key's ID.
 
 View the [complete code](https://github.com/MystenLabs/sui/blob/main/examples/trading/contracts/escrow/sources/lock.move) on GitHub.
 
