@@ -147,7 +147,7 @@ console.log(preview.cost, preview.payoutMultiple, preview.exactProbabilities); /
 
 ### `cost.mintCostForBudget` {#mint-cost-for-budget}
 
-Use `cost.mintCostForBudget` to size a fill inside an all-in budget. It runs the same lot search as the contract's `mint_exact_cost` over the same cost function, so the quantity it reports is the quantity that entrypoint would size and the cost it reports is the debit that entrypoint would take.
+Use `cost.mintCostForBudget` to size a fill inside an all-in budget. A lot search sizes the fill in whole lots on the `cost.POSITION_LOT_SIZE` grid, looking for the largest quantity whose all-in cost fits the budget. It runs the same lot search as the contract's `mint_exact_cost` over the same cost function, so the quantity it reports is the quantity that entrypoint would size and the cost it reports is the debit that entrypoint would take.
 
 <ImportContent source="packages/deepbook-v3/src/predict/cost.ts" mode="code" org="MystenLabs" repo="ts-sdks" branch="56d51645cd231010e39d96dd23583056c5266426" lines="768-768" />
 
@@ -199,7 +199,7 @@ The namespace exports each term of the fee path on its own, for a UI that itemiz
 | `cost.bernoulliFeeRate(baseFee, probability)` | `strike_exposure_config::raw_bernoulli_fee_rate` | The rate before the floor and the ramp, zero at the certain ends |
 | `cost.expiryFeeMultiplier(policy, timeToExpiryMs)` | `strike_exposure_config::expiry_fee_multiplier` | 1.0 outside the ramp window, rising linearly to the maximum at expiry |
 | `cost.tradingFee(policy, boundaries, quantity, timeToExpiryMs)` | The per-leg trading fee | One leg per finite boundary, each floored and ramped on its own |
-| `cost.builderFee(fee, quantity, hasBuilderCode)` | `expiry_market::builder_fee_amount` through protocol version 4 | The builder's cut of the trading fee, capped as a share of quantity, which protocol version 5 no longer charges |
+| `cost.builderFee(fee, quantity, hasBuilderCode)` | `expiry_market::builder_fee_amount` through protocol version 4 | The builder's cut of the trading fee, capped as a share of quantity. Protocol version 5 instead charges a fee per contract that the order names, capped at `builder_fee_cap`, which the port does not model |
 | `cost.feeIncentiveSubsidy(fee, feeIncentiveBalance, rate)` | The sponsor's share of a mint fee | The part of the trading fee the trader does not pay. `rate` defaults to 20 percent |
 | `cost.settledPayout(orderId, settlementPriceRaw, tickSizeRaw)` | What an order pays at a settlement price | Mirrors `strike_exposure::settled_order_payout`. Pass `read.settlement`'s raw price and tick size. It computes what is owed, and the queue's `OpenRecordSettled` event is the payment |
 | `cost.congestionPenaltyRate(policy, state, gasPrice)` | The gas-price congestion surcharge | A per-unit rate, not an amount, so a budget search can re-price it at every candidate |
