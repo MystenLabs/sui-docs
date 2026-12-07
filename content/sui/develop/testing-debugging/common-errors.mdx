@@ -740,6 +740,76 @@ Two related errors point to the same root cause, a reference that does not match
 
 ---
 
+#### `Invalid withdraw reservation: {...}`
+
+`InvalidWithdrawReservation` is a user input error. Sui returns it when a transaction reserves funds from an address balance and the reservation fails a validity check. The message has the form `Invalid withdraw reservation: {error}`. The `error` text tells you which check failed:
+
+- **`Balance withdraw reservation amount must be non-zero`:** A funds withdrawal or a compatibility coin reservation in your transaction reserves an amount of `0`. A coin reservation carries its maximum amount in its digest, so this check covers it too. Set the reserved amount of every withdrawal to a value greater than zero.
+- **`Balance withdraw reservation overflow`:** The reservations against the same balance add up to more than a `u64` can hold. Sui sums all withdrawals per account. When you pay gas from an address balance, that sum includes your gas budget. Lower the reserved amounts.
+- **`Explicit sponsor withdrawals are not yet supported`:** A withdrawal argument uses `WithdrawFrom::Sponsor`. Withdraw from the sender instead. When a sponsor pays gas from its address balance, Sui adds the sponsor withdrawal for the gas budget itself, so you do not add one.
+- **Any other text:** Sui cannot derive the accumulator field ID from the withdrawal owner and the `Balance<T>` type of the reservation. Check the type argument of the withdrawal.
+
+A coin reservation from an earlier epoch fails with a different error. A reservation is valid only in its target epoch and the following epoch. For new code, use address balances directly, as described in [Using Address Balances](/onchain-finance/asset-custody/address-balances/using-address-balances).
+
+**Resources**
+
+- [Migrating from Coin to Address Balances](/onchain-finance/asset-custody/address-balances/migrate-address-balances)
+
+---
+
+#### `Object used as owned is not owned`
+
+`NotOwnedObjectError` reports `Object used as owned is not owned`. You passed an object as an owned input, but the object's current owner type does not allow that. Sui records several owner types, including `AddressOwner`, `ObjectOwner`, `Shared`, `Immutable`, `ConsensusAddressOwner`, and `Party`. An object's owner type can change, so an object that started as address-owned can later become a consensus object.
+
+The Sui CLI PTB builder shows how to choose the input kind from the object's current owner:
+
+```rust
+        let obj_arg = match owner {
+            Owner::AddressOwner(_) if self.is_receiving => ObjectArg::Receiving(object_ref),
+            Owner::Immutable | Owner::AddressOwner(_) => ObjectArg::ImmOrOwnedObject(object_ref),
+            Owner::Shared {
+                initial_shared_version,
+            }
+            | Owner::ConsensusAddressOwner {
+                start_version: initial_shared_version,
+                ..
+            }
+            | Owner::Party {
+                start_version: initial_shared_version,
+                ..
+            } => ObjectArg::SharedObject {
+                id: object_ref.0,
+                initial_shared_version,
+                mutability: if self.is_mut {
+                    Tx::SharedObjectMutability::Mutable
+                } else {
+                    Tx::SharedObjectMutability::Immutable
+                },
+            },
+            Owner::ObjectOwner(_) => {
+                error!(loc => help: {
+                    "{obj_id} is an object-owned object, you can only use immutable, shared, or owned objects here."
+                }, "Cannot use an object-owned object as an argument")
+            }
+        };
+```
+
+##### Solution
+
+To fix the error:
+
+1. Fetch the object and read its current owner instead of relying on a cached owner type.
+2. If the owner is `AddressOwner` or `Immutable`, pass it as `ImmOrOwnedObject` with its current object reference.
+3. If the owner is `Shared`, `ConsensusAddressOwner`, or `Party`, pass it as `SharedObject` with its `initial_shared_version` or `start_version`.
+4. If the owner is `ObjectOwner`, you cannot pass the object directly. When an object ID owns the object, access it through [Transfer to Object](/develop/objects/transfers/transfer-to-object): pass a `Receiving` argument and call `transfer::receive` or `transfer::public_receive` with mutable access to the parent.
+
+**Resources**
+
+- [Object Versioning](/develop/objects/versioning)
+- [Address-Owned Objects](/develop/objects/object-ownership/address-owned)
+
+---
+
 ## How do I fix SDK and RPC errors?
 
 Errors in this section relate to the TypeScript SDK, RPC responses, and transaction construction.
