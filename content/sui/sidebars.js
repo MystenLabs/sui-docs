@@ -353,6 +353,7 @@ export default {
           'onchain-finance/choose-payments-model',
           'onchain-finance/payment-kit',
           'onchain-finance/payment-intents',
+          'onchain-finance/agent-payments',
           'onchain-finance/funding-wallets',
         ],
       },
