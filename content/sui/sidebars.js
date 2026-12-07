@@ -352,6 +352,7 @@ export default {
         items: [
           'onchain-finance/choose-payments-model',
           'onchain-finance/payment-kit',
+          'onchain-finance/stripe-stablecoin-payments',
           'onchain-finance/payment-intents',
           'onchain-finance/funding-wallets',
         ],

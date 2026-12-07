@@ -1,0 +1,128 @@
+---
+title: Accept Stablecoin Payments on Sui with Stripe
+description: >-
+  Use Stripe's crypto payment method to accept stablecoin payments on the Sui
+  network, including USDsui, settle them as fiat in your Stripe balance, and
+  identify Sui payments in the Stripe API.
+keywords:
+  - stripe
+  - stablecoin payments
+  - usdsui
+  - accept crypto payments
+  - payment processor
+goal:
+  description: >-
+    Reader can decide between Stripe and an onchain integration for accepting
+    stablecoin payments on Sui, enable Stripe's crypto payment method, and
+    identify payments made on the Sui network
+  requires:
+    - has_frontmatter:
+        - title
+        - description
+        - keywords
+      label: Has required frontmatter fields
+    - min_words: 300
+      label: Needs more content depth
+    - pattern: '```'
+      min: 1
+      label: Has code examples
+    - has_questions: true
+      label: Needs questions for AI search visibility
+    - has_answer: true
+      label: Needs answer summary for AI citation
+questions:
+  - Can I accept Sui stablecoin payments with Stripe?
+  - What is USDsui?
+  - How do I enable stablecoin payments in Stripe?
+  - How do I know a Stripe payment was made on Sui?
+  - Should I use Stripe or Payment Kit for Sui payments?
+answer: >-
+  Stripe's crypto payment method accepts payments on the Sui network and in
+  the USDsui stablecoin. Enable the Stablecoins and Crypto payment method in
+  the Stripe Dashboard. Customers pay from their own wallet on
+  crypto.stripe.com, and the payment settles as fiat in your Stripe balance.
+  The Charge object reports network sui and token_currency usdsui for these
+  payments.
+---
+
+Stripe accepts stablecoin payments through its crypto payment method. In its [June 24, 2026 changelog entry](https://docs.stripe.com/changelog/dahlia/2026-06-24/sui-network-and-usdsui-token-support), Stripe added the Sui network and the USDsui token, so your customers can pay on Sui from their own wallet. Stripe settles the payment as fiat in your Stripe balance, so you never hold the stablecoin yourself.
+
+USDsui (Sui Dollar) is a stablecoin native to Sui, issued by [Bridge](https://www.bridge.xyz/), a Stripe company. Its coin type on Sui Mainnet is `0x44f838219cf67b058f3b37907b655f226153c18e33dfcd0da559a844fea9b1c1::usdsui::USDSUI` (source: `MAINNET_USDSUI` in the [Sui protocol configuration](https://github.com/MystenLabs/sui/blob/mainnet/crates/sui-protocol-config/src/lib.rs)). See the [Sui Dollar launch announcement](https://www.sui.io/blog/sui-dollar-launch-bridge) for background.
+
+## Should I use Stripe or Payment Kit? {#stripe-or-payment-kit}
+
+Both accept stablecoins on Sui, but they put the funds in different places:
+
+| | **Stripe crypto payment method** | **[Payment Kit](/onchain-finance/payment-kit)** |
+| --- | --- | --- |
+| Where funds land | Your Stripe balance, as fiat | Your Sui address, as the stablecoin |
+| Checkout UI | Stripe-hosted wallet connection on crypto.stripe.com | You build it |
+| Payment records | Stripe Charge and PaymentIntent objects, webhooks | `PaymentReceipt` objects and events on Sui |
+| Refunds | Stripe returns stablecoins to the customer's original wallet | You send a new transfer |
+| Works with other Stripe products | Checkout, Elements, Payment Links, Invoicing, Billing, Connect | Not applicable |
+| Business eligibility | Stripe sets supported business locations | Any Sui address |
+
+Choose Stripe if you already run payments on Stripe, want fiat settlement, or want stablecoins to appear next to cards in the same checkout. Choose [Payment Kit](/onchain-finance/payment-kit) or a [basic transfer](/onchain-finance/choose-payments-model#basic-transfer) if you want to receive and hold the stablecoin onchain, or compose the payment with other Move calls in 1 transaction.
+
+## How does a Stripe stablecoin payment work? {#payment-flow}
+
+According to Stripe's [stablecoin payments documentation](https://docs.stripe.com/payments/stablecoin-payments), a payment follows these steps:
+
+1. The customer selects the crypto payment option in your Stripe checkout.
+1. Stripe redirects the customer to crypto.stripe.com, where they select a currency and payment network and connect their crypto wallet.
+1. The customer approves the payment in their wallet, and Stripe notifies them when the payment is complete.
+1. Stripe optionally redirects the customer back to your site, and the payment settles in your Stripe balance.
+
+## How do I enable stablecoin payments in Stripe? {#enable}
+
+You enable the crypto payment method in the Stripe Dashboard. You don't write any Sui code:
+
+1. In the Stripe Dashboard, open [Payment methods](https://dashboard.stripe.com/settings/payment_methods) and request the **Stablecoins and Crypto** payment method.
+1. After Stripe approves your request, the payment method becomes active.
+1. If you use Checkout, Elements, or Payment Links with dynamic payment methods, Stripe shows the crypto option to eligible customers automatically. Otherwise, add the crypto payment method to your integration manually by following [Accept stablecoin payments](https://docs.stripe.com/payments/accept-stablecoin-payments).
+
+:::info
+
+Stripe limits which businesses can accept stablecoin payments. At the time of writing, Stripe lists the US as supported and the European Union, Hong Kong, Mexico, and Switzerland as private preview. Stripe's stablecoin payments page lists accepted tokens by network, and that list does not yet name Sui. Confirm in your Dashboard that the Sui network is available for your account before you rely on it.
+
+:::
+
+## How do I know a payment was made on Sui? {#identify-sui-payments}
+
+From API version `2026-06-24.dahlia`, the `payment_method_details.crypto` object on a Charge, PaymentAttemptRecord, or PaymentRecord reports the network and token. A payment on Sui has `network` set to `sui`, and a USDsui payment has `token_currency` set to `usdsui`. The `transaction_hash` field holds the onchain transaction reference, which you can look up in a Sui block explorer.
+
+The following example uses the `stripe` Node.js SDK to read these fields from a completed PaymentIntent:
+
+```ts
+import Stripe from 'stripe';
+
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
+
+// Returns the crypto network and token a customer paid with, for a completed PaymentIntent.
+export async function getCryptoPaymentDetails(paymentIntentId: string) {
+	const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId, {
+		expand: ['latest_charge'],
+	});
+	const charge = paymentIntent.latest_charge as Stripe.Charge | null;
+	const crypto = charge?.payment_method_details?.crypto;
+	if (!crypto) {
+		return null;
+	}
+	return {
+		network: crypto.network, // 'sui' for a payment on the Sui network
+		token: crypto.token_currency, // for example, 'usdsui' or 'usdc'
+		transactionHash: crypto.transaction_hash, // the onchain transaction reference
+		paidOnSui: crypto.network === 'sui',
+	};
+}
+```
+
+If your account uses an older API version, upgrade it as described in the changelog entry so that these values appear in API responses and webhook events.
+
+## What does Stripe not cover? {#limitations}
+
+- **Test mode:** Stripe's test-mode instructions for stablecoin payments use EVM testnet assets. Stripe does not document a Sui Testnet flow.
+- **Disputes and manual capture:** Stripe lists no dispute support and no manual capture for stablecoin payments.
+- **Onchain composition:** The payment happens in Stripe's flow, so you can't add your own Move calls to the customer's transaction. Use [Payment Kit](/onchain-finance/payment-kit) or [payment intents](/onchain-finance/payment-intents) for that.
+
+For current limits and supported currencies, see Stripe's [stablecoin payments documentation](https://docs.stripe.com/payments/stablecoin-payments).
