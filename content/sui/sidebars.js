@@ -73,6 +73,7 @@ export default {
         label: 'Writing Move Packages',
         link: { type: 'doc', id: 'develop/write-move/index' },
         items: [
+            'develop/write-move/first-contracts',
             'develop/write-move/package-overview',
             'develop/write-move/sui-move-concepts',
             'develop/write-move/move-fundamentals',
