@@ -1,0 +1,201 @@
+---
+title: Automation and Offchain Compute
+sidebar_label: Automation and Offchain Compute
+description: >-
+  Run conditional and time-based actions on Sui with a keeper service, Clock
+  checks in Move, and PTBs, and call external APIs with Nautilus.
+keywords:
+  - automation
+  - keeper
+  - scheduled payment
+  - programmable transaction block
+  - nautilus
+goal:
+  description: >-
+    Reader can automate a time-based or conditional action on Sui with an
+    offchain keeper, a Clock check in Move, and a PTB, and knows when to use
+    Nautilus to bring external API data onchain.
+  requires:
+    - has_frontmatter:
+        - title
+        - description
+        - keywords
+      label: Has required frontmatter fields
+    - min_words: 300
+      label: Needs more content depth
+    - pattern: '```'
+      min: 1
+      label: Has code examples
+    - pattern: '\]\(/[^)]+\)'
+      min: 2
+      label: Links to related documentation
+    - has_questions: true
+      label: Needs questions for AI search visibility
+    - has_answer: true
+      label: Needs answer summary for AI citation
+questions:
+  - Does Sui have a native scheduler or automation service?
+  - How do I run a time-based or conditional payment on Sui?
+  - What is a programmable transaction block (PTB)?
+  - How do I call an external API from a Sui smart contract?
+answer: >-
+  Sui does not run transactions on a schedule by itself. An offchain keeper
+  service submits a transaction when an action is due, the Move function checks
+  the condition onchain with sui::clock::Clock, and a PTB composes several calls
+  into 1 atomic transaction. To use data from an external API, run the fetch in
+  a Nautilus enclave and verify its signature onchain.
+---
+
+Every transaction on Sui is signed and submitted by an address. The Sui framework does not include a module that runs a transaction at a future time or when a condition becomes true, so automation on Sui has 2 parts:
+
+- **An offchain service** (often called a keeper or a bot) watches for the moment an action is due and submits the transaction.
+- **A Move function** checks the condition onchain, so the action happens only when it is valid, no matter who submits it.
+
+When the condition depends on data from outside Sui, such as a web API, a [Nautilus](/sui-stack/nautilus/nautilus-overview) enclave fetches the data and signs it, and the Move function verifies the signature before acting on it.
+
+## What is a programmable transaction block? {#what-is-a-ptb}
+
+A programmable transaction block (PTB) is the format of every user transaction on Sui. A PTB is an ordered list of commands, such as Move calls, coin splits and merges, and object transfers. A later command can use the result of an earlier one, and the whole block is atomic: if any command fails, none of the effects apply.
+
+PTBs matter for automation because a keeper can compose several steps into 1 transaction without publishing a new package. For example, a keeper can refresh an oracle price, check a position, and liquidate it in 1 PTB, and the liquidation never runs on a price the transaction did not refresh. PTBs are part of the Sui protocol, not an external service.
+
+For the full model, see [Programmable Transaction Blocks](/develop/transactions/ptbs/prog-txn-blocks). To build one in TypeScript, see [Building Programmable Transaction Blocks](/develop/transactions/ptbs/building-ptb).
+
+## How do I run a time-based payment on Sui? {#time-based-payment}
+
+Put the time check in Move and let anyone trigger it. The following module locks funds in a shared `Payment` object. Its `release` function reads the shared `Clock` at address `0x6`, aborts with `ETooEarly` before the due time, and always pays the stored recipient, so the address that submits the transaction cannot redirect the funds:
+
+```move
+module scheduled_payment::scheduled_payment;
+
+use sui::balance::Balance;
+use sui::clock::Clock;
+use sui::coin::Coin;
+
+#[error]
+const ETooEarly: vector<u8> = b"The payment is not due yet.";
+#[error]
+const EAlreadyReleased: vector<u8> = b"The payment was already released.";
+
+/// Funds locked until `release_at_ms`, then payable only to `recipient`.
+public struct Payment<phantom T> has key {
+    id: UID,
+    funds: Balance<T>,
+    recipient: address,
+    release_at_ms: u64,
+}
+
+/// Lock `coin` in a shared `Payment` that pays `recipient` at `release_at_ms`.
+public fun create<T>(coin: Coin<T>, recipient: address, release_at_ms: u64, ctx: &mut TxContext) {
+    transfer::share_object(Payment {
+        id: object::new(ctx),
+        funds: coin.into_balance(),
+        recipient,
+        release_at_ms,
+    });
+}
+
+/// Anyone can call this once the payment is due. The funds always go to the
+/// stored `recipient`, so the caller (for example, a keeper) cannot redirect them.
+public fun release<T>(payment: &mut Payment<T>, clock: &Clock, ctx: &mut TxContext) {
+    assert!(clock.timestamp_ms() >= payment.release_at_ms, ETooEarly);
+    assert!(payment.funds.value() > 0, EAlreadyReleased);
+    let coin = payment.funds.withdraw_all().into_coin(ctx);
+    transfer::public_transfer(coin, payment.recipient);
+}
+```
+
+The `Clock` timestamp updates with every consensus commit, and every call in the same transaction sees the same value. For the guarantees `Clock` provides and how to test code that uses it, see [Access Onchain Time](/sui-stack/on-chain-primitives/access-time).
+
+Because the condition lives onchain, the keeper needs no special permission. If the keeper submits early, the transaction aborts. If the keeper stops running, the recipient or anyone else can call `release` once the payment is due.
+
+## How do I write a keeper that submits the transaction? {#keeper}
+
+A keeper is any long-running process that holds a key pair with SUI for gas. The following TypeScript keeper polls the `Payment` from the previous section. It simulates the `release` call first, which fails until the payment is due, and submits the transaction only when the simulation succeeds, so it does not pay gas for transactions that abort:
+
+```ts
+import { SuiGrpcClient } from '@mysten/sui/grpc';
+import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
+import { Transaction } from '@mysten/sui/transactions';
+
+const PACKAGE_ID = process.env.PACKAGE_ID!;
+const PAYMENT_ID = process.env.PAYMENT_ID!;
+const COIN_TYPE = '0x2::sui::SUI';
+const POLL_INTERVAL_MS = 30_000;
+
+const client = new SuiGrpcClient({
+	network: 'testnet',
+	baseUrl: 'https://fullnode.testnet.sui.io:443',
+});
+const keeper = Ed25519Keypair.fromSecretKey(process.env.KEEPER_SECRET_KEY!);
+
+function buildRelease(): Transaction {
+	const tx = new Transaction();
+	tx.setSender(keeper.toSuiAddress());
+	tx.moveCall({
+		target: `${PACKAGE_ID}::scheduled_payment::release`,
+		typeArguments: [COIN_TYPE],
+		arguments: [tx.object(PAYMENT_ID), tx.object.clock()],
+	});
+	return tx;
+}
+
+async function tryRelease(): Promise<boolean> {
+	// Simulate first: the Move call aborts with ETooEarly until the payment is due,
+	// so the keeper does not spend gas on a transaction that would fail.
+	const simulation = await client.simulateTransaction({ transaction: buildRelease() });
+	if (simulation.$kind === 'FailedTransaction') {
+		return false;
+	}
+
+	const result = await client.signAndExecuteTransaction({
+		transaction: buildRelease(),
+		signer: keeper,
+	});
+	if (result.$kind === 'FailedTransaction') {
+		throw new Error(`Release failed: ${result.FailedTransaction.digest}`);
+	}
+	console.log(`Released in ${result.Transaction.digest}`);
+	return true;
+}
+
+while (!(await tryRelease())) {
+	await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
+}
+```
+
+`KEEPER_SECRET_KEY` is a Bech32-encoded private key (starting with `suiprivkey`). A production keeper also handles network errors, keeps its gas balance funded, and runs on more than 1 machine, because the onchain checks make a duplicate submission abort harmlessly.
+
+The same shape works for other conditional actions:
+
+- **Price-triggered actions:** The keeper watches a price offchain. When a threshold is crossed, it submits a PTB that updates the oracle price and calls your function, which checks the price onchain. See [Oracles](/onchain-finance/oracles) and [keeping push feeds fresh with a keeper](/onchain-finance/oracles/oracle-safety#keep-push-feeds-fresh-with-a-keeper).
+- **Recurring pull payments:** For subscriptions, the funder grants the service an [allowance](/onchain-finance/allowances/allowances-overview) with a rate limit, and the service's keeper spends against it each period without the funder signing each payment.
+- **Event-driven actions:** The keeper streams checkpoints, transactions, or events from a full node with the gRPC `SubscriptionService` and submits a transaction when it sees the one it waits for. See [Data Access Interfaces](/develop/accessing-data/data-serving) to compare the streaming APIs.
+
+## How do I call an external API from a Sui smart contract? {#external-api}
+
+A Move function cannot make a network request. To act on data from a web API, fetch it offchain and bring it onchain in a form the contract can verify. Nautilus does this with a trusted execution environment (TEE): your code runs in an AWS Nitro Enclave, fetches the data, and signs the result with a key that never leaves the enclave. Your Move package registers the enclave's public key after verifying its attestation, then checks the signature on every response.
+
+The [Weather Oracle with Nautilus](/sui-stack/nautilus/nautilus-weather-oracle) example is the worked case:
+
+1. A client sends a location to the enclave's `/process_data` endpoint.
+2. The enclave calls `weatherapi.com`, rejects data older than 1 hour, and signs the location, temperature, and timestamp.
+3. The client submits the signed response to the Move contract's `update_weather` function.
+4. The contract verifies the signature against the registered enclave key and the intent scope, then mints a `WeatherNFT`. A forged or altered response aborts with `EInvalidSignature`.
+
+The client in step 1 and step 3 is a keeper-style service. To keep onchain data current, run it on a schedule: fetch from the enclave, then submit the signed response in a transaction. The enclave guarantees the data came from the expected code, and the Move contract enforces that guarantee onchain, so the keeper that submits the transaction does not need to be trusted.
+
+To deploy your own enclave, see [Using Nautilus](/sui-stack/nautilus/using-nautilus). For how the trust model works, see [Nautilus Design](/sui-stack/nautilus/nautilus-design).
+
+## Which approach should I use? {#which-approach}
+
+Choose based on where the condition and the data come from:
+
+| **You need to** | **Use** |
+| --- | --- |
+| Run an action after a time | A Move function that checks `Clock`, triggered by a keeper |
+| Run an action when an onchain condition holds | A Move function that checks the condition, triggered by a keeper |
+| Combine several calls so they succeed or fail together | A PTB |
+| Act on an asset price | An oracle price feed, updated and read in the same PTB |
+| Act on data from any other web API | A Nautilus enclave that signs the data, verified in Move |
+| Let a service pull recurring payments | An allowance |

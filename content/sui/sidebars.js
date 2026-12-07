@@ -727,6 +727,7 @@ suiStackSidebar: [
         'sui-stack/nautilus/using-nautilus',
         'sui-stack/nautilus/customize-nautilus',
         'sui-stack/nautilus/nautilus-weather-oracle',
+        'sui-stack/nautilus/automation-offchain-compute',
         'sui-stack/nautilus/seal',
         'sui-stack/nautilus/community-dev-tools',
       ],
