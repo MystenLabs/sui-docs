@@ -144,6 +144,7 @@ export default {
             'develop/transactions/transaction-auth/intent-signing',
             'develop/transactions/transaction-auth/offline-signing',
             'develop/transactions/transaction-auth/address-aliases',
+            'develop/transactions/transaction-auth/post-quantum-signatures',
           ],
         },
         'develop/transactions/soft-bundles',
