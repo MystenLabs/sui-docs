@@ -1,12 +1,12 @@
 ---
 title: Recording Agent Actions
 description: >-
-  Record AI agent actions with the Verify SDK for Python and TypeScript. Learn the
+  Record AI agent actions with Walrus Verify for Python and TypeScript. Learn the
   receipt kinds, how to pair before and after receipts with steps, how to act
   on deny and needs_approval policy rulings, what data leaves your process, and
   how idempotency keys work.
 keywords:
-  - verify sdk
+  - walrus verify
   - record receipt
   - agent.record
   - agent.step
@@ -38,11 +38,11 @@ goal:
     - has_answer: true
       label: Needs answer summary for AI citation
 questions:
-  - How do I record a before and after receipt with the Verify SDK?
-  - Does a Verify SDK policy stop my agent?
-  - How do I handle a needs_approval ruling in the Verify SDK?
-  - What data does the Verify SDK send to the server?
-  - How do Verify SDK idempotency keys work?
+  - How do I record a before and after receipt with Walrus Verify?
+  - Does a Walrus Verify policy stop my agent?
+  - How do I handle a needs_approval ruling in Walrus Verify?
+  - What data does Walrus Verify send to the server?
+  - How do Walrus Verify idempotency keys work?
 answer: >-
   Record a before receipt ahead of an action and an after receipt behind it,
   sharing action.run, with agent.step() or agent.traced(). The server evaluates
@@ -52,7 +52,7 @@ answer: >-
   the input leaves your process.
 ---
 
-The [Verify SDK](/sui-stack/verify-sdk) records each action as 1 or more receipts. The Python and TypeScript SDKs pair the receipts of 1 action, and your code acts on the policy rulings that the server records. For installation, see [Getting Started with the Verify SDK](/sui-stack/verify-sdk/getting-started).
+[Walrus Verify](/sui-stack/walrus-verify) records each action as 1 or more receipts. The Python and TypeScript SDKs pair the receipts of 1 action, and your code acts on the policy rulings that the server records. For installation, see [Getting Started with Walrus Verify](/sui-stack/walrus-verify/getting-started).
 
 ## Receipt kinds
 
@@ -171,11 +171,11 @@ To prove later what a digest covers, keep the input. Every receipt your process 
 
 ### Pass JSON values
 
-Digests are computed over canonical JSON, which holds integers only. Both SDKs turn `1.0` into `1` and `12.5` into the string `"12.5"` before hashing ([source](https://github.com/MystenLabs/wallog/blob/b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6/docs/guides/integrating.md)). If you compute digests yourself, follow the conventions in the [Verify SDK format specification](https://github.com/MystenLabs/wallog/blob/b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6/docs/FORMAT.md).
+Digests are computed over canonical JSON, which holds integers only. Both SDKs turn `1.0` into `1` and `12.5` into the string `"12.5"` before hashing ([source](https://github.com/MystenLabs/wallog/blob/b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6/docs/guides/integrating.md)). If you compute digests yourself, follow the conventions in the [Walrus Verify format specification](https://github.com/MystenLabs/wallog/blob/b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6/docs/FORMAT.md).
 
 ## Add your own data with labels
 
-Put any other data you want signed in `labels`, for example a ticket number. The Verify SDK gives labels no meaning. Labels are part of the signed body, so the SDK sends them in plain text and they appear on public receipt pages. Do not put the content of an input or an output in a label ([source](https://github.com/MystenLabs/wallog/blob/b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6/docs/guides/integrating.md)).
+Put any other data you want signed in `labels`, for example a ticket number. Walrus Verify gives labels no meaning. Labels are part of the signed body, so the SDK sends them in plain text and they appear on public receipt pages. Do not put the content of an input or an output in a label ([source](https://github.com/MystenLabs/wallog/blob/b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6/docs/guides/integrating.md)).
 
 The server signs labels as they are, without normalizing them. They hold integers only, so write a fraction as a string such as `"0.5"`. Labels can be at most 16,384 bytes of canonical JSON and nested at most 32 levels ([source](https://github.com/MystenLabs/wallog/blob/b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6/docs/guides/python-sdk.md)).
 

@@ -671,15 +671,15 @@ suiStackSidebar: [
     },
     {
       type: 'category',
-      label: 'Verify SDK',
-      link: { type: 'doc', id: 'sui-stack/verify-sdk/index' },
+      label: 'Walrus Verify',
+      link: { type: 'doc', id: 'sui-stack/walrus-verify/index' },
       items: [
-        'sui-stack/verify-sdk/getting-started',
-        'sui-stack/verify-sdk/choosing-an-integration',
-        'sui-stack/verify-sdk/recording-actions',
-        'sui-stack/verify-sdk/recording-without-code-changes',
-        'sui-stack/verify-sdk/handling-failures',
-        'sui-stack/verify-sdk/verifying-receipts',
+        'sui-stack/walrus-verify/getting-started',
+        'sui-stack/walrus-verify/choosing-an-integration',
+        'sui-stack/walrus-verify/recording-actions',
+        'sui-stack/walrus-verify/recording-without-code-changes',
+        'sui-stack/walrus-verify/handling-failures',
+        'sui-stack/walrus-verify/verifying-receipts',
         {
           type: 'link',
           label: 'GitHub Repo',
