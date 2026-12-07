@@ -75,9 +75,9 @@ export default {
         items: [
             'develop/write-move/package-overview',
             'develop/write-move/sui-move-concepts',
+            'develop/write-move/ai-assisted-development',
             'develop/write-move/move-fundamentals',
             'develop/write-move/move-best-practices',
-            'develop/write-move/ai-assisted-development',
             {
             type: 'link',
             label: 'Move Book',
