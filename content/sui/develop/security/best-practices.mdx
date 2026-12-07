@@ -144,7 +144,7 @@ Move's type system, resource model, bytecode verifier, and checked arithmetic re
 
 #### Validate invariants and object relationships
 
-Many Sui bugs use a valid object in the wrong relationship. Inside every privileged function, validate amounts, object IDs, dynamic field keys, ownership expectations, and the relationships between objects, such as a capability matching the object it governs. Check zero and overflow edge cases even though Move arithmetic is checked, because an unexpected abort can still be a denial of service.
+Many Sui bugs use a valid object in the wrong relationship. Inside every privileged function, validate amounts, object IDs, dynamic field keys, ownership expectations, and the relationships between objects, such as a capability matching the object it governs. Check zero and overflow edge cases. Move aborts when `+`, `-`, or `*` overflows, and an unexpected abort can still be a denial of service. Left shift (`<<`) does not abort and silently drops the high bits, so check the value before you shift.
 
 #### Emit events for privileged actions
 
