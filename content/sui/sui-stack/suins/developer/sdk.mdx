@@ -43,7 +43,7 @@ $ npm i @mysten/suins @mysten/sui
 
 ## What does the `suins` client extension do?
 
-The `suins()` extension adds SuiNS functionality to any Sui client, exposed under `client.suins`. Use these methods to query name records, such as `await client.suins.getNameRecord('example.sui')`, and to build SuiNS transactions.
+The `suins()` extension adds SuiNS functionality to any Sui client, exposed under `client.suins`. Use these methods to query name records, such as `await client.suins.getNameRecord('example.sui')`, and to build SuiNS transactions. Transaction building relies on the SuiNS package IDs that the extension is configured with, so keep the dependency updated to get the latest constants; otherwise some of your transactions might fail to build.
 
 :::info
 
@@ -96,7 +96,7 @@ const client = new SuiGrpcClient({
 }).$extend(suins({ packageInfo }));
 ```
 
-This example targets a local network at `http://localhost:9000` and is for local development only.
+This example targets a local network at `http://localhost:9000` and is for local development only. Transactions that `client.suins` builds then use the package IDs you supply in `packageInfo` instead of the built-in Mainnet and Testnet constants.
 
 The `PackageInfo` type defines the required fields. For current Mainnet and Testnet values, see the [SuiNS active constants](https://docs.suins.io/developer#active-constants), which SuiNS maintains. Do not copy package IDs from documentation, because they change on every package upgrade.
 

@@ -54,7 +54,7 @@ The DeepBook Margin TypeScript SDK abstracts away the transaction calls, allowin
 
 ## How do I install the DeepBook Margin SDK? {#install}
 
-To use the SDK in your projects, install the `@mysten/deepbook-v3` package, which includes the margin trading functionality. DeepBook Margin does not have a separate SDK package. The margin functions are part of the DeepBook TypeScript SDK, and you access them through the same `deepbook` client extension.
+To use the SDK in your projects, install the `@mysten/deepbook-v3` package, which includes the margin trading functionality. DeepBook Margin does not have a separate SDK package. Version 3.0 and later of `@mysten/deepbook-v3` require `@mysten/sui` 3.0 or later, and version 2.13 requires `@mysten/sui` 2.39.1 or later. The package requires Node.js 22 or later. The margin functions are part of the DeepBook TypeScript SDK, and you access them through the same `deepbook` client extension.
 
 ```sh npm2yarn
 npm install @mysten/deepbook-v3
@@ -77,7 +77,7 @@ https://github.com/MystenLabs/ts-sdks/blob/main/packages/deepbook-v3/src/utils/c
 
 ## How do I set up DeepBookClient for margin trading? {#deepbookclient}
 
-To work with DeepBook Margin, use the client extension to add DeepBook functionality to a Sui client. The [Sui TypeScript SDK](https://sdk.mystenlabs.com/typescript) provides the `SuiGrpcClient` and key functionality necessary to process transactions. The following example imports those libraries, as well.
+To work with DeepBook Margin, use the client extension to add DeepBook functionality to a Sui client. The [Sui TypeScript SDK](https://sdk.mystenlabs.com/typescript) provides the `SuiGrpcClient` and key functionality necessary to process transactions. The following example imports those libraries, as well. `SuiGrpcClient` requires both options: `baseUrl` is the endpoint the client calls, and `network` names the network. The `deepbook` extension reads `client.network` to pick the DeepBook package IDs, coins, and pools for that network.
 
 :::info
 
@@ -132,7 +132,7 @@ Functions that require the input of a coin, pool, or a margin manager require th
 
 ### Margin manager
 
-Before placing any margin trade, you must supply a margin manager address to the client. The manager key points to an object defined by the `MarginManager` interface in the client. To learn what a margin manager is, see the [MarginManager docs](/onchain-finance/deepbook/deepbook-margin/contract-information/margin-manager). Initialize the margin manager with the client. If you don't create a margin manager, you can rely on the client to create one, but then you must reinitialize the client.
+Before placing any margin trade, you must supply a margin manager address to the client. The manager key points to an object defined by the `MarginManager` interface in the client. The `MarginManager` is a shared object that wraps a `BalanceManager`, and each `MarginManager` is associated with a specific DeepBook pool. Access is owner-gated: only the owner can deposit funds into the `MarginManager` or withdraw funds from it. To learn more, see the [MarginManager docs](/onchain-finance/deepbook/deepbook-margin/contract-information/margin-manager). Initialize the margin manager with the client. If you don't create a margin manager, you can rely on the client to create one, but then you must reinitialize the client.
 
 Example using an existing margin manager:
 

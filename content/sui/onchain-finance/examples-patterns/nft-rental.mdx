@@ -50,7 +50,7 @@ To create NFTs that can be rented, use the following workflows:
 - **First-time borrower:** Create a kiosk if one does not exist for the user, then install the extension in the kiosk.
 - **First-time lender:** Create a kiosk if one does not exist for the user, then install the extension in the kiosk.
 
-For background on kiosks and kiosk extensions, see [Kiosk Apps](/onchain-finance/kiosk/kiosk-apps).
+You can remove an installed extension only if its app storage is empty, meaning you have removed all items. For background on kiosks and kiosk extensions, see [Kiosk Apps](/onchain-finance/kiosk/kiosk-apps).
 
 ## What does the NFT rental example module contain?
 
@@ -93,7 +93,7 @@ This implementation charges a rental fee based on days. You can update the logic
 To add rental support to an existing NFT type, follow these steps:
 
 1. **Set up the rentable type.** Call `setup_renting` for your NFT type. This creates the rental infrastructure and a `TransferPolicy` with an optional lock rule that keeps the NFT in the kiosk during the rental period.
-2. **Install the kiosk extension.** Both the lender and borrower must install the rental extension in their respective kiosks. If a user does not have a kiosk, create one first. The kiosk owner installs it by calling `install`, which calls `kiosk_extension::add` to request the extension's permissions. Because the signature of `kiosk_extension::add` requires the app witness, you cannot install the extension without an explicit implementation in the extension's own module.
+2. **Install the kiosk extension.** Both the lender and borrower must install the rental extension in their respective kiosks. If a user does not have a kiosk, create one first. The kiosk owner installs it by calling `install`, which calls `kiosk_extension::add` to request the extension's permissions. Because the signature of `kiosk_extension::add` requires the app witness, a struct defined in the app's own module that identifies and authorizes the app, you cannot install the extension without an explicit implementation in that module.
 3. **List for renting.** The lender calls `list` to make their NFT available for rent. The listing specifies the rental duration and fee (denominated in SUI or another coin type).
 4. **Rent the NFT.** The borrower calls `rent`, paying the rental fee. The NFT remains in the lender's kiosk but the borrower gains access through the extension.
 5. **Use the rented NFT.** The borrower accesses the NFT in one of two ways. Use `borrow` (an immutable reference) when read-only access is enough. Use `borrow_val` (the item itself, which arrives with a `Promise` the caller must resolve in the same transaction) for use cases where the NFT state changes during rental.

@@ -131,7 +131,7 @@ sequenceDiagram
 
 The following steps walk through the flow:
 
-1. The user browses events, selects seats, and clicks **Purchase**. The frontend sends the ticket data to `/api/permit/mint-ticket`.
+1. The user browses events, selects seats, and clicks **Purchase**. The frontend sends the ticket data to `/api/permit/mint-ticket`. The mint needs the buyer's `Loyalty` card to exist already: the `LoyaltyProvider` auto-mints a loyalty card when a user first signs in, so a first purchase can fail if that transaction has not finalized yet (see [Loyalty card not found](#loyalty-card-not-found)).
 
 2. The backend BCS-encodes the ticket data (serializes it into the BCS binary format that the Move contract parses), generates a random nonce, signs the payload with the admin Ed25519 key, and returns the signature, encoded bytes, and nonce.
 
@@ -211,7 +211,7 @@ Replace `<ADDRESS>` with the address that `sui client active-address` returns. C
 
 ##### Step 3: Run setup script 
 
-The bootstrap script prompts you for the private key you exported in Step 2, unless `.env.local` already sets `ADMIN_PRIVATE_KEY_ED25519`. It then derives the Ed25519 public key from that private key, injects the public key into the Move contract, publishes the package, and populates environment variables. 
+The bootstrap script prompts you for the private key you exported in Step 2, unless `.env.local` already sets `ADMIN_PRIVATE_KEY_ED25519`. It then derives the Ed25519 public key from that private key, sets that derived public key as the key the published `KeyRegistry` holds, publishes the package, and populates environment variables. 
 
 ```bash
 $ cd ..
