@@ -713,6 +713,7 @@ suiStackSidebar: [
           label: 'Enoki Docs',
           href: 'https://docs.enoki.mystenlabs.com/',
         },
+        'sui-stack/enoki/onchain-games',
         'sui-stack/enoki/solitaire',
         'sui-stack/enoki/ticketing-poc',
       ],
