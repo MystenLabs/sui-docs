@@ -331,6 +331,7 @@ export default {
             ],
           },
           'onchain-finance/fungible-tokens/regulated-tokens',
+          'onchain-finance/fungible-tokens/erc-3643-compliance-patterns',
           'onchain-finance/fungible-tokens/token-vesting-strategies',
           'onchain-finance/fungible-tokens/sui-bridging',
         ],
