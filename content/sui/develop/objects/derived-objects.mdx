@@ -117,7 +117,7 @@ If your build fails with `Invalid use. Unbound module sui::derived_object` (comp
 
 If you know the parent ID, you can compute the ID of the derived object through offchain logic using the [TypeScript](https://sdk.mystenlabs.com/typescript/utils/derived_objects) or [Rust SDK](https://mystenlabs.github.io/sui/sui_types/derived_object) helper functions. This functionality means your client logic can treat unclaimed IDs as if they already exist.
 
-To claim an ID using the `derived_object` module, pass the parent object and key. `derived_object::claim` fails if another object already claimed the ID for that `(parent, key)` pair. The module tracks each claimed ID with a `ClaimedStatus` enum and sets its value to `Reserved` when you claim the ID. If 2 transactions try to claim an ID, each using the same digit as its key, the second transaction fails because the first transaction already reserved the ID. To fail with your own error instead, check `derived_object::exists` before calling `derived_object::claim`, as the [derived object registry](#derived-object-registry) example does with `EVaultAlreadyExists`.
+To claim an ID using the `derived_object` module, pass the parent object and key. The module records each claimed ID as a `ClaimedStatus` enum set to `Reserved`, and `derived_object::claim` aborts with `EObjectAlreadyExists` if the ID for that `(parent, key)` pair is already claimed. If 2 transactions try to claim an ID, each using the same digit as its key, the second transaction fails because the first transaction already reserved the ID. To fail with your own error instead, check `derived_object::exists` before calling `derived_object::claim`, as the [derived object registry](#derived-object-registry) example does with `EVaultAlreadyExists`.
 
 <details>
 <summary>
@@ -283,8 +283,3 @@ Transaction effects report the released object as deleted. When you claim the sa
 - You pass a `UID` that did not come from `claim`, such as a regular `UID` from `ctx.new()`. The call aborts with `EObjectNotClaimed`.
 - You release the same address twice. The call aborts with `EObjectNotClaimed`.
 - The derived object is shared. The call aborts with `ESharedObjectRelease`, so you cannot release a shared derived object.
-
-The abort codes mean the following:
-
-- `EObjectNotClaimed`: The parent you pass has not claimed this derived object.
-- `ESharedObjectRelease`: The derived object is shared, and you cannot release shared objects.
