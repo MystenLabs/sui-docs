@@ -132,7 +132,7 @@ Then review the code for the problems the compiler does not catch:
 
 - **Deprecated or disabled APIs:** Treat every deprecation warning as a bug. `coin::create_currency` is deprecated in favor of the Coin Registry, and Display V1 creation functions such as `display::new` abort at runtime.
 
-- **Abilities on assets:** Coins, NFTs, and capabilities never have `copy`. Objects that represent value or authority do not have `drop`.
+- **Abilities on assets:** Structs without a `UID` that represent value or authority, such as a ticket or voucher stored inside an object, do not have `copy`, and do not have `drop` unless discarding them is safe. Objects with a `UID` field cannot have either ability, so the compiler already checks those.
 
 - **Capabilities:** `init` transfers each capability, such as `TreasuryCap` or `AdminCap`, to the publisher. Code never shares or freezes a capability, because anyone can then use it.
 
