@@ -163,7 +163,7 @@ The issuing transaction is also where you pick the allowance's kind. A direct al
 
 ## How do I write a custom spending policy in Move? {#move-policy-object}
 
-When you need rules that allowances do not offer, hold the agent's funds in a shared object and expose a payment function that checks the rules. The following module holds a budget that an owner funds and an agent spends. Each payment must come from the agent's address, stay under a per-payment maximum and a rolling 24-hour limit, and go to an allowlisted recipient. A `BudgetOwnerCap` lets the owner top up, replace or revoke the agent, and withdraw funds:
+When you need rules that allowances do not offer, hold the agent's funds in a shared object and expose a payment function that checks the rules. The following module holds a budget that an owner funds and an agent spends. Each payment must come from the agent's address, stay under a per-payment maximum and a daily limit, and go to an allowlisted recipient. The daily limit applies to a fixed 24-hour window that starts with the first payment after the previous window ends. Because the counter resets at the end of each window, the agent can spend up to twice the daily limit across a window boundary. A `BudgetOwnerCap` lets the owner top up, replace or revoke the agent, and withdraw funds:
 
 ```move title='agent_budget.move'
 module agent_budget::agent_budget;
