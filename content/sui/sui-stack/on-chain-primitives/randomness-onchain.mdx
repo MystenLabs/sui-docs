@@ -65,7 +65,7 @@ Although `Random` is a shared object, it is inaccessible for mutable operations.
 
 ## How does native randomness compare to an oracle VRF? {#native-randomness-vs-oracle-vrf}
 
-On many chains, a contract gets verifiable randomness from an oracle VRF (verifiable random function) service. The contract sends a request in 1 transaction, the oracle network computes a random value and a proof offchain, and the oracle delivers the value in a later callback transaction. The app pays the oracle a fee for each request and has to track state between the request and the callback.
+On many chains, a contract gets verifiable randomness from an oracle VRF (verifiable random function) service. The contract sends a request in 1 transaction, the oracle network computes a random value and a proof offchain, and the oracle delivers the value in a later callback transaction. The app pays the oracle a fee for each request and must track state between the request and the callback.
 
 Sui provides randomness natively. Validators run a distributed key generation (DKG) protocol and produce new randomness that a `RandomnessStateUpdate` system transaction records in the `Random` shared object at address `0x8`. Your Move function takes `&Random` as an argument, creates a `RandomGenerator` with `random::new_generator`, and uses the random value in the same transaction.
 
@@ -85,15 +85,15 @@ Because the value is available in the same transaction, a game, lottery, or NFT 
 
 ### How do I pick a lottery winner with `sui::random`? {#lottery-example}
 
-The raffle example in the Sui repository sells tickets until an end time, then lets anyone draw the winner. The draw is a private `entry` function that reads `&Random` and the `Clock` and stores the winner in the same transaction, with no request or callback:
+The raffle example in the Sui repository sells entries until an end time, then lets anyone close the raffle. `close` is a private `entry` function that reads `&Random` and the `Clock`, picks the winner, and sends the whole balance to the winner in the same transaction, with no request or callback:
 
-<ImportContent source="examples/move/random/raffles/sources/example1.move" mode="code" fun="determine_winner" />
+<ImportContent source="examples/move/random/raffles/sources/example2.move" mode="code" fun="close" />
 
-Its gas cost does not depend on which participant wins, so an attacker cannot learn the result from the gas used. The winner then calls `redeem` in a later transaction to claim the balance:
+Its gas cost does not depend on which participant wins, so an attacker cannot learn the result from the gas used. Players enter with `play`, which records the sender's address:
 
-<ImportContent source="examples/move/random/raffles/sources/example1.move" mode="code" fun="redeem" />
+<ImportContent source="examples/move/random/raffles/sources/example2.move" mode="code" fun="play" />
 
-To call `determine_winner` from TypeScript, pass `tx.object.random()` for the `Random` argument and `tx.object.clock()` for the `Clock` argument. See [Accessing `Random` from TypeScript](#accessing-random-from-typescript).
+To call `close` from TypeScript, pass `tx.object.random()` for the `Random` argument and `tx.object.clock()` for the `Clock` argument. See [Accessing `Random` from TypeScript](#accessing-random-from-typescript).
 
 ## Limited resources and `Random` dependent flows
 
