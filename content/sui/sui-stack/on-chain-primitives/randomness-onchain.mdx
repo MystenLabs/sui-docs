@@ -9,7 +9,7 @@ keywords:
   - randomness
   - random
   - RandomGenerator
-  - ProtocolConfig
+  - VRF
   - PTB
   - dice
 goal:
@@ -35,9 +35,12 @@ questions:
   - How do I use randomness safely in a Move contract?
   - How can an attacker abuse onchain randomness?
   - Why must randomness be used in a non-public entry function?
+  - How does Sui native randomness compare to an oracle VRF?
 answer: >-
-  A Move function can create a new instance of `RandomGenerator` and use it for
-  generating random values of different types.
+  Sui provides randomness natively through the `Random` object at `0x8`. A
+  private `entry` function takes `&Random`, creates a `RandomGenerator`, and
+  uses the random value in the same transaction, with no oracle request,
+  callback, or oracle fee.
 ---
 
 Randomness is a valuable tool to simulate chance onchain, but can also expose flaws in your logic. Understanding the vulnerabilities and accounting for them can mitigate the threat exposure for your smart contracts.
@@ -59,6 +62,38 @@ Although `Random` is a shared object, it is inaccessible for mutable operations.
 
 :::
 
+
+## How does native randomness compare to an oracle VRF? {#native-randomness-vs-oracle-vrf}
+
+On many chains, a contract gets verifiable randomness from an oracle VRF (verifiable random function) service. The contract sends a request in 1 transaction, the oracle network computes a random value and a proof offchain, and the oracle delivers the value in a later callback transaction. The app pays the oracle a fee for each request and has to track state between the request and the callback.
+
+Sui provides randomness natively. Validators run a distributed key generation (DKG) protocol and produce new randomness that a `RandomnessStateUpdate` system transaction records in the `Random` shared object at address `0x8`. Your Move function takes `&Random` as an argument, creates a `RandomGenerator` with `random::new_generator`, and uses the random value in the same transaction.
+
+| | **Oracle VRF (request and callback)** | **Sui native randomness (`sui::random`)** |
+| --- | --- | --- |
+| Round trips | 2 transactions: a request, then a callback from the oracle | 1 transaction: the function that reads `&Random` uses the value immediately |
+| Cost | Gas for both transactions, plus the oracle's fee | Gas for your transaction only |
+| State between steps | Your contract stores pending requests until the callback arrives | None required, the draw and the result happen in 1 call |
+| Who produces the value | The oracle network | Sui validators, as part of the protocol |
+
+Because the value is available in the same transaction, a game, lottery, or NFT mint does not need a pending state, a callback handler, or a balance to pay an oracle. The trade-off is that the randomness is visible to the transaction that consumes it, so you must follow the security rules on this page:
+
+- **Make the function a private `entry` function.** A `public` function that takes `Random` lets another module call it and abort when the outcome is unfavorable. The compiler's `public_random` lint warns about `public` functions that take `Random` or `RandomGenerator`, but it does not reject them. See [Use (non-public) `entry` functions](#use-non-public-entry-functions).
+- **Create the `RandomGenerator` inside your function.** Never accept one as a parameter. See [Instantiating `RandomGenerator`](#instantiating-randomgenerator).
+- **Rely on the PTB restriction, and do not work around it.** Only `TransferObjects` and `MergeCoins` commands can follow a `MoveCall` that uses `Random`. See [Programmable transaction block (PTB) restrictions](#programmable-transaction-block-ptb-restrictions).
+- **Keep gas the same on every outcome path.** See [Limited resources and `Random` dependent flows](#limited-resources-and-random-dependent-flows).
+
+### How do I pick a lottery winner with `sui::random`? {#lottery-example}
+
+The raffle example in the Sui repository sells tickets until an end time, then lets anyone draw the winner. The draw is a private `entry` function that reads `&Random` and the `Clock` and stores the winner in the same transaction, with no request or callback:
+
+<ImportContent source="examples/move/random/raffles/sources/example1.move" mode="code" fun="determine_winner" />
+
+Its gas cost does not depend on which participant wins, so an attacker cannot learn the result from the gas used. The winner then calls `redeem` in a later transaction to claim the balance:
+
+<ImportContent source="examples/move/random/raffles/sources/example1.move" mode="code" fun="redeem" />
+
+To call `determine_winner` from TypeScript, pass `tx.object.random()` for the `Random` argument and `tx.object.clock()` for the `Clock` argument. See [Accessing `Random` from TypeScript](#accessing-random-from-typescript).
 
 ## Limited resources and `Random` dependent flows
 
