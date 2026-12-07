@@ -58,7 +58,7 @@ answer: >-
   a LayerZero OApp.
 ---
 
-Bridging is the process of moving tokens from one blockchain to another. When you use a bridge to move tokens between incompatible blockchains, the bridge wraps the tokens and converts them to a derivative token for the target blockchain (for example, Wormhole-minted tokens or ZRC-20 tokens, which [ZetaChain](#zetachain) uses to represent bridged assets on the ZetaChain network). You can transfer tokens from other blockchains to Sui, or transfer SUI tokens to other blockchains.
+Bridging is the process of moving tokens from one blockchain to another. Some bridges lock the token on the source chain and mint a wrapped derivative on the target chain (for example, Wormhole-wrapped tokens, or the ZRC-20 tokens that [ZetaChain](#zetachain) uses). Others burn the issuer's token on the source chain and mint the same token on the destination. You can transfer tokens from other blockchains to Sui, or transfer SUI tokens to other blockchains.
 
 Sui supports bridging through [Sui Bridge](#sui-bridge), [Wormhole Connect](#wormhole-connect), [Wormhole Portal Bridge](#wormhole-portal-bridge), [LayerZero](#layerzero), and [ZetaChain](#zetachain). Native USDC moves through [Circle CCTP](#cctp) instead of a bridge. Each option offers different features and capabilities to suit various use cases. To confirm the Sui address of a bridged token, see the [Token address list](#token-address-list).
 
@@ -122,7 +122,7 @@ Sui Bridge is the native bridge for the Sui network, built into the core archite
 
 Bridge tokens at [bridge.sui.io](https://bridge.sui.io/).
 
-Sui Bridge is a lock-and-mint bridge. On Ethereum, the `SuiBridge` contract moves deposited tokens into a `BridgeVault` contract. On Sui, the `bridge` package in the Sui framework mints the bridged coin type when validators approve the transfer, and burns it when a user calls `send_token` to bridge back to Ethereum. After validators sign that transfer, the recipient claims the original tokens from the vault on Ethereum.
+Sui Bridge is a lock-and-mint bridge. On Ethereum, the `SuiBridge` contract moves deposited tokens into a `BridgeVault` contract. On Sui, the `bridge` package in the Sui framework mints the bridged coin type when the recipient, or anyone on their behalf, claims a transfer that validators have approved (`claim_token` or `claim_and_transfer_token`), and burns it when a user calls `send_token` to bridge back to Ethereum. After validators sign that transfer, the recipient claims the original tokens from the vault on Ethereum.
 
 ### Operation and governance
 
