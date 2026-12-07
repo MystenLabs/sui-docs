@@ -54,7 +54,7 @@ Because the 2 kinds are separate Move types, you identify a stablecoin by its fu
 
 ## Which stablecoins are natively issued on Sui? {#native-stablecoins}
 
-The following stablecoins are issued directly on Sui Mainnet. Each coin type comes from the source in the last column.
+The following stablecoins are issued directly on Sui Mainnet, and each coin type comes from the source in the last column. The table is not a complete list. Other dollar stablecoins on Sui are on the protocol's [gasless allowlist](/develop/transaction-payment/gasless-stablecoin-transfers#which-stablecoins-are-eligible-for-gasless-transfers), but this page does not list them because their issuers do not publish a Sui coin type.
 
 | **Stablecoin** | **Issuer** | **Coin type on Sui Mainnet** | **Source** |
 | --- | --- | --- | --- |
@@ -69,7 +69,7 @@ Ondo Finance also publishes a dollar-denominated token on Sui, USDY, at `0x960b5
 
 :::info
 
-Copy coin types from the issuer's own page, not from a block explorer search or a token list. Anyone can publish a coin named USDC on Sui. The issuer's published coin type is the only reliable identifier.
+Copy coin types from the issuer's own page or from the Sui protocol configuration, not from a block explorer search or a token list. Anyone can publish a coin named USDC on Sui, so the full coin type is the only reliable identifier.
 
 :::
 
@@ -118,7 +118,7 @@ export async function getNativeUsdcBalance(owner: string) {
 }
 ```
 
-In a Move function that accepts only native USDC, take the coin type as a concrete type parameter instead of a generic `T`, so the type checker rejects every other coin. Circle publishes the Move source of the `usdc` package in [circlefin/stablecoin-sui](https://github.com/circlefin/stablecoin-sui).
+In a Move function that accepts only native USDC, take `Coin<USDC>` with Circle's concrete `usdc::USDC` type instead of a generic `Coin<T>`, so the type checker rejects every other coin. To name the type, add Circle's `usdc` package as a dependency. Circle publishes its Move source in [circlefin/stablecoin-sui](https://github.com/circlefin/stablecoin-sui).
 
 :::caution
 
