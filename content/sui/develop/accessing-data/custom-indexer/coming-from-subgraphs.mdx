@@ -1,0 +1,145 @@
+---
+title: Coming from Subgraphs
+description: >-
+  Map subgraph concepts such as the manifest, schema, event handlers, hosting,
+  and GraphQL queries to the Sui custom indexer framework, with a worked
+  example that indexes DeepBook trade events.
+keywords:
+  - subgraph
+  - The Graph
+  - custom indexer
+  - event handlers
+  - sui-indexer-alt-framework
+goal:
+  description: >-
+    Reader who has built subgraphs can map each subgraph concept to the Sui
+    custom indexer framework and follow how a production indexer turns a
+    pool's trade events into queryable rows.
+  requires:
+    - has_frontmatter:
+        - title
+        - description
+        - keywords
+      label: Has required frontmatter fields
+    - min_words: 300
+      label: Needs more content depth
+    - pattern: '```'
+      min: 1
+      label: Has code examples
+    - pattern: '\]\(/[^)]+\)'
+      min: 2
+      label: Links to related documentation
+    - has_questions: true
+      label: Needs questions for AI search visibility
+    - has_answer: true
+      label: Needs answer summary for AI citation
+questions:
+  - What is the Sui equivalent of a subgraph?
+  - How do I index events on Sui like a subgraph?
+  - Is there a hosted indexing service on Sui?
+  - How do I index a pool's swap or trade events on Sui?
+answer: >-
+  The Sui equivalent of a subgraph is a custom indexer built with
+  sui-indexer-alt-framework. Your Rust Processor plays the role of event
+  handlers, a database table plays the role of entities, and you run the
+  indexer and its query API yourself. For reads that do not need a custom data
+  model, use GraphQL RPC or gRPC directly.
+---
+
+If you have built a subgraph, you already know the shape of a Sui custom indexer. You declare what data you care about, write handlers that turn onchain events into records, store those records, and serve queries over them. On Sui, you do this with the [custom indexing framework](/develop/accessing-data/custom-indexer) (`sui-indexer-alt-framework`), a Rust library that reads checkpoints and writes rows to a database you control.
+
+This page maps each subgraph concept to its Sui equivalent, then walks through how the production DeepBook indexer turns a pool's trade events into a table and an API.
+
+## Do I need an indexer at all? {#do-you-need-one}
+
+Many subgraphs exist only to answer questions that Sui APIs answer directly. Before you build an indexer, check whether [GraphQL RPC](/develop/accessing-data/graphql/graphql-rpc) or [gRPC](/develop/accessing-data/grpc) already serves your query:
+
+- **Objects and balances:** Every Sui object has an ID, an owner, and a type, so you can read an NFT, a pool, or an address's balances directly.
+- **Events and transactions by filter:** Both APIs list events by type or emitting module and transactions by sender, affected address, affected object, or Move function. See [Using Events](/develop/accessing-data/using-events).
+- **Real-time updates:** gRPC streams new transactions and events. See [Streams, Webhooks, and Data APIs](/develop/accessing-data/streams-webhooks-data-apis).
+
+Build a custom indexer when you need derived data, such as aggregates, joins across many events, or a trade history table, or when you need history older than the API retention window.
+
+## How do subgraph concepts map to Sui? {#concept-map}
+
+| **Subgraph concept** | **Sui custom indexer equivalent** |
+|---|---|
+| Subgraph manifest (`subgraph.yaml`): data sources, contract address, start block | Your indexer's `main` function. It registers 1 pipeline per output table and filters by package address in code. `--first-checkpoint` sets where indexing starts. |
+| `schema.graphql` entities | Database tables. With the built-in Postgres store, you define them as [Diesel](https://diesel.rs/) migrations and Rust structs. You can also [bring your own store](/develop/accessing-data/custom-indexer/bring-your-own-store). |
+| Event handlers (`handleSwap(event)`) | The `Processor::process` function. It receives a whole checkpoint, finds the events you care about, decodes them from BCS, and returns rows. |
+| `entity.save()` | The `Handler::commit` function. The framework calls it with batches of rows to write. |
+| Block handlers | Checkpoints. Each call to `process` receives 1 checkpoint with all of its transactions, events, and object changes. |
+| Call handlers | Transactions in the checkpoint. Filter them by the Move functions they call or the objects they touch. |
+| Data source templates (contracts created at runtime) | Not needed for most packages. Sui objects carry their type, so you match events and objects by package address and type instead of by contract instance. |
+| Reorg handling | Not needed. Sui checkpoints are final, so indexed data is never rolled back. |
+| Indexing status and `_meta` block | Watermarks. The framework records the highest checkpoint each pipeline has committed. See [Indexer Pipeline Architecture](/develop/accessing-data/custom-indexer/pipeline-architecture#watermark-system). |
+| Auto-generated GraphQL API | You write the query API, such as a REST or GraphQL server over your database. |
+| Hosted service or decentralized network | You run the indexer, its database, and its API yourself. There is no shared hosted indexing network for custom indexers. |
+| Grafting onto an existing subgraph | Start a new pipeline from a checkpoint with `--first-checkpoint`, or backfill a range with `--first-checkpoint` and `--last-checkpoint`. |
+
+A subgraph handler runs once per matching event. A Sui `Processor` runs once per checkpoint and loops over its contents. This lets 1 pipeline handle several event types, object changes, and transaction data together.
+
+## Where does my indexer get its data? {#data-source}
+
+The framework reads checkpoints for you. For a backfill, it reads from a checkpoint bucket. At the network tip, it polls and streams from a full node over gRPC, so point it at a production endpoint from an [RPC provider](/develop/accessing-data/rpc-providers). The [Build a Custom Indexer](/develop/accessing-data/custom-indexer/build) guide shows how to configure each source. Because the framework handles ingestion, retries, and watermarks, your code only describes how to turn a checkpoint into rows and how to write them.
+
+## How does the DeepBook indexer index a pool's trades? {#worked-example}
+
+[DeepBook](/onchain-finance/deepbook) is the central limit order book on Sui. Every time a taker order matches a maker order in a pool, the DeepBook package emits an `OrderFilled` event, the order book equivalent of a swap event. The DeepBook indexer stores each fill as a row and serves trade history over HTTP. The following steps follow 1 event from Move to the API. All code comes from the [`MystenLabs/deepbookv3`](https://github.com/MystenLabs/deepbookv3/tree/3b17403df6446c944420bde8f6b4eb122ba3b7e5) repository.
+
+### Step 1: Find the event {#event}
+
+This is the subgraph `eventHandlers` entry: the event your handler listens for. The DeepBook Move package defines `OrderFilled` in its `order_info` module:
+
+<ImportContent source="packages/deepbook/sources/book/order_info.move" mode="code" org="MystenLabs" repo="deepbookv3" branch="3b17403df6446c944420bde8f6b4eb122ba3b7e5" struct="OrderFilled" />
+
+### Step 2: Define the table {#table}
+
+This is the subgraph entity in `schema.graphql`. The indexer creates an `order_fills` table with a Diesel migration. Each row has the event's fields, plus the transaction digest, sender, and checkpoint that the framework provides:
+
+<ImportContent source="crates/schema/migrations/2025-03-19-104023_deepbook/up.sql" mode="code" org="MystenLabs" repo="deepbookv3" branch="3b17403df6446c944420bde8f6b4eb122ba3b7e5" lines="26-51" />
+
+### Step 3: Mirror the event in Rust {#rust-event}
+
+Events arrive as BCS bytes. To decode them, the indexer declares a Rust struct whose fields match the Move struct in the same order:
+
+<ImportContent source="crates/indexer/src/models.rs" mode="code" org="MystenLabs" repo="deepbookv3" branch="3b17403df6446c944420bde8f6b4eb122ba3b7e5" lines="108-126" />
+
+### Step 4: Write the handler {#handler}
+
+This is the subgraph mapping function. The handler maps each decoded `OrderFilled` event to an `OrderFill` row:
+
+<ImportContent source="crates/indexer/src/handlers/order_fill_handler.rs" mode="code" org="MystenLabs" repo="deepbookv3" branch="3b17403df6446c944420bde8f6b4eb122ba3b7e5" />
+
+DeepBook has dozens of event types, so it generates each handler with a `define_handler!` macro. The macro implements the framework's 2 interfaces. `Processor::process` loops over the checkpoint's transactions, skips transactions that do not involve a DeepBook package, and decodes each matching event with `bcs::from_bytes`. `Handler::commit` inserts the batch of rows and ignores duplicates, so reprocessing a checkpoint is safe:
+
+<ImportContent source="crates/indexer/src/handlers/mod.rs" mode="code" org="MystenLabs" repo="deepbookv3" branch="3b17403df6446c944420bde8f6b4eb122ba3b7e5" lines="88-157" />
+
+For your own indexer, you can implement `Processor` and `Handler` directly without a macro. [Build a Custom Indexer](/develop/accessing-data/custom-indexer/build) shows a single handler written out in full.
+
+### Step 5: Register the pipeline {#register}
+
+This is the subgraph manifest's data source entry. The indexer's `main` function adds the handler as a concurrent pipeline:
+
+<ImportContent source="crates/indexer/src/main.rs" mode="code" org="MystenLabs" repo="deepbookv3" branch="3b17403df6446c944420bde8f6b4eb122ba3b7e5" lines="288-290" />
+
+A concurrent pipeline commits checkpoints out of order for throughput, which suits append-only tables like `order_fills`. For tables where each row depends on the previous state, use a sequential pipeline. See [Indexer Pipeline Architecture](/develop/accessing-data/custom-indexer/pipeline-architecture).
+
+### Step 6: Serve queries {#serve}
+
+This replaces the subgraph's GraphQL endpoint. DeepBook runs a separate HTTP server over the same database. Its `/trades/:pool_name` route reads `order_fills` for a pool and time range and converts raw integer quantities to decimal amounts. See the [`trades` function](https://github.com/MystenLabs/deepbookv3/blob/3b17403df6446c944420bde8f6b4eb122ba3b7e5/crates/server/src/server.rs#L1384) for the query.
+
+Mysten Labs runs this indexer and server publicly, so you can query the result without running anything:
+
+```sh
+curl "https://deepbook-indexer.mainnet.mystenlabs.com/trades/SUI_USDC?limit=1"
+```
+
+See [DeepBookV3 Indexer](/onchain-finance/deepbook/deepbookv3/deepbookv3-indexer) for every endpoint, including pools, order books, volume, and price candles, and [DeepBook Margin Indexer](/onchain-finance/deepbook/deepbook-margin/deepbook-margin-indexer) for margin lending and liquidation data.
+
+## What should I read next? {#next-steps}
+
+- [Build a Custom Indexer](/develop/accessing-data/custom-indexer/build): Build and run a complete indexer from an empty project.
+- [Indexer Pipeline Architecture](/develop/accessing-data/custom-indexer/pipeline-architecture): Choose between sequential and concurrent pipelines and tune them.
+- [Bring Your Own Store (BYOS)](/develop/accessing-data/custom-indexer/bring-your-own-store): Write to a database other than Postgres.
+- [Accessing Data](/develop/accessing-data): Compare the custom indexer with GraphQL RPC, gRPC, and the Archival Store.

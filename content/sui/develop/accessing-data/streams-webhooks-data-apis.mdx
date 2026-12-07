@@ -1,0 +1,204 @@
+---
+title: Streams, Webhooks, and Data APIs
+description: >-
+  Stream real-time Sui data with gRPC, push it to a webhook, and read NFT and
+  token data. Recipes for a wallet tracker, an alert bot, and marketplace
+  metadata.
+keywords:
+  - streaming
+  - webhooks
+  - wallet tracker
+  - nft api
+  - SubscriptionService
+goal:
+  description: >-
+    Reader can stream Sui transactions and events with the TypeScript SDK,
+    forward them to a webhook, and read token balances and NFT metadata for an
+    address.
+  requires:
+    - has_frontmatter:
+        - title
+        - description
+        - keywords
+      label: Has required frontmatter fields
+    - min_words: 300
+      label: Needs more content depth
+    - pattern: '```'
+      min: 1
+      label: Has code examples
+    - has_questions: true
+      label: Needs questions for AI search visibility
+    - has_answer: true
+      label: Needs answer summary for AI citation
+questions:
+  - How do I stream real-time transactions or events on Sui?
+  - Does Sui support webhooks?
+  - How do I build a wallet tracker on Sui?
+  - How do I build an alert bot for onchain events on Sui?
+  - How do I get NFT metadata for an address on Sui?
+answer: >-
+  Stream Sui data with the gRPC SubscriptionService, which the TypeScript SDK
+  exposes as streamTransactions, streamEvents, and streamCheckpoints. Sui full
+  nodes do not send webhooks, so run a small stream consumer that posts to your
+  endpoint. Read balances with listBalances and NFT metadata with
+  listOwnedObjects and the display include option.
+---
+
+Applications often need 3 kinds of data beyond single reads: a live feed of new activity, a push notification when something happens, and token or NFT data for an address. This page shows how to do each on Sui with the gRPC API and the TypeScript SDK `@mysten/sui`, and when to use a [custom indexer](/develop/accessing-data/custom-indexer) or a third-party data API instead.
+
+## How do I stream real-time data? {#streaming}
+
+The gRPC [`SubscriptionService`](/develop/accessing-data/grpc/what-is-grpc#subscriptions-for-streaming-data) on full nodes provides 3 server-streaming methods: `SubscribeCheckpoints`, `SubscribeTransactions`, and `SubscribeEvents`. Each takes a filter, such as a sender address, an affected address or object, a Move function, or an event type.
+
+The TypeScript SDK wraps these methods as `streamCheckpoints`, `streamTransactions`, and `streamEvents` on `SuiGrpcClient`. Each stream:
+
+- Starts at the current tip, or replays history from a `start` checkpoint and then follows live data.
+- Reconnects after transient failures and continues from the last frame.
+- Returns a `resumeToken` with each frame. Store it with your processed data and pass it back as `start: { resumeToken }` to continue after a restart.
+
+See [Resumable Ledger Streams](https://sdk.mystenlabs.com/sui/clients/streaming) in the SDK documentation for every option.
+
+:::info
+
+The GraphQL schema defines `checkpoints`, `transactions`, and `events` subscriptions, but marks each one as not yet available for use. Use gRPC for streaming.
+
+:::
+
+## Does Sui support webhooks? {#webhooks}
+
+Sui full nodes do not send webhooks. To push onchain activity to an HTTP endpoint, run a small service that reads a gRPC stream and posts each matching item to your endpoint. The [alert bot recipe](#alert-bot) shows this pattern. For delivery guarantees, save each frame's `resumeToken` after the post succeeds, so that a restart resends anything that was not delivered.
+
+## How do I build a wallet tracker? {#wallet-tracker}
+
+A wallet tracker shows an address's current balances and updates when they change. The following script reads every balance the wallet holds with `listBalances`, then follows new transactions that affect the wallet and prints each balance change:
+
+```ts
+import { SuiGrpcClient } from '@mysten/sui/grpc';
+
+const client = new SuiGrpcClient({
+	network: 'mainnet',
+	baseUrl: 'https://fullnode.mainnet.sui.io:443',
+});
+
+// Replace with the wallet to track.
+const wallet = '0x4483dd1b153465279d4483930b929e6709a5ed7815c1258733106a529ed284f8';
+
+// 1. Read the current balance of every coin type the wallet holds.
+const { balances } = await client.listBalances({ owner: wallet });
+for (const balance of balances) {
+	console.log(balance.coinType, balance.balance);
+}
+
+// 2. Follow new transactions that change the wallet's objects or balances.
+for await (const frame of client.streamTransactions({
+	filter: { affectedAddress: wallet },
+	include: { balanceChanges: true },
+})) {
+	const tx = frame.transaction.Transaction ?? frame.transaction.FailedTransaction;
+	for (const change of tx.balanceChanges) {
+		if (change.address === wallet) {
+			console.log(tx.digest, change.coinType, change.amount);
+		}
+	}
+	// Save frame.resumeToken to continue from this point after a restart.
+}
+```
+
+To show past activity as well, read it first with `listTransactions` as [How do I read an address's transaction history?](/develop/accessing-data#transaction-history) shows. To track thousands of wallets, use a [custom indexer](/develop/accessing-data/custom-indexer) that reads every checkpoint once instead of opening a stream per wallet.
+
+## How do I build an alert bot? {#alert-bot}
+
+An alert bot watches for an event and notifies you when it matches a condition. The following script streams every `StakingRequestEvent` from the Sui system package and posts large stakes to a webhook URL, such as a Slack or Discord incoming webhook:
+
+```ts
+import { SuiGrpcClient } from '@mysten/sui/grpc';
+
+const client = new SuiGrpcClient({
+	network: 'mainnet',
+	baseUrl: 'https://fullnode.mainnet.sui.io:443',
+});
+
+// Your webhook endpoint, for example a Slack or Discord incoming webhook.
+const WEBHOOK_URL = process.env.WEBHOOK_URL;
+
+// Alert on stake requests of 10,000 SUI or more (1 SUI = 1,000,000,000 MIST).
+const THRESHOLD_MIST = 10_000n * 1_000_000_000n;
+
+for await (const frame of client.streamEvents({
+	filter: {
+		eventType:
+			'0x0000000000000000000000000000000000000000000000000000000000000003::validator::StakingRequestEvent',
+	},
+})) {
+	const { staker_address, amount } = frame.event.json as {
+		staker_address: string;
+		amount: string;
+	};
+	if (BigInt(amount) < THRESHOLD_MIST) continue;
+
+	const message = `${staker_address} staked ${amount} MIST in ${frame.event.transactionDigest}`;
+	if (WEBHOOK_URL) {
+		await fetch(WEBHOOK_URL, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ text: message }),
+		});
+	} else {
+		console.log(message);
+	}
+}
+```
+
+Write the package address in the event type in full, with all 64 hexadecimal digits. To watch your own protocol, replace the event type with one your package emits, such as `0x<package>::<module>::<EventName>`. The `json` field's shape can differ between gRPC and GraphQL. For a stable format, decode the `bcs` field instead.
+
+## How do I get NFT metadata for a marketplace? {#nft-metadata}
+
+NFTs on Sui are objects. An NFT's name, image, and other display fields come from its type's [Display](/develop/objects/display) template, which full nodes render for you. The following script lists the objects a wallet owns and prints the rendered display fields for each one that has a template:
+
+```ts
+import { SuiGrpcClient } from '@mysten/sui/grpc';
+
+const client = new SuiGrpcClient({
+	network: 'mainnet',
+	baseUrl: 'https://fullnode.mainnet.sui.io:443',
+});
+
+// Replace with the wallet whose collectibles you want to show.
+const owner = '0x4483dd1b153465279d4483930b929e6709a5ed7815c1258733106a529ed284f8';
+
+const { objects, hasNextPage, cursor } = await client.listOwnedObjects({
+	owner,
+	limit: 50,
+	include: { display: true },
+});
+
+for (const object of objects) {
+	// `display` is null when the object's type has no Display template.
+	if (object.display?.output) {
+		console.log(object.objectId, object.type, object.display.output.name, object.display.output.image_url);
+	}
+}
+
+console.log('more:', hasNextPage ? cursor : null);
+```
+
+To list only one collection, pass its type, such as `type: '0x<package>::<module>::<Nft>'`. Objects that a seller lists in a [Kiosk](/onchain-finance/kiosk) are owned by the kiosk, not the seller's address, so read them from the kiosk. For marketplace-wide data, such as every listing, sale history, or floor price, build a [custom indexer](/develop/accessing-data/custom-indexer) over your marketplace's events.
+
+## Which third-party data APIs support Sui? {#third-party}
+
+The following providers publish Sui-specific data APIs. Check each provider's documentation for current endpoints, pricing, and limits:
+
+- **BlockVision:** The [Sui Indexing API](https://docs.blockvision.org/reference/sui-indexing-api) returns an account's coins, NFTs, activity, and DeFi positions, along with coin holders, collection holders, and collection details. BlockVision also provides [gRPC for Sui](https://docs.blockvision.org/reference/grpc-for-sui).
+
+For hosted gRPC and GraphQL endpoints, see [RPC Providers](/develop/accessing-data/rpc-providers).
+
+## Which tool should I use? {#which-tool}
+
+| Job | Use |
+| --- | --- |
+| Live feed of a few addresses or event types | `streamTransactions` or `streamEvents` on `SuiGrpcClient` |
+| Push notifications to an HTTP endpoint | A stream consumer that posts to your webhook, as in the [alert bot](#alert-bot) |
+| Balances and NFTs for 1 address | `listBalances` and `listOwnedObjects` with `display: true` |
+| History, aggregates, or data across many addresses | A [custom indexer](/develop/accessing-data/custom-indexer) |
+| DeFi pools, trades, and order books | The [DeepBook indexers](/develop/accessing-data#defi-data) |
+| Account portfolios without running infrastructure | A third-party data API such as [BlockVision](#third-party) |
