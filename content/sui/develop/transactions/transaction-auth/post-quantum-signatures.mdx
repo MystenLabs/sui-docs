@@ -157,6 +157,7 @@ const multiSigPublicKey = MultiSigPublicKey.fromPublicKeys({
 
 const multisigAddress = multiSigPublicKey.toSuiAddress();
 
+// `bytes` is a transaction built with `multisigAddress` as the sender, for example from `await tx.build({ client })`.
 const signatures = await Promise.all([ed.signTransaction(bytes), pq.signTransaction(bytes)]);
 const signature = multiSigPublicKey.combinePartialSignatures(signatures.map((s) => s.signature));
 ```
@@ -225,9 +226,11 @@ If `A` had no other aliases, its alias set is now `{P}`, and only signatures fro
 
 To require both a classical and a post-quantum signature instead, add the address of a hybrid 2-of-2 multisig as the alias in step 2, and then remove `A`.
 
-In the TypeScript SDK, the alias calls are `moveCall`s on `0x2::address_alias`. The SDK blocks this module by default. See [How do I build alias transactions with the TypeScript SDK?](/develop/transactions/transaction-auth/address-aliases#how-do-i-build-alias-transactions-with-the-typescript-sdk). The following call builds the add-alias step. For steps 3 and 4, set the sender to `A` with `tx.setSender` and sign with `P`.
+In the TypeScript SDK, the alias calls are `moveCall` commands on `0x2::address_alias`. The SDK blocks this module by default. See [Build alias transactions with the TypeScript SDK](/develop/transactions/transaction-auth/address-aliases#how-do-i-build-alias-transactions-with-the-typescript-sdk). The following call builds the add-alias step, with `pq` from the multisig example. For steps 3 and 4, set the sender to `A` with `tx.setSender` and sign with `P`.
 
 ```ts
+import { Transaction } from '@mysten/sui/transactions';
+
 const tx = new Transaction();
 tx.moveCall({
 	target: '0x2::address_alias::add',
@@ -239,13 +242,10 @@ tx.moveCall({
 
 An ML-DSA-65 signature must meet these requirements:
 
-1. The signature commits to the 32-byte BLAKE2b-256 digest of the intent message, the same digest that the other schemes sign. See [Signature requirements](/develop/transactions/transaction-auth/auth-overview#signature-requirements).
-
-1. You must produce the signature with ML-DSA-65 as defined in FIPS 204 (`ML-DSA.Sign`, Algorithm 2), with an empty context string. Sui does not accept HashML-DSA (pre-hash) signatures.
-
-1. Use an ML-DSA-65 key only for Sui. Because the context string is empty, a signature that the key makes for another protocol can be a valid Sui signature.
-
-1. The signature must be exactly 3,309 bytes and the public key exactly 1,952 bytes, encoded as FIPS 204 specifies.
+- The signature commits to the 32-byte BLAKE2b-256 digest of the intent message, the same digest that the other schemes sign. See [Signature requirements](/develop/transactions/transaction-auth/auth-overview#signature-requirements).
+- You must produce the signature with ML-DSA-65 as defined in FIPS 204 (`ML-DSA.Sign`, Algorithm 2), with an empty context string. Sui does not accept HashML-DSA (pre-hash) signatures.
+- Use an ML-DSA-65 key only for Sui. Because the context string is empty, a signature that the key makes for another protocol can be a valid Sui signature.
+- The signature must be exactly 3,309 bytes and the public key exactly 1,952 bytes, encoded as FIPS 204 specifies.
 
 FIPS 204 defines a hedged signing mode, which mixes fresh randomness into each signature, and a deterministic mode. Sui accepts both. The Sui CLI and the TypeScript SDK use the hedged mode, so signing the same transaction twice gives 2 different valid signatures.
 
@@ -256,4 +256,4 @@ FIPS 204 defines a hedged signing mode, which mixes fresh randomness into each s
 - Validator keys do not change. Protocol keys stay BLS12-381, and network and worker keys stay Ed25519.
 - The Ledger and YubiKey external signer integrations do not support ML-DSA-65. Check that a wallet supports ML-DSA-65 signing before you create keys for it.
 - Wallets and explorers need updated SDKs to sign or display ML-DSA-65 signatures. Rust consumers need `sui-sdk-types` 0.5.0 or later, and `sui-crypto` 0.5.0 or later with the `mldsa65` feature. TypeScript consumers need `@mysten/sui` 2.38.0 or later.
-- Sui CLI 1.86 and earlier report ML-DSA-65 signatures as invalid in `sui keytool decode-or-verify-tx` and `sui keytool decode-multi-sig`. The network still accepts these signatures.
+- Sui CLI versions before 1.86 report ML-DSA-65 signatures as invalid in `sui keytool decode-or-verify-tx` and `sui keytool decode-multi-sig`. The network still accepts these signatures.
