@@ -4,15 +4,9 @@ description: >-
   Sui accepts ML-DSA-65 (FIPS 204) signatures for transactions. You can create a
   post-quantum address, use an ML-DSA-65 key in multisig, or move an existing
   address to a post-quantum key with address aliases.
-keywords:
   - post-quantum
-  - quantum
-  - ML-DSA
   - ML-DSA-65
   - FIPS 204
-  - Dilithium
-  - signatures
-  - key derivation
   - multisig
   - address aliases
 goal:
@@ -79,7 +73,7 @@ ML-DSA-65 uses the same `flag || sig || pk` signature structure as Ed25519, Secp
 
 The private key is the 32-byte seed that FIPS 204 key generation expands into the full key pair. The Sui keystore and the `suiprivkey` Bech32 encoding store this seed with flag `0x07`.
 
-A serialized ML-DSA-65 signature (5,262 bytes) is about 54 times the size of a serialized Ed25519 signature (97 bytes). A transfer signed by one ML-DSA-65 key serializes to about 5.5 KB. The 128 KiB transaction size limit applies to the transaction data and all its signatures together. Gasless transactions have a smaller 16 KiB limit. It fits a single ML-DSA-65 signature or a 2-of-3 ML-DSA-65 multisig (about 12.5 KB), but not a larger ML-DSA-65 multisig such as 3-of-5.
+A serialized ML-DSA-65 signature (5,262 bytes) is about 54 times the size of a serialized Ed25519 signature (97 bytes). A transfer signed by one ML-DSA-65 key serializes to about 5.5KB. The 128KB transaction size limit applies to the transaction data and all its signatures together. Gasless transactions have a smaller 16KB limit, which fits a single ML-DSA-65 signature or a 2-of-3 ML-DSA-65 multisig (about 12.5KB), but not a larger ML-DSA-65 multisig such as 3-of-5.
 
 ### Which derivation path do ML-DSA-65 keys use? {#derivation-path}
 
@@ -119,7 +113,7 @@ The CLI signs with ML-DSA-65 keys the same way it signs with other keys, for exa
 
 <TabItem value="typescript" label="TypeScript">
 
-`MLDSA65Keypair` is available from `@mysten/sui` 3.0.1:
+`MLDSA65Keypair` is available from `@mysten/sui` 2.36.0. Mnemonic derivation with `deriveKeypair` needs 2.38.0 or later:
 
 ```ts
 import { MLDSA65Keypair } from '@mysten/sui/keypairs/mldsa65';
@@ -143,6 +137,8 @@ const address = keypair.getPublicKey().toSuiAddress();
 
 An ML-DSA-65 key can be a multisig member next to Ed25519, Secp256k1, and Secp256r1 keys. A common setup is a hybrid 2-of-2 multisig that requires both an Ed25519 signature and an ML-DSA-65 signature. An attacker then has to break both schemes.
 
+The following example creates a hybrid 2-of-2 multisig address and combines an Ed25519 and an ML-DSA-65 signature:
+
 ```ts
 import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
 import { MLDSA65Keypair } from '@mysten/sui/keypairs/mldsa65';
@@ -165,7 +161,7 @@ const signatures = await Promise.all([ed.signTransaction(bytes), pq.signTransact
 const signature = multiSigPublicKey.combinePartialSignatures(signatures.map((s) => s.signature));
 ```
 
-Each ML-DSA-65 member adds about 1.95 KB of public key to the multisig, and each ML-DSA-65 signer adds about 3.3 KB of signature. A 10-of-10 multisig with only ML-DSA-65 members is about 52.6 KB.
+Each ML-DSA-65 member adds about 1.95KB of public key to the multisig, and each ML-DSA-65 signer adds about 3.3KB of signature. A 10-of-10 multisig with only ML-DSA-65 members is about 52.6KB.
 
 Sui rejects ML-DSA-65 members in the deprecated legacy multisig format. Use the current format, which `MultiSigPublicKey` in the TypeScript SDK and `sui keytool multi-sig-combine-partial-sig` produce.
 
@@ -173,7 +169,7 @@ Sui rejects ML-DSA-65 members in the deprecated legacy multisig format. Use the 
 
 A new ML-DSA-65 key gives you a new address. To keep the address that already owns your objects, add an ML-DSA-65 address to its [alias set](/develop/transactions/transaction-auth/address-aliases). The ML-DSA-65 key can then sign transactions for the existing address, and `TxContext::sender` stays the existing address.
 
-:::warning
+:::caution
 
 The address is post-quantum secure only after you remove every classical key from its alias set. While the original Ed25519 or ECDSA key stays in the set, an attacker who recovers that key can still sign for the address, and can replace your aliases.
 
@@ -241,21 +237,23 @@ tx.moveCall({
 
 ## ML-DSA-65 signature requirements {#signature-requirements}
 
-An accepted ML-DSA-65 signature must follow:
+An ML-DSA-65 signature must meet these requirements:
 
 1. The signature commits to the 32-byte BLAKE2b-256 digest of the intent message, the same digest that the other schemes sign. See [Signature requirements](/develop/transactions/transaction-auth/auth-overview#signature-requirements).
 
 1. You must produce the signature with ML-DSA-65 as defined in FIPS 204 (`ML-DSA.Sign`, Algorithm 2), with an empty context string. Sui does not accept HashML-DSA (pre-hash) signatures.
 
+1. Use an ML-DSA-65 key only for Sui. Because the context string is empty, a signature that the key makes for another protocol can be a valid Sui signature.
+
 1. The signature must be exactly 3,309 bytes and the public key exactly 1,952 bytes, encoded as FIPS 204 specifies.
 
 FIPS 204 defines a hedged signing mode, which mixes fresh randomness into each signature, and a deterministic mode. Sui accepts both. The Sui CLI and the TypeScript SDK use the hedged mode, so signing the same transaction twice gives 2 different valid signatures.
 
-## Limitations
+## What are the limitations of ML-DSA-65 on Sui? {#limitations}
 
 - zkLogin does not accept an ML-DSA-65 key as its ephemeral key. zkLogin proofs rely on classical cryptography, so a post-quantum ephemeral key does not make a zkLogin address post-quantum.
 - Move has no ML-DSA-65 verification function. Sui verifies ML-DSA-65 signatures only as transaction signatures.
 - Validator keys do not change. Protocol keys stay BLS12-381, and network and worker keys stay Ed25519.
 - The Ledger and YubiKey external signer integrations do not support ML-DSA-65. Check that a wallet supports ML-DSA-65 signing before you create keys for it.
 - Wallets and explorers need updated SDKs to sign or display ML-DSA-65 signatures. Rust consumers need `sui-sdk-types` 0.5.0 or later, and `sui-crypto` 0.5.0 or later with the `mldsa65` feature. TypeScript consumers need `@mysten/sui` 2.38.0 or later.
-- Sui CLI versions before 1.86 report ML-DSA-65 signatures as invalid in `sui keytool decode-or-verify-tx` and `sui keytool decode-multi-sig`. The network still accepts these signatures.
+- Sui CLI 1.86 and earlier report ML-DSA-65 signatures as invalid in `sui keytool decode-or-verify-tx` and `sui keytool decode-multi-sig`. The network still accepts these signatures.
