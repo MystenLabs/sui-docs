@@ -77,7 +77,7 @@ The session lifecycle follows this order:
 
 ## Configuration {#configuration}
 
-Both networks run Predict protocol version 5 and Sessions protocol version 4. On Mainnet, use version 2.13.0 or later of the SDK, as [DeepBook Predict SDK](/onchain-finance/deepbook/deepbook-predict-sdk) explains.
+Both networks run Predict protocol version 5 and Sessions protocol version 4. On Mainnet, use version 2.13.0 or later of the SDK, as [DeepBook Predict SDK](/onchain-finance/deepbook/deepbook-predict-sdk#client) explains.
 
 Build a `SessionsContract` for each network from the deployed IDs that `getSessionsConfig` returns:
 
@@ -288,7 +288,7 @@ The following example lists an account's grants, splits them at the current time
 
 ## How to trade as a session key {#trade}
 
-Both networks run Predict protocol version 5 and Sessions protocol version 4, so use the [queued-order builders](#queue-as-session). Mainnet needs version 2.13.0 or later, as [DeepBook Predict SDK](/onchain-finance/deepbook/deepbook-predict-sdk) explains. An older release still builds a working `revokeSession` on Mainnet, because revocation has no version gate. The immediate mint and live-close builders are deprecated, because protocol version 4 always aborts them, and `redeemSettled` aborts on protocol version 5.
+Both networks run Predict protocol version 5 and Sessions protocol version 4, so use the [queued-order builders](#queue-as-session). Mainnet needs version 2.13.0 or later, as [DeepBook Predict SDK](/onchain-finance/deepbook/deepbook-predict-sdk#client) explains. An older release still builds a working `revokeSession` on Mainnet, because revocation has no version gate. The immediate mint and live-close builders are deprecated, because protocol version 4 always aborts them, and `redeemSettled` aborts on protocol version 5.
 
 ### Queue orders as the session key {#queue-as-session}
 
@@ -365,7 +365,7 @@ The following example builds an owner-signed revocation, reads a session's expir
 
 ## DeepBook spot wrappers {#spot-wrappers}
 
-`SessionsContract` does not wrap the 5 DeepBook spot session calls, because the SDK does not model the surrounding workflow of discovering the account's embedded balance manager and reading its resting orders and locked balances. Reach them instead through the generated `sessionsMoveCalls` namespace, which you import from `@mysten/deepbook-v3/sessions`:
+`SessionsContract` does not wrap the 5 DeepBook spot session calls, because the SDK does not model the surrounding workflow of discovering the account's embedded balance manager and reading its resting orders and locked balances. Reach them through the generated `sessionsMoveCalls` namespace instead:
 
 - `placeLimitOrder`: Places a DeepBook spot limit order for the account.
 - `placeMarketOrder`: Places a DeepBook spot market order for the account.
@@ -416,7 +416,7 @@ Besides `SessionsContract` and the spot bindings, the subpath exports the `sessi
 
 ### `sessionConfigMoveCalls` {#session-config-move-calls}
 
-The generated `sessionConfigMoveCalls` namespace, which you also import from `@mysten/deepbook-v3/sessions`, covers the `session_config` module. `id` and `versionWatermark` read the shared `SessionsConfig` object, and `bumpVersionWatermark` advances the package version floor, which only the `SessionsAdminCap` holder can call. The namespace also exports that module's BCS structs, and `sessionConfigMoveCalls.SessionsConfig` is the onchain object's layout, not the `SessionsConfig` interface. The Sessions page explains [the version watermark](/onchain-finance/deepbook/deepbook-predict/contract-information/sessions).
+The generated `sessionConfigMoveCalls` namespace covers the `session_config` module. `id` and `versionWatermark` read the shared `SessionsConfig` object, and `bumpVersionWatermark` advances the package version floor, which only the `SessionsAdminCap` holder can call. The namespace also exports that module's BCS structs, and `sessionConfigMoveCalls.SessionsConfig` is the onchain object's layout, not the `SessionsConfig` interface. The Sessions page explains [the version watermark](/onchain-finance/deepbook/deepbook-predict/contract-information/sessions).
 
 ### Move structs {#move-structs}
 
@@ -437,7 +437,7 @@ The subpath re-exports these deployment helpers, so code that imports only `@mys
 - `TESTNET_DEPLOYMENT` and `TESTNET_UNITS`
 - The `DeployedNetwork` and `NetworkArg` types
 
-[DeepBook Predict SDK](/onchain-finance/deepbook/deepbook-predict-sdk) describes the deployment record they read.
+[DeepBook Predict SDK](/onchain-finance/deepbook/deepbook-predict-sdk#configuration) describes the deployment record they read.
 
 <ImportContent source="packages/deepbook-v3/src/sessions.ts" mode="code" org="MystenLabs" repo="ts-sdks" branch="56d51645cd231010e39d96dd23583056c5266426" lines="12-13" />
 
