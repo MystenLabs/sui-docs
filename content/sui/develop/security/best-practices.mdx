@@ -88,6 +88,8 @@ Sui Foundation publishes third-party audit reports for Sui components in the [`s
 
 Each report covers the commits it names. The framework has changed in later protocol versions, so read a report's scope before you rely on it for a specific module.
 
+The 2023 framework report predates several modules this page recommends, including the Coin Registry (`coin_registry`), `DenyCapV2`, and closed-loop `token`.
+
 ### Which EVM exploit classes does Move remove? {#move-safety}
 
 The following table lists common Ethereum exploit classes and the Move or Sui property that prevents each one:
@@ -95,7 +97,7 @@ The following table lists common Ethereum exploit classes and the Move or Sui pr
 | **Exploit class on Ethereum** | **What prevents it on Sui** |
 | --- | --- |
 | Reentrancy | Move has no dynamic dispatch: every call names its target module at compile time, and there are no fallback functions or `delegatecall`. The bytecode verifier rejects modules whose dependencies form a cycle ([`cyclic_dependencies.rs`](https://github.com/MystenLabs/sui/blob/mainnet/external-crates/move/crates/move-bytecode-verifier/src/cyclic_dependencies.rs)), so a module you call cannot call back into yours. Transferring an object or sending funds runs no code on the recipient's side. |
-| Integer overflow and underflow | Integer arithmetic that does not fit the type aborts the transaction instead of wrapping ([The Move Book](https://move-book.com/move-basics/primitive-types)). |
+| Integer overflow and underflow | Addition, subtraction, multiplication, and casts to a smaller type abort the transaction when the result does not fit, instead of wrapping. Left shift (`<<`) is the exception: it silently discards the high bits that overflow without aborting, so check the value before you shift ([The Move Book](https://move-book.com/move-basics/primitive-types)). |
 | Duplicated or lost tokens | Abilities control what a value can do. `Coin<T>` has only `key` and `store`, and `Balance<T>` has only `store`, so the compiler rejects code that copies a coin or drops one without spending it. |
 | Spending someone else's assets | A transaction can use an address-owned object only if the owner signs it, and the protocol checks this before your code runs. See [What stops someone else from using my assets on Sui?](/develop/sui-architecture/sui-security#addresses-and-ownership) |
 | Proxy storage collisions and `delegatecall` bugs | Sui has no proxies. Package upgrades are native, and an upgrade must keep existing struct layouts and public function signatures. See [Which changes are compatible with a package upgrade?](/develop/publish-upgrade-packages/upgrade#which-changes-are-compatible-with-a-package-upgrade) |
