@@ -11,6 +11,8 @@ keywords:
   - GasData
   - user onboarding
   - gas fees
+  - paymaster
+  - ERC-4337
 goal:
   description: >-
     Reader understands sponsored transactions let you pay gas fees on behalf of
@@ -45,6 +47,8 @@ questions:
   - How do I pay gas on behalf of my users?
   - What is the difference between a user-proposed and a sponsor-proposed transaction?
   - What is wildcard gas payment?
+  - How does Sui sponsorship compare with ERC-4337 paymasters?
+  - How do I run a gas station for my app?
 answer: >-
   A transaction on Sui requires a gas payment to execute. The payment is a list
   of `0x2::coin::Coin<0x2::sui::SUI>` objects.
@@ -53,6 +57,8 @@ answer: >-
 A transaction on Sui requires a gas payment to execute. The payment is a list of `0x2::coin::Coin<0x2::sui::SUI>` objects.
 
 Sponsored transactions let you pay gas fees on behalf of another user. This reduces onboarding friction because users can execute transactions without owning SUI or understanding gas mechanics. As a sponsor, you provide the gas payment object for the transaction.
+
+Sponsorship is native to the Sui transaction format, so it needs no paymaster contract or bundler. If you are coming from ERC-4337, see [How does Sui sponsorship compare with ERC-4337 paymasters?](#erc-4337-paymasters)
 
 ## Roles
 
@@ -288,6 +294,102 @@ const result = await client.executeTransaction({
 Sponsorship is not the same as multi-sig. A sponsor pays gas but does not co-author the transaction intent. Multi-sig requires multiple parties to approve the same transaction. See [Multi-signature](/develop/transactions/transaction-auth/multisig) for details.
 
 :::
+
+## How does Sui sponsorship compare with ERC-4337 paymasters? {#erc-4337-paymasters}
+
+On Ethereum and other EVM chains, gas sponsorship is an add-on. ERC-4337 wraps the user's action in a `UserOperation`, a bundler submits it through an `EntryPoint` contract, and a paymaster contract agrees onchain to pay the gas. The user's account must be a smart contract account for this to work.
+
+On Sui, sponsorship is part of the transaction format. Every transaction has a `sender` and a `GasData.owner`. When they differ, the transaction is sponsored, and validators require a signature from both addresses over the same `TransactionData`. No extra contract, mempool, or bundler is involved, and any address type can be the sender, including a [zkLogin](/sui-stack/zklogin-integration) address, a [passkey](/develop/cryptography/passkeys) address, or a [multisig](/develop/transactions/transaction-auth/multisig) address.
+
+The following table maps each ERC-4337 component to its closest Sui equivalent:
+
+| **ERC-4337 component** | **Sui equivalent** | **What differs** |
+| --- | --- | --- |
+| `UserOperation` | An ordinary transaction whose `sender` and gas owner differ | No separate object type or alternative mempool |
+| Bundler | None. You or the sponsor submits the dual-signed transaction to a full node. | Anyone with both signatures can submit |
+| `EntryPoint` contract | None. Validators check both signatures natively. | Nothing to deploy or upgrade |
+| Paymaster contract and its validation logic | The sponsor's signature, given by a gas station after its own checks | The sponsor's policy runs offchain, before it signs, not in an onchain validation call |
+| Paymaster deposit or stake | The sponsor's SUI coins or SUI [address balance](/onchain-finance/asset-custody/address-balances) | No deposit into a shared contract |
+| Smart contract account | Not required | Sponsorship works with every signature scheme Sui supports |
+
+Sponsorship covers gas only. It does not let the sponsor change what the transaction does: the sponsor signs the exact `TransactionData` the user signs, including the gas data, so neither party can alter it after signing.
+
+### What is the gas station pattern? {#gas-station-pattern}
+
+A gas station is the service that holds the sponsor's key and decides which transactions to sign. It plays the role a paymaster's validation logic plays on EVM chains:
+
+1. Your app builds the user's transaction with the sponsor as gas owner.
+2. The user signs the transaction bytes.
+3. The gas station checks the transaction against its policy (allowed packages or functions, gas budget cap, per-user rate limits), then adds the sponsor's signature.
+4. The gas station or the user submits the transaction with both signatures.
+
+You can run a gas station yourself or use a hosted one:
+
+- **Self-hosted:** The [`@mysten-incubation/sponsor`](https://sdk.mystenlabs.com/sponsor) package provides `createSponsor`, which builds, validates, co-signs, and executes sponsored transactions. It is an incubation package, so its API can change. The sponsor pays gas from its SUI address balance, so concurrent sponsored transactions do not compete for gas coins.
+- **Enoki:** [Enoki sponsored transactions](https://docs.enoki.mystenlabs.com/ts-sdk/sponsored-transactions) sponsor transactions for your app's users. Enoki only sponsors transactions that call allowed Move call targets and send objects to allowed addresses, which you configure in the Enoki Portal.
+- **Shinami Gas Station:** [Shinami Gas Station](https://docs.shinami.com/product-overviews/sui/gas-station) sponsors transactions from SUI that you deposit into a fund in your Shinami account, and manages the gas coins for you.
+
+### How do I sponsor a transaction with a self-hosted gas station? {#sponsor-sdk-example}
+
+The following example uses `@mysten-incubation/sponsor` with `SuiGrpcClient`. The user builds and signs the transaction, and the sponsor validates it, co-signs it, and executes it. Fund the sponsor's SUI address balance before you run it. To move SUI from a coin object into it, call `0x2::coin::send_funds`.
+
+```typescript title='sponsor.ts'
+import { SuiGrpcClient } from '@mysten/sui/grpc';
+import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
+import { Transaction } from '@mysten/sui/transactions';
+import { createSponsor, defaults, gasBudget, allowedPackages } from '@mysten-incubation/sponsor';
+
+const client = new SuiGrpcClient({
+	network: 'testnet',
+	baseUrl: 'https://fullnode.testnet.sui.io:443',
+});
+
+// Server: the sponsor pays gas from its SUI address balance and only signs
+// transactions that pass these checks.
+const sponsor = createSponsor({
+	signer: Ed25519Keypair.fromSecretKey(process.env.SPONSOR_SECRET_KEY!),
+	client,
+	validate: [defaults(), gasBudget({ max: 50_000_000n }), allowedPackages([process.env.PACKAGE_ID!])],
+});
+
+// Client: the user builds the transaction with the sponsor as gas owner.
+const user = Ed25519Keypair.fromSecretKey(process.env.USER_SECRET_KEY!);
+const tx = new Transaction();
+tx.setSender(user.toSuiAddress());
+tx.setGasOwner(sponsor.address);
+tx.setGasPayment([]); // gas comes from the sponsor's address balance
+tx.moveCall({ target: `${process.env.PACKAGE_ID}::game::play` });
+
+const bytes = await tx.build({ client });
+const { signature: userSignature } = await user.signTransaction(bytes);
+
+// Server: validate, co-sign, and execute.
+const result = await sponsor.signAndExecuteTransaction({ transaction: bytes, userSignature });
+
+switch (result.$kind) {
+	case 'Rejected':
+		throw new Error(result.issues.map((issue) => issue.message).join('; '));
+	case 'FailedTransaction':
+		throw new Error(`Executed but aborted: ${result.FailedTransaction.digest}`);
+	case 'Transaction':
+		console.log('Sponsored transaction', result.Transaction.digest);
+}
+```
+
+Replace `PACKAGE_ID` and `game::play` with your own package and function. In a browser app, the user signs with their wallet instead of a key pair, and you run `createSponsor` on your server.
+
+The result has 3 outcomes. `Rejected` means a validator declined and nothing executed. `FailedTransaction` means the transaction executed and aborted, so the sponsor still paid gas. `Transaction` means it succeeded.
+
+### How do users pay zero gas for stablecoin transfers? {#zero-gas-stablecoin-transfers}
+
+For a plain transfer of an allowlisted stablecoin, such as USDC, you do not need a sponsor. [Gasless stablecoin transfers](/develop/transaction-payment/gasless-stablecoin-transfers) are a protocol rule: a transaction that only moves an allowlisted stablecoin through `0x2::balance::send_funds` or a related function, with an empty gas payment and a gas price of 0, executes without a gas fee. Nobody pays gas, so there is nothing to sponsor.
+
+Use the following to choose between them:
+
+- **Plain stablecoin send between addresses:** Use a [gasless stablecoin transfer](/develop/transaction-payment/gasless-stablecoin-transfers). The transfer must meet the 0.01 minimum per token type.
+- **Any other transaction, including a stablecoin payment through [Payment Kit](/onchain-finance/payment-kit), a swap, or a mint:** Sponsor it. Any Move call outside the gasless allowlist disqualifies the gasless path.
+
+For the gas strategy that fits each payment model, see [Choose a Payments Model](/onchain-finance/choose-payments-model#gas-strategies).
 
 ## Production hardening
 
