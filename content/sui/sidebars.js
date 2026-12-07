@@ -77,6 +77,7 @@ export default {
             'develop/write-move/sui-move-concepts',
             'develop/write-move/move-fundamentals',
             'develop/write-move/move-best-practices',
+            'develop/write-move/coming-from-openzeppelin',
             {
             type: 'link',
             label: 'Move Book',
@@ -377,6 +378,7 @@ export default {
           'onchain-finance/examples-patterns/soulbound-tokens',
           'onchain-finance/examples-patterns/staking-rewards',
           'onchain-finance/examples-patterns/nft-rental',
+          'onchain-finance/examples-patterns/move-native-patterns',
           'onchain-finance/examples-patterns/kiosk',
           'onchain-finance/examples-patterns/wasm-template',
         ],
