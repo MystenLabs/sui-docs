@@ -1,9 +1,10 @@
 ---
 title: Bridging Tokens
 description: >-
-  Bridging moves tokens from one blockchain to another. To bridge
-  tokens from another blockchain to Sui, you can use Sui Bridge, Wormhole
-  Connect, Wormhole Portal Bridge, or ZetaChain.
+  Move stablecoins and tokenized assets to and from Sui. Compare lock-and-mint,
+  burn-and-mint, and messaging options across Sui Bridge, Circle CCTP,
+  Wormhole, LayerZero, and ZetaChain, and learn when to use CCTP for native
+  USDC.
 keywords:
   - bridge
   - sui bridge
@@ -19,10 +20,13 @@ keywords:
   - move tokens between chains
   - omnichain
   - cross-chain messaging
+  - cctp
+  - layerzero
 goal:
   description: >-
-    Reader can bridge tokens to and from Sui using Sui Bridge and Wormhole, and
-    understands their limits and supported assets
+    Reader can choose a bridge or CCTP to move stablecoins and tokenized assets
+    to and from Sui, and understands each option's transfer model, limits, and
+    supported assets
   requires:
     - has_frontmatter:
         - title
@@ -40,23 +44,85 @@ goal:
       label: Needs answer summary for AI citation
 questions:
   - How do I bridge tokens to Sui?
+  - Which bridge should I use to move stablecoins and tokenized assets to Sui?
+  - When should I use CCTP instead of a bridge for USDC on Sui?
   - Which assets does the Sui Bridge support?
   - What are the bridge contract addresses?
 answer: >-
-  Bridging moves tokens from one blockchain to another. To bridge
-  tokens from another blockchain to Sui, you can use Sui Bridge, Wormhole
-  Connect, Wormhole Portal Bridge, or ZetaChain.
+  To move native USDC to or from Sui, use Circle CCTP, which burns USDC on the
+  source chain and mints native USDC on the destination. To move other tokens,
+  use Sui Bridge (ETH, WBTC, LBTC, and USDT from Ethereum) or Wormhole
+  Wrapped Token Transfers, which lock the token and mint a wrapped version. To
+  make your own token multichain, use Wormhole Native Token Transfers or a
+  LayerZero OFT. For arbitrary cross-chain messages, use Wormhole messaging or
+  a LayerZero OApp.
 ---
 
 Bridging is the process of moving tokens from one blockchain to another. When you use a bridge to move tokens between incompatible blockchains, the bridge wraps the tokens and converts them to a derivative token for the target blockchain (for example, Wormhole-minted tokens or ZRC-20 tokens, which [ZetaChain](#zetachain) uses to represent bridged assets on the ZetaChain network). You can transfer tokens from other blockchains to Sui, or transfer SUI tokens to other blockchains.
 
-Sui supports bridging through [Sui Bridge](#sui-bridge), [Wormhole Connect](#wormhole-connect), [Wormhole Portal Bridge](#wormhole-portal-bridge), and [ZetaChain](#zetachain). Each bridge offers different features and capabilities to suit various use cases. To confirm the Sui address of a bridged token, see the [Token address list](#token-address-list).
+Sui supports bridging through [Sui Bridge](#sui-bridge), [Wormhole Connect](#wormhole-connect), [Wormhole Portal Bridge](#wormhole-portal-bridge), [LayerZero](#layerzero), and [ZetaChain](#zetachain). Native USDC moves through [Circle CCTP](#cctp) instead of a bridge. Each option offers different features and capabilities to suit various use cases. To confirm the Sui address of a bridged token, see the [Token address list](#token-address-list).
+
+## Which bridge should I use to move tokens to and from Sui? {#choose-a-bridge}
+
+Start from what you are moving, then pick the transfer model:
+
+- **Lock-and-mint:** The bridge locks the original token on the source chain and mints a wrapped token that represents it on the destination chain. The wrapped token is a separate coin type that only the bridge can redeem. Use it to bring an existing token you don't issue to Sui.
+- **Burn-and-mint:** The issuer's own token is burned on the source chain and minted on the destination chain, so the user holds the issuer's token on both chains with no wrapped version. The issuer, or a contract that holds the issuer's `TreasuryCap`, controls minting. Use it for native USDC, or for a token you issue on several chains.
+- **Messaging:** The protocol carries arbitrary data between contracts on 2 chains, and your contracts decide what to do with it. Use it to trigger an action on Sui from another chain, such as settling a trade or updating the state of a tokenized asset.
+
+| **Job** | **Model** | **Options for Sui** |
+| --- | --- | --- |
+| Move native USDC between Sui and another CCTP chain | Burn-and-mint | [Circle CCTP](#cctp), directly or through Wormhole Connect |
+| Bring ETH, WETH, WBTC, LBTC, or USDT from Ethereum to Sui | Lock-and-mint | [Sui Bridge](#sui-bridge) |
+| Bring a token from another Wormhole-connected chain to Sui | Lock-and-mint | [Wormhole Connect](#wormhole-connect) or [Portal Bridge](#wormhole-portal-bridge) (Wormhole Wrapped Token Transfers) |
+| Make a token you issue available on Sui and other chains | Burn-and-mint, or lock on a hub chain and mint on the others | [Wormhole Native Token Transfers](https://wormhole.com/docs/products/token-transfers/native-token-transfers/guides/deploy-to-sui/) or a [LayerZero OFT](#layerzero) |
+| Send arbitrary messages between a Sui package and a contract on another chain | Messaging | [Wormhole messaging](https://wormhole.com/docs/products/messaging/overview/) or a [LayerZero OApp](#layerzero) |
+
+Sui Bridge carries token transfers and its own governance messages only. It does not carry arbitrary application messages.
+
+:::tip
+
+For a tokenized asset that you issue, prefer a burn-and-mint option that keeps your coin type and `TreasuryCap` model on Sui. A lock-and-mint bridge creates a second, wrapped coin type that your integrations and users must treat as a different asset.
+
+:::
+
+## When should I use CCTP for native USDC instead of a bridge? {#cctp}
+
+Use Circle's Cross-Chain Transfer Protocol (CCTP) whenever you move USDC between Sui and another chain where Circle issues USDC. CCTP burns native USDC on the source chain and Circle's attestation service authorizes a mint of native USDC on the destination chain. The user receives Circle's USDC coin type, `0xdba34672e30cb065b1f93e3ab55318768fd6fef66c15942c9f7cb846e2f900e7::usdc::USDC`, with no wrapped token and no liquidity pool in between. Circle lists Sui as CCTP domain `8` on its [supported blockchains page](https://developers.circle.com/cctp/cctp-supported-blockchains).
+
+Use a bridge instead when:
+
+- The asset is not USDC. On Sui, Circle's CCTP packages hold a treasury for USDC only.
+- The other chain is not on Circle's CCTP list.
+- The user holds a wrapped USDC, such as USDC bridged through Wormhole Wrapped Token Transfers. Wrapped USDC is a different coin type from the USDC that CCTP burns, so the user first bridges it back to its source chain through the same bridge.
+
+USDC that arrives through a lock-and-mint bridge is a different coin type from native USDC. Apps, exchanges, and Circle accounts that accept native USDC might not accept it. To tell them apart, compare the full coin type with the native USDC coin type that Circle publishes on its [USDC contract addresses](https://developers.circle.com/stablecoins/usdc-contract-addresses) page. The symbol alone proves nothing, because a wrapped coin can also use the symbol USDC.
+
+### How does a CCTP transfer from Sui work? {#cctp-transfer}
+
+On Sui, CCTP V2 runs as Move packages: `MessageTransmitterV2`, `TokenMessengerMinterV2`, `StablecoinHandler`, and `CctpExtensions`. A transfer from Sui to another chain has 3 steps:
+
+1. **Burn on Sui:** In 1 [programmable transaction block](/develop/transactions/ptbs/prog-txn-blocks), call `deposit_for_burn::deposit_for_burn` in `TokenMessengerMinterV2` with the USDC coin, the destination domain, and the recipient, then `handler::burn` in `StablecoinHandler`, then `deposit_for_burn::complete_burn`. If the USDC is in an [address balance](/onchain-finance/asset-custody/address-balances), first withdraw it into a coin with `0x2::coin::redeem_funds` in the same transaction.
+1. **Get the attestation:** Poll Circle's attestation API, `GET /v2/messages/8?transactionHash=DIGEST`, with the Sui transaction digest (base58, without a `0x` prefix) until it returns the message and attestation.
+1. **Mint on the destination:** Submit the message and attestation to the destination chain's `MessageTransmitterV2` contract, which mints native USDC to the recipient.
+
+The reverse direction burns USDC on the other chain, then mints on Sui in 1 transaction that calls `receive_message::receive_message`, `handle_receive_message::prepare_mint`, `handler::mint`, and `handle_receive_message::complete_mint`.
+
+Circle publishes the package and shared object IDs for Mainnet and Testnet on [CCTP Sui packages and interfaces](https://developers.circle.com/cctp/references/sui-packages), and a complete TypeScript script for both directions, using `@mysten/sui`, in [Transfer USDC between Sui and Arc](https://developers.circle.com/cctp/quickstarts/transfer-usdc-sui-arc). The Move source is in [circlefin/sui-cctp](https://github.com/circlefin/sui-cctp).
+
+:::caution
+
+Circle completed the deprecation of CCTP V1 on December 1, 2026, and disabled `depositForBurn` on CCTP V1 contracts. Use the CCTP V2 package IDs. CCTP V1 package IDs for Sui no longer accept burns.
+
+:::
 
 ## Sui Bridge
 
 Sui Bridge is the native bridge for the Sui network, built into the core architecture. It provides optimal integration and operation, enabling the movement of digital assets between Sui and other blockchains while preserving security and maintaining interoperability. Sui Bridge supports secure and efficient transfer of native and wrapped ETH to and from Sui, leveraging Sui's capabilities to offer fast transactions, lower costs, and a decentralized architecture.
 
 Bridge tokens at [bridge.sui.io](https://bridge.sui.io/).
+
+Sui Bridge is a lock-and-mint bridge. On Ethereum, the `SuiBridge` contract moves deposited tokens into a `BridgeVault` contract. On Sui, the `bridge` package in the Sui framework mints the bridged coin type when validators approve the transfer, and burns it when a user calls `send_token` to bridge back to Ethereum. After validators sign that transfer, the recipient claims the original tokens from the vault on Ethereum.
 
 ### Operation and governance
 
@@ -87,6 +153,7 @@ Sui Bridge reserves the following package IDs and addresses:
 | Sui Bridge contract on Ethereum Mainnet | [`0xda3bD1fE1973470312db04551B65f401Bc8a92fD`](https://etherscan.io/address/0xda3bd1fe1973470312db04551b65f401bc8a92fd) |
 | ETH on Sui | [`0xd0e89b2af5e4910726fbcd8b8dd37bb79b29e5f83f7491bca830e94f7f226d29::eth::ETH`](https://suiscan.xyz/mainnet/coin/0xd0e89b2af5e4910726fbcd8b8dd37bb79b29e5f83f7491bca830e94f7f226d29::eth::ETH/txs) |
 | ETH on Ethereum | Native Ether |
+| USDT on Sui | `0x375f70cf2ae4c00bf37117d0c85a2c71545e6ee05c4a5c7d282cd66a4504b068::usdt::USDT` |
 | WETH on Ethereum | [`0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2`](https://etherscan.io/address/0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2) |
 
 ### Source code
@@ -172,6 +239,13 @@ See the [Wormhole FAQ](https://wormhole.com/docs/products/connect/overview/) for
 ## Wormhole Portal Bridge
 
 [Portal Bridge](https://www.portalbridge.com/sui), powered by Wormhole, supports bridging assets from any of the [22 supported Wormhole chains](https://www.wormhole.com/network).
+
+## LayerZero {#layerzero}
+
+[LayerZero](https://docs.layerzero.network/v2/developers/sui/oapp/overview) connects Sui packages to contracts on other chains. On Sui, you publish your own package and register it with the LayerZero endpoint by calling `endpoint_v2::register_oapp()`, which creates a `MessagingChannel` shared object for your app. LayerZero publishes the Sui endpoint and other deployment addresses on its [Sui deployments page](https://docs.layerzero.network/v2/deployments/chains/sui).
+
+- **Omnichain Fungible Token (OFT):** An [OFT on Sui](https://docs.layerzero.network/v2/developers/sui/oft/overview) moves a `Coin<T>` between chains. If you control the coin's `TreasuryCap`, use the mint/burn model, which burns on the source chain and mints on the destination. If you don't control the `TreasuryCap`, use the lock/unlock (adapter) model, which locks the coin on Sui.
+- **OApp:** An OApp on Sui sends and receives arbitrary messages. The endpoint delivers each message to your package as a `Call` object, which your package validates with its capabilities.
 
 ## ZetaChain {#zetachain}
 
