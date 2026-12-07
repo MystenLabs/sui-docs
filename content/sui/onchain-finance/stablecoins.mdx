@@ -1,0 +1,141 @@
+---
+title: Stablecoins on Sui
+description: >-
+  Which stablecoins are natively issued on Sui and which arrive through a
+  bridge, their coin types, how to tell native USDC from bridged USDC, and
+  where to find supply data.
+keywords:
+  - stablecoins on sui
+  - usdc on sui
+  - native usdc
+  - usdt on sui
+  - usdsui
+goal:
+  description: >-
+    Reader can identify which stablecoins are natively issued on Sui, find
+    their coin types from the issuer's own source, and tell native USDC from
+    bridged USDC in code
+  requires:
+    - has_frontmatter:
+        - title
+        - description
+        - keywords
+      label: Has required frontmatter fields
+    - min_words: 300
+      label: Needs more content depth
+    - pattern: '```'
+      min: 1
+      label: Has code examples
+    - has_questions: true
+      label: Needs questions for AI search visibility
+    - has_answer: true
+      label: Needs answer summary for AI citation
+questions:
+  - Which stablecoins are natively issued on Sui?
+  - What is the USDC coin type on Sui?
+  - How do I tell native USDC from bridged USDC on Sui?
+  - Is USDT natively issued on Sui?
+  - Does Sui support Circle CCTP?
+  - Where do I find stablecoin supply on Sui?
+answer: >-
+  Circle issues native USDC on Sui with the coin type
+  0xdba34672e30cb065b1f93e3ab55318768fd6fef66c15942c9f7cb846e2f900e7::usdc::USDC,
+  and Bridge, a Stripe company, issues USDsui. Tether does not list Sui as a
+  USDT network, so USDT on Sui is a bridged token. Identify a stablecoin by its
+  full coin type, never by its symbol.
+---
+
+A stablecoin on Sui is a [coin](/onchain-finance/fungible-tokens/currency) like any other: a Move type such as `0xdba3...::usdc::USDC` with its own `TreasuryCap` and metadata. What makes 2 coins with the symbol USDC different is who controls minting:
+
+- **Natively issued:** The issuer publishes the coin package on Sui and mints and redeems directly on Sui. The issuer stands behind every unit of that coin type.
+- **Bridged:** A bridge locks or burns the original token on another chain and mints a separate coin type on Sui that represents it. The bridge, not the original issuer, mints that coin type, and you redeem it by bridging back.
+
+Because the 2 kinds are separate Move types, you identify a stablecoin by its full coin type, never by its symbol or name.
+
+## Which stablecoins are natively issued on Sui? {#native-stablecoins}
+
+The following stablecoins are issued directly on Sui Mainnet. Each coin type comes from the source in the last column.
+
+| **Stablecoin** | **Issuer** | **Coin type on Sui Mainnet** | **Source** |
+| --- | --- | --- | --- |
+| USDC | [Circle](https://www.circle.com/usdc) | `0xdba34672e30cb065b1f93e3ab55318768fd6fef66c15942c9f7cb846e2f900e7::usdc::USDC` | [Circle USDC contract addresses](https://developers.circle.com/stablecoins/usdc-contract-addresses) |
+| USDsui (Sui Dollar) | [Bridge](https://www.bridge.xyz/), a Stripe company | `0x44f838219cf67b058f3b37907b655f226153c18e33dfcd0da559a844fea9b1c1::usdsui::USDSUI` | [Sui protocol configuration](https://github.com/MystenLabs/sui/blob/mainnet/crates/sui-protocol-config/src/lib.rs) (`MAINNET_USDSUI`) |
+
+**USDC:** Circle launched [native USDC on Sui](https://www.circle.com/blog/now-available-native-usdc-on-sui) in October 2024. On Sui Testnet, Circle's USDC coin type is `0xa1ec7fc00a6f40db9693ad1415d0c193ad3906494428cf252621037bd7117e29::usdc::USDC`, and you can request Testnet USDC from the [Circle faucet](https://faucet.circle.com).
+
+**USDsui:** Bridge, a Stripe company, issues the [Sui Dollar (USDsui)](https://www.sui.io/blog/sui-dollar-launch-bridge) on Sui Mainnet through its Open Issuance platform.
+
+Ondo Finance also publishes a dollar-denominated token on Sui, USDY, at `0x960b531667636f39e85867775f52f6b1f220a058c4de786905bdf761e06a56bb::usdy::USDY` (source: [Ondo smart contract addresses](https://docs.ondo.finance/addresses)). Ondo describes USDY as a [tokenized note](https://docs.ondo.finance/general-access-products/usdy/basics) available to qualifying non-US investors, not a payment stablecoin, so check its eligibility rules before you accept it.
+
+:::info
+
+Copy coin types from the issuer's own page, not from a block explorer search or a token list. Anyone can publish a coin named USDC on Sui. The issuer's published coin type is the only reliable identifier.
+
+:::
+
+## Which stablecoins reach Sui through a bridge? {#bridged-stablecoins}
+
+**USDT:** Tether's [list of supported blockchains](https://tether.to/en/supported-protocols/) does not include Sui, so Tether does not issue USDT natively on Sui. USDT on Sui is a bridged token. [Sui Bridge](/onchain-finance/fungible-tokens/sui-bridging#sui-bridge) registered USDT bridged from Ethereum as `0x375f70cf2ae4c00bf37117d0c85a2c71545e6ee05c4a5c7d282cd66a4504b068::usdt::USDT`, with 6 decimals. Sui Bridge emits this coin type, marked as not native, in its `0xb::treasury::NewTokenEvent` registration event on Mainnet.
+
+**Wormhole-wrapped tokens:** Wormhole's [Wrapped Token Transfers](https://wormhole.com/docs/products/connect/reference/support-matrix/) lock a token on its home chain and mint a Wormhole-wrapped coin on Sui. A Wormhole-wrapped stablecoin has its own coin type, different from the issuer's. Circle's launch announcement calls USDC bridged from Ethereum through Wormhole wUSDC, and warns not to send it to a Circle Mint account, because it might not be recoverable.
+
+To move stablecoins between Sui and other chains, and to choose between a bridge and Circle's Cross-Chain Transfer Protocol (CCTP), see [Bridging Tokens](/onchain-finance/fungible-tokens/sui-bridging).
+
+## How do I tell native USDC from bridged USDC? {#identify-native-usdc}
+
+Compare the full coin type with Circle's published coin type. A bridged USDC coin can have the symbol USDC and the name USD Coin, so the symbol, name, and icon prove nothing. Normalize both strings before you compare them, because the same type can appear with or without leading zeros in the address.
+
+The following TypeScript example uses the `@mysten/sui` SDK to check a coin type and to read the native USDC balance of an address. The balance includes both coin objects and the [address balance](/onchain-finance/asset-custody/address-balances).
+
+```ts
+import { SuiGrpcClient } from '@mysten/sui/grpc';
+import { normalizeStructTag } from '@mysten/sui/utils';
+
+// Native USDC coin type on Sui Mainnet, from Circle's USDC contract addresses page.
+const NATIVE_USDC = normalizeStructTag(
+	'0xdba34672e30cb065b1f93e3ab55318768fd6fef66c15942c9f7cb846e2f900e7::usdc::USDC',
+);
+
+const client = new SuiGrpcClient({
+	network: 'mainnet',
+	baseUrl: 'https://fullnode.mainnet.sui.io:443',
+});
+
+// Compare the full coin type, not the symbol. Bridged coins can also use the symbol USDC.
+export function isNativeUsdc(coinType: string): boolean {
+	return normalizeStructTag(coinType) === NATIVE_USDC;
+}
+
+export async function getNativeUsdcBalance(owner: string) {
+	const { coinMetadata } = await client.getCoinMetadata({ coinType: NATIVE_USDC });
+	const { balance } = await client.getBalance({ owner, coinType: NATIVE_USDC });
+	return {
+		symbol: coinMetadata?.symbol,
+		decimals: coinMetadata?.decimals,
+		// Total of coin objects and the address balance, in the smallest unit.
+		raw: balance.balance,
+	};
+}
+```
+
+In a Move function that accepts only native USDC, take the coin type as a concrete type parameter instead of a generic `T`, so the type checker rejects every other coin. Circle publishes the Move source of the `usdc` package in [circlefin/stablecoin-sui](https://github.com/circlefin/stablecoin-sui).
+
+:::caution
+
+Before you credit a user for a stablecoin deposit, check the coin type of the deposit, not only the amount. If your app treats every coin with the symbol USDC as USDC, an attacker can publish a worthless coin with that symbol and deposit it.
+
+:::
+
+## Can I move native USDC between Sui and other chains? {#cctp}
+
+Yes. Circle's [CCTP supported blockchains page](https://developers.circle.com/cctp/cctp-supported-blockchains) lists Sui as CCTP domain `8`. CCTP burns native USDC on the source chain and mints native USDC on the destination chain, so the user receives Circle's USDC coin type on Sui instead of a wrapped token. Circle publishes the [Sui CCTP package and object IDs](https://developers.circle.com/cctp/references/sui-packages) and a [Sui transfer quickstart](https://developers.circle.com/cctp/quickstarts/transfer-usdc-sui-arc).
+
+## Which stablecoins can I transfer without paying gas? {#gasless}
+
+The protocol waives gas for basic transfers of an allowlisted set of stablecoins, which includes native USDC and USDsui. See [Gasless Stablecoin Transfers](/develop/transaction-payment/gasless-stablecoin-transfers) for the current list and the rules a transaction must follow.
+
+## Where do I find stablecoin supply on Sui? {#supply}
+
+Supply changes daily, so this page does not list amounts. For current circulating supply by stablecoin, see [DefiLlama stablecoins on Sui](https://defillama.com/stablecoins/sui), or compare chains on [DefiLlama stablecoins by chain](https://defillama.com/stablecoins/chains).
+
+To read the supply of a coin type directly from the chain, use the [coin registry supply functions](/onchain-finance/fungible-tokens/currency#supply-information) for coins registered in the coin registry.
