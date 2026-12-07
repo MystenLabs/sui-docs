@@ -343,6 +343,7 @@ export default {
           'onchain-finance/tokenized-assets/asset-tokenization',
           'onchain-finance/tokenized-assets/deploy-tokenized-asset',
           'onchain-finance/tokenized-assets/create-nft',
+          'onchain-finance/tokenized-assets/launch-nft-or-token',
         ],
       },
       {
