@@ -272,3 +272,14 @@ tx.moveCall({
 ## Setting the gas price for offline builds
 
 Set `gasPrice` (in MIST) to at least the current reference gas price (RGP). Validators do not sign a transaction priced under the reference, so it fails with `Gas price {gas_price} under reference gas price (RGP) {reference_gas_price}` instead of executing. When the Sui CLI builds a transaction without an explicit gas price, it reads the current reference gas price from RPC, so query that value before you build offline. A gas price above the reference gives the transaction priority when it accesses congested shared objects.
+
+## `ValidDuring` expiration fields
+
+`ValidDuring` is a variant of a transaction's `TransactionExpiration` setting. It carries these fields:
+
+- `min_epoch` and `max_epoch`: Optional epoch bounds.
+- `min_timestamp` and `max_timestamp`: Optional timestamp bounds.
+- `chain`: The identifier of the chain the transaction targets.
+- `nonce`: A numeric nonce.
+
+When you build with a connected client, the SDK sets the `ValidDuring` expiration and nonce for you. For fully offline builds, you must supply them yourself.
