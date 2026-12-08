@@ -73,10 +73,13 @@ export default {
         label: 'Writing Move Packages',
         link: { type: 'doc', id: 'develop/write-move/index' },
         items: [
+            'develop/write-move/first-contracts',
             'develop/write-move/package-overview',
             'develop/write-move/sui-move-concepts',
+            'develop/write-move/ai-assisted-development',
             'develop/write-move/move-fundamentals',
             'develop/write-move/move-best-practices',
+            'develop/write-move/coming-from-openzeppelin',
             {
             type: 'link',
             label: 'Move Book',
@@ -144,6 +147,7 @@ export default {
             'develop/transactions/transaction-auth/intent-signing',
             'develop/transactions/transaction-auth/offline-signing',
             'develop/transactions/transaction-auth/address-aliases',
+            'develop/transactions/transaction-auth/post-quantum-signatures',
           ],
         },
         'develop/transactions/soft-bundles',
@@ -199,6 +203,7 @@ export default {
           ],
         },
         'develop/accessing-data/using-events',
+        'develop/accessing-data/streams-webhooks-data-apis',
         'develop/accessing-data/authenticated-events',
         {
           type: 'category',
@@ -206,6 +211,7 @@ export default {
           link: { type: 'doc', id: 'develop/accessing-data/custom-indexer/index' },
           items: [
             'develop/accessing-data/custom-indexer/custom-indexers',
+            'develop/accessing-data/custom-indexer/coming-from-subgraphs',
             'develop/accessing-data/custom-indexer/pipeline-architecture',
             'develop/accessing-data/custom-indexer/build',
             'develop/accessing-data/custom-indexer/integrate',
@@ -249,6 +255,7 @@ export default {
       collapsed: false,
       link: { type: 'doc', id: 'getting-started/onboarding/index' },
       items: [
+        'getting-started/onboarding/first-contract',
           {
           type: 'category',
           label: 'Install Sui',
@@ -343,6 +350,7 @@ export default {
           'onchain-finance/tokenized-assets/asset-tokenization',
           'onchain-finance/tokenized-assets/deploy-tokenized-asset',
           'onchain-finance/tokenized-assets/create-nft',
+          'onchain-finance/tokenized-assets/launch-nft-or-token',
         ],
       },
       {
@@ -353,6 +361,7 @@ export default {
           'onchain-finance/choose-payments-model',
           'onchain-finance/payment-kit',
           'onchain-finance/payment-intents',
+          'onchain-finance/agent-payments',
           'onchain-finance/funding-wallets',
         ],
       },
@@ -377,6 +386,7 @@ export default {
           'onchain-finance/examples-patterns/soulbound-tokens',
           'onchain-finance/examples-patterns/staking-rewards',
           'onchain-finance/examples-patterns/nft-rental',
+          'onchain-finance/examples-patterns/move-native-patterns',
           'onchain-finance/examples-patterns/kiosk',
           'onchain-finance/examples-patterns/wasm-template',
         ],
@@ -713,6 +723,7 @@ suiStackSidebar: [
           label: 'Enoki Docs',
           href: 'https://docs.enoki.mystenlabs.com/',
         },
+        'sui-stack/enoki/onchain-games',
         'sui-stack/enoki/solitaire',
         'sui-stack/enoki/ticketing-poc',
       ],

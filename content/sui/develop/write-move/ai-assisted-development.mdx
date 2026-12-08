@@ -1,0 +1,167 @@
+---
+title: AI-Assisted Move Development
+description: >-
+  Write Move with an AI coding assistant: give it Sui context through agent
+  skills, the docs MCP server, and llms.txt, start from Sui framework snippets
+  for coins, regulated coins, and NFTs, and review generated code before you
+  publish.
+keywords:
+  - AI coding assistant
+  - LLM
+  - MCP
+  - llms.txt
+  - generate Move code
+goal:
+  description: >-
+    Reader can set up an AI coding assistant with current Sui context, prompt
+    it from Sui framework snippets, and check the Move code it generates before
+    publishing
+  requires:
+    - has_frontmatter:
+        - title
+        - description
+        - keywords
+      label: Has required frontmatter fields
+    - min_words: 600
+      label: Needs more content depth
+    - pattern: '```'
+      min: 1
+      label: Has code examples
+    - has_questions: true
+      label: Needs questions for AI search visibility
+    - has_answer: true
+      label: Needs answer summary for AI citation
+questions:
+  - How do I use an AI assistant to write Move smart contracts?
+  - How do I give my AI coding agent up-to-date Sui documentation?
+  - Does docs.sui.io have an llms.txt file?
+  - What should I check in Move code that an AI assistant generates?
+  - Is there an MCP server for Sui documentation?
+answer: >-
+  Give your assistant current Sui context with Sui agent skills, the Sui docs
+  MCP server, and docs.sui.io/llms.txt. Ask it to build on the Sui framework
+  modules (coin_registry for coins, make_regulated for regulated coins, objects
+  with Display for NFTs) instead of writing token logic from scratch, then
+  build, lint, and test the result with the Sui CLI and review it against the
+  security best practices before you publish.
+---
+
+AI coding assistants write better Move when 2 things are true: they have current Sui context, and they build on the Sui framework instead of inventing token logic. Move and the Sui framework change between releases, so a model trained on older code often produces functions that no longer exist or that now abort. The steps on this page give your assistant current context, give it framework-based starting points, and list what to check before you publish what it writes.
+
+## How do I give my AI assistant current Sui context? {#context}
+
+Use one or more of the following sources. Each is maintained alongside the documentation or the framework:
+
+- **Sui agent skills:** Installable instructions for Claude Code, Cursor, Codex, and other agents, covering Move, security, testing, publishing, Kiosk, PTBs, and the SDKs. Install all of them with `npx skills add mystenlabs/skills --all`, or browse them on the [Sui Agent Skills](/skills) page. The source is in the [`MystenLabs/skills`](https://github.com/MystenLabs/skills) repository.
+
+- **Sui docs MCP server:** A Model Context Protocol server that lets your assistant search Sui documentation, source code, and examples from your editor. See [Sui MCP Server](/getting-started/sui-mcp-server) for setup in Claude Code, Cursor, and VS Code.
+
+- **llms.txt:** [`https://docs.sui.io/llms.txt`](https://docs.sui.io/llms.txt) is an index of the documentation written for language models, and [`https://docs.sui.io/llms-full.txt`](https://docs.sui.io/llms-full.txt) is the complete page index. Append `.md` to any docs.sui.io page URL to get the page as Markdown.
+
+- **The Move Book:** [The Move Book](https://move-book.com/) teaches the language as Sui uses it, and serves its own [`llms.txt`](https://move-book.com/llms.txt) and [`llms-full.txt`](https://move-book.com/llms-full.txt).
+
+To keep an assistant's context focused, give it the page for the task you are working on, such as `https://docs.sui.io/onchain-finance/fungible-tokens/create-a-fungible-token.md`, rather than the full index.
+
+## Which framework modules should generated code use? {#framework-baseline}
+
+Ask your assistant to use the Sui framework for anything the framework already does. Framework modules are maintained with the network, and hand-written replacements for them are where generated code most often goes wrong. The following table lists what to ask for:
+
+| **To build** | **Use** | **Instead of** |
+| --- | --- | --- |
+| A fungible token | `coin_registry::new_currency_with_otw` and the `TreasuryCap` it returns ([guide](/onchain-finance/fungible-tokens/create-a-fungible-token)) | A struct that stores balances in a table, or the deprecated `coin::create_currency` |
+| A regulated token | `make_regulated` on the currency initializer, which returns a `DenyCapV2` ([guide](/onchain-finance/fungible-tokens/regulated-tokens)) | A custom blocklist checked in your own `transfer` function |
+| An NFT | An object with `key` and `store`, with Display V2 from `display_registry` ([guide](/onchain-finance/tokenized-assets/create-nft)) | `display::new`, which aborts because Display V1 can no longer be created |
+| Sales and royalties | `kiosk` and `transfer_policy` ([guide](/onchain-finance/kiosk)) | A custom marketplace that trusts buyers to pay royalties |
+| Time-based logic | The `Clock` object at `0x6` | A timestamp passed in as an argument |
+| Random outcomes | The `Random` object at `0x8` in a private `entry` function ([guide](/develop/security/best-practices#onchain-randomness)) | Hashing the transaction digest or the clock |
+
+## Which snippets should I give my assistant? {#snippets}
+
+Paste the following examples from the Sui repository into your prompt as the pattern to follow. The guides for each asset import the same examples.
+
+### Coin
+
+A standard currency created with a One-Time Witness in `init`. The publisher receives the `TreasuryCap` for minting and burning and the `MetadataCap` for updating metadata:
+
+<ImportContent source="examples/move/coin/sources/my_coin_new.move" mode="code" noComments />
+
+### Regulated coin
+
+The same pattern with `make_regulated`, which also returns a `DenyCapV2` for the deny list and the global pause switch:
+
+<ImportContent source="examples/move/coin/sources/regcoin_new.move" mode="code" fun="init" />
+
+:::info
+
+The `init` function is marked `#[allow(deprecated_usage)]` because the `main` branch of the Sui framework deprecates `make_regulated` in favor of `make_compliance_regulated`, which is not yet on Testnet or Mainnet. Until it is, `make_regulated` is the function to use. Tell your assistant not to add `#[allow(deprecated_usage)]` anywhere else in your package.
+
+:::
+
+### NFT
+
+An NFT type and a function that mints one to the sender and emits an event:
+
+<ImportContent source="examples/move/nft/sources/testnet_nft.move" mode="code" struct="TestnetNFT" />
+
+<ImportContent source="examples/move/nft/sources/testnet_nft.move" mode="code" fun="mint_to_sender" />
+
+To make wallets render it, also ask for a Display V2 setup with `display_registry::new_with_publisher`, as described in [Object Display](/develop/objects/display).
+
+A prompt that uses these snippets names the task, the starting code, and the constraints:
+
+```text
+Write a Sui Move 2024 package for a regulated coin named ACME with 6 decimals.
+Follow this example exactly for currency creation: <paste regcoin_new.move>.
+Use sui::coin_registry, not coin::create_currency.
+Add functions to add and remove addresses from the deny list.
+Write unit tests with sui::test_scenario, including expected failures.
+```
+
+## What should I check in generated Move code? {#review}
+
+Build, lint, and test the code before you read it closely, because the compiler catches most invented functions and syntax errors:
+
+```sh
+$ sui move build --lint
+$ sui move test
+```
+
+Then review the code for the problems the compiler does not catch:
+
+- **Edition and syntax:** `Move.toml` sets `edition = "2024"`, and the code uses method syntax such as `ctx.sender()`. Older generated code often uses pre-2024 syntax.
+
+- **Deprecated or disabled APIs:** Resolve every deprecation warning for the network you target. `coin::create_currency` is deprecated in favor of the Coin Registry, and Display V1 creation functions such as `display::new` abort at runtime.
+
+- **Abilities on assets:** Structs without a `UID` that represent value or authority, such as a ticket or voucher stored inside an object, do not have `copy`, and do not have `drop` unless discarding them is safe. Objects with a `UID` field cannot have either ability, so the compiler already checks those.
+
+- **Capabilities:** `init` transfers each capability, such as `TreasuryCap` or `AdminCap`, to the publisher. Code never shares or freezes a capability, because anyone can then use it.
+
+- **Shared objects:** Every public function that changes a shared object checks that the caller is allowed to, usually by requiring a capability.
+
+- **Randomness:** Functions that use `Random` are private `entry` functions, not `public`.
+
+- **Addresses and IDs:** Package IDs, coin types, and object IDs in generated code come from an official source, not from the model. Replace any you cannot trace.
+
+- **Tests:** Tests cover failure paths with `#[expected_failure]`, not only the success path.
+
+For the full list of risks, see [Security Best Practices](/develop/security/best-practices).
+
+## How do I go from a prompt to a published contract? {#walkthrough}
+
+1. Set up context: install the Sui agent skills and connect the [Sui MCP server](/getting-started/sui-mcp-server).
+
+1. Create a package with `sui move new PACKAGE_NAME`, then prompt your assistant with the task and the matching snippet from [Which snippets should I give my assistant?](#snippets)
+
+1. Run `sui move build --lint` and `sui move test`. Paste any errors back to the assistant, and repeat until both pass with no warnings.
+
+1. Review the code against [What should I check in generated Move code?](#review)
+
+1. Publish to Testnet with `sui client publish`, then call the functions you published to confirm that they behave as the tests expect. For the publish flow, see [Packages](/develop/publish-upgrade-packages).
+
+1. Before you publish to Mainnet, have the package reviewed or audited, and decide who holds the `UpgradeCap`.
+
+:::caution
+
+An AI assistant does not replace a security review. Treat generated code as a draft from a new contributor: build it, test it, and read every line before it holds anyone's funds.
+
+:::
