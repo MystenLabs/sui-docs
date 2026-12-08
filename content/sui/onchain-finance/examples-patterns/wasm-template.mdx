@@ -53,9 +53,16 @@ In the case of asset tokenization, these edits allow you to create and publish n
 
 :::caution
 
-When you modify the template package, you must rebuild it and repeat the steps in this section to retrieve the new bytecode. Some alterations, like changing a constant name, do not affect the produced bytecode, because the library addresses a constant by the position it has in the constant pool rather than by its name.
+When you modify the template package, you must rebuild it and repeat the steps in this section to retrieve the new bytecode. Some alterations, like changing a constant name, do not affect the produced bytecode, because the library addresses a constant by the position it has in the constant pool rather than by its name. The constant pool is the ordered list of constants in the compiled module, starting at index 0 for the first constant you declare in the Move file.
 
 :::
+
+Complete these steps in order:
+
+1. Build the template package, retrieve the template module bytecode, and paste it in the return instruction of the `getBytecode` method in `bytecode-template.ts`.
+1. Retrieve the genesis module bytecode and paste it in the bytecode constant variable in `genesis_bytecode.ts`.
+1. Deserialize, edit, and serialize the template module with the WASM library.
+1. Publish the edited template module and the genesis module in one transaction.
 
 Before proceeding to how to make these edits, understand how the library exposes the template module bytecode. The process is currently manual. You must build and retrieve the compiled bytecode. To do this, navigate inside the template folder and run the following command:
 
