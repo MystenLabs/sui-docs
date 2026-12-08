@@ -63,13 +63,13 @@ For the full model, see [Programmable Transaction Blocks](/develop/transactions/
 
 ## How do I run a time-based payment on Sui? {#time-based-payment}
 
-Put the time check in Move and let anyone trigger it. The following module locks funds in a shared `Payment` object. Its `release` function reads the shared `Clock` at address `0x6`, aborts with `ETooEarly` before the due time, and always pays the stored recipient, so the address that submits the transaction cannot redirect the funds:
+Put the time check in Move and let anyone trigger it. The following module locks funds in a shared `Payment` object. Its `release` function reads the current time with `sui::clock::borrow()`, aborts with `ETooEarly` before the due time, and always pays the stored recipient, so the address that submits the transaction cannot redirect the funds:
 
 ```move
 module scheduled_payment::scheduled_payment;
 
 use sui::balance::Balance;
-use sui::clock::Clock;
+use sui::clock;
 use sui::coin::Coin;
 
 #[error]
@@ -97,8 +97,8 @@ public fun create<T>(coin: Coin<T>, recipient: address, release_at_ms: u64, ctx:
 
 /// Anyone can call this once the payment is due. The funds always go to the
 /// stored `recipient`, so the caller (for example, a keeper) cannot redirect them.
-public fun release<T>(payment: &mut Payment<T>, clock: &Clock, ctx: &mut TxContext) {
-    assert!(clock.timestamp_ms() >= payment.release_at_ms, ETooEarly);
+public fun release<T>(payment: &mut Payment<T>, ctx: &mut TxContext) {
+    assert!(clock::borrow().timestamp_ms() >= payment.release_at_ms, ETooEarly);
     assert!(payment.funds.value() > 0, EAlreadyReleased);
     let coin = payment.funds.withdraw_all().into_coin(ctx);
     transfer::public_transfer(coin, payment.recipient);
@@ -135,7 +135,7 @@ function buildRelease(): Transaction {
 	tx.moveCall({
 		target: `${PACKAGE_ID}::scheduled_payment::release`,
 		typeArguments: [COIN_TYPE],
-		arguments: [tx.object(PAYMENT_ID), tx.object.clock()],
+		arguments: [tx.object(PAYMENT_ID)],
 	});
 	return tx;
 }
