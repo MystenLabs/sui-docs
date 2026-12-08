@@ -312,3 +312,16 @@ Each call to `scenario.next_tx(sender)` returns a `TransactionEffects` value for
     let effects = scenario.next_tx(sender);
     assert!(effects.deleted().contains(&id));
 ```
+
+## Inspect transaction effects in a test scenario
+
+The `TransactionEffects` struct in `sui::test_scenario` describes what a transaction did to objects. Read its fields with these accessors:
+
+- `created`: Returns `vector<ID>` with the objects created this transaction.
+- `written`: Returns `vector<ID>` with the objects written or modified this transaction.
+- `deleted`: Returns `vector<ID>` with the objects deleted this transaction.
+- `shared`: Returns `vector<ID>` with the objects shared this transaction.
+- `frozen`: Returns `vector<ID>` with the objects frozen this transaction.
+- `transferred_to_account`: Returns `VecMap<ID, address>`, mapping each object to its new owner address.
+- `transferred_to_object`: Returns `VecMap<ID, ID>`, mapping each object to its new parent object.
+- `num_user_events`: Returns `u64`, the number of user events emitted this transaction.
