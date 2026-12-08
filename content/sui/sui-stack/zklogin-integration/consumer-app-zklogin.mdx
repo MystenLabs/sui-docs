@@ -12,10 +12,14 @@ keywords:
   - cookbook
   - dapp-kit
   - session key
+  - embedded wallet
+  - account abstraction
 questions:
   - How do I build a consumer app on Sui with invisible crypto onboarding?
   - How do I combine zkLogin with Enoki and Seal?
   - How do I hide blockchain complexity from end users?
+  - How do I onboard non-crypto users with social login and gasless transactions?
+  - How do zkLogin and sponsored transactions compare with smart wallets and account abstraction?
 answer: >-
   This cookbook shows how to combine zkLogin, Enoki, and Seal to build consumer
   applications where users never see seed phrases, gas fees, or wallet popups.
@@ -117,7 +121,7 @@ Seal uses session keys to authorize decryption without requiring a wallet signat
 1. Create a `SessionKey` scoped to your content package with a short time-to-live (TTL).
 2. Have the user sign the session key's personal message through dApp Kit.
 3. Build an approval transaction that calls your Move module's `seal_approve_access` function.
-4. Pass the approval transaction bytes and session key to `sealClient.decrypt()`.
+4. Pass the encrypted object (as `data`), the approval transaction bytes, and the session key to `sealClient.decrypt()`.
 
 ```typescript
 import { SealClient, SessionKey } from '@mysten/seal';
@@ -164,6 +168,91 @@ const decrypted = await sealClient.decrypt({
   txBytes,
 });
 ```
+
+## How do I onboard a non-crypto user end to end? {#onboarding-walkthrough}
+
+This walkthrough combines the sign-up from Pattern 1 with Enoki sponsorship into a single flow. Instead of the `createSponsoredTransaction` and `executeSponsoredTransaction` steps in Pattern 2, it uses `prepareSponsoredTransaction` in the browser and `sponsorAndExecuteTransaction` on the server, which sponsor and execute the transaction in 1 server request. A new user signs in with Google, gets a Sui address, and completes their first onchain action without holding SUI, writing down a recovery phrase, or seeing a gas fee.
+
+1. **Register Enoki wallets.** Use the dApp Kit setup from [Pattern 1](#pattern-1-how-to-offer-zero-friction-sign-up). In the Enoki Portal, create a public API key enabled for zkLogin and a private API key enabled for sponsored transactions, add Google as an auth provider, and allowlist the Move call targets you want to sponsor.
+
+1. **Sign the user in.** The user selects **Sign in with Google** in the `ConnectButton`. Enoki derives the user's zkLogin address from the Google credential and the user's salt. The address is the same every time the user signs in to your app with the same Google account.
+
+1. **Build and sign the transaction in the browser.** Make Enoki's sponsor the gas owner with `prepareSponsoredTransaction`, then have the connected zkLogin wallet sign the transaction. The following code uses your public Enoki API key, so it can run in the browser. Replace `YOUR_PACKAGE_ID` and `rewards::claim` with your own package and function:
+
+    ```typescript title='claim-reward.ts'
+    import { EnokiClient } from '@mysten/enoki';
+    import { Transaction } from '@mysten/sui/transactions';
+    import { dAppKit } from './dapp-kit'; // the dAppKit instance from Pattern 1
+
+    const PACKAGE_ID = 'YOUR_PACKAGE_ID';
+
+    // The public API key is safe to ship to the browser.
+    const enokiClient = new EnokiClient({ apiKey: process.env.NEXT_PUBLIC_ENOKI_API_KEY! });
+
+    export async function claimReward(accountAddress: string) {
+      const tx = new Transaction();
+      tx.setSender(accountAddress);
+      tx.moveCall({ target: `${PACKAGE_ID}::rewards::claim` });
+
+      // Make Enoki's sponsor address the gas owner, with gas paid from its address balance.
+      await enokiClient.prepareSponsoredTransaction({ transaction: tx, network: 'testnet' });
+
+      // The connected zkLogin wallet signs the final transaction bytes.
+      const { bytes, signature } = await dAppKit.signTransaction({ transaction: tx });
+
+      const response = await fetch('/api/sponsor', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ bytes, signature }),
+      });
+      return response.json();
+    }
+    ```
+
+1. **Sponsor and execute on your server.** Your server holds the private Enoki API key. It extends `SuiGrpcClient` with the `enoki` extension and calls `sponsorAndExecuteTransaction`, which adds Enoki's sponsor signature and executes the transaction. Enoki rejects transactions that call Move targets or send objects to addresses outside the allowlists in the Enoki Portal:
+
+    ```typescript title='app/api/sponsor/route.ts'
+    import { enoki } from '@mysten/enoki';
+    import { SuiGrpcClient } from '@mysten/sui/grpc';
+
+    // The private API key stays on your server.
+    const client = new SuiGrpcClient({
+      network: 'testnet',
+      baseUrl: 'https://fullnode.testnet.sui.io:443',
+    }).$extend(enoki({ apiKey: process.env.ENOKI_PRIVATE_API_KEY! }));
+
+    export async function POST(request: Request) {
+      const { bytes, signature } = (await request.json()) as { bytes: string; signature: string };
+
+      const result = await client.enoki.sponsorAndExecuteTransaction({
+        transaction: bytes,
+        signature,
+      });
+
+      if (result.$kind === 'FailedTransaction') {
+        return Response.json({ error: result.FailedTransaction.status.error?.message }, { status: 400 });
+      }
+      return Response.json({ digest: result.Transaction.digest });
+    }
+    ```
+
+1. **Let the user receive and send stablecoins.** Anyone can send funds to the new address. To pay out in stablecoins without sponsoring, use a [gasless stablecoin transfer](/develop/transaction-payment/gasless-stablecoin-transfers), which needs no gas from anyone. To let the user top up with a card or bank transfer, see [Fiat On-Ramps](/onchain-finance/asset-custody/fiat-on-ramps).
+
+`FailedTransaction` means the transaction executed and aborted. Enoki still paid gas for it. For more on the Enoki sponsorship API, including per-request allowlists, see the [Enoki sponsored transactions documentation](https://docs.enoki.mystenlabs.com/ts-sdk/sponsored-transactions).
+
+## How do zkLogin, Enoki, and sponsorship map to smart wallet concepts? {#smart-wallet-mapping}
+
+If you have built with embedded wallets, account abstraction, and gas sponsorship on an EVM chain, the following table maps each concept to its closest Sui equivalent. The mapping is not one to one, so the last column lists what differs.
+
+| **Smart wallet concept** | **Sui equivalent** | **What differs** |
+| --- | --- | --- |
+| Embedded wallet with social login | [zkLogin](/sui-stack/zklogin-integration), managed by Enoki | zkLogin is a native signature scheme. Validators verify the OAuth-based proof directly, and no wallet contract is deployed. |
+| Smart contract account | A regular Sui address | Sui accounts are not contracts, so you cannot attach custom validation code to an address. Put rules in the Move objects the account uses, such as an [allowance](/onchain-finance/allowances/allowances-overview), or require several signers with [multisig](/develop/transactions/transaction-auth/multisig). |
+| Paymaster | [Sponsored transactions](/develop/transaction-payment/sponsor-txn) | Native to the transaction format. A gas station applies its policy offchain before it signs. |
+| Session key | The zkLogin ephemeral key pair | The ephemeral key signs without a new OAuth login until its max epoch, but it has the full authority of the address. It is not scoped to specific contracts or amounts. For a key with a bounded budget, grant a separate address an [allowance](/onchain-finance/allowances/allowances-overview). |
+| Batched calls | [Programmable transaction blocks](/develop/transactions/ptbs/prog-txn-blocks) (PTBs) | Built into every transaction. A PTB chains several commands, passes results between them, and succeeds or fails as a whole. |
+| Paying gas in a stablecoin | [Gasless stablecoin transfers](/develop/transaction-payment/gasless-stablecoin-transfers) for plain transfers. Sponsorship for everything else. | Gasless transfers waive the fee rather than charging it in a stablecoin, and they apply only to allowlisted stablecoins sent through `balance::send_funds` and related functions. |
+| Social or guardian recovery and key rotation | A [multisig](/develop/transactions/transaction-auth/multisig) address that combines zkLogin, [passkey](/develop/cryptography/passkeys), and other keys, or [address aliases](/develop/transactions/transaction-auth/address-aliases) | Recovery depends on the keys you include. Every alias has full control of the address, so aliases are not scoped guardians. A plain zkLogin address depends on the user's OAuth account and salt. |
 
 ## Related resources
 

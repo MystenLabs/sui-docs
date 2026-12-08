@@ -102,9 +102,9 @@ fun do_something(manager: &AssetManager) {
 }
 ```
 
-The 2 functions in `do_something` are not valid within a PTB, however, because PTBs do not support a reference returned by a function and passed to another function.
+Before protocol version 140, the 2 functions in `do_something` were not valid within a PTB, because a PTB could not pass a reference returned by one Move call into a later command.
 
-To make this operation valid within a PTB, you need to include functionality from the borrow module. Consequently, you could change the `another_module` code to the following:
+On those earlier versions, you needed functionality from the borrow module to make this operation valid within a PTB. You could change the `another_module` code to the following:
 
 ```move
 module another_module {
@@ -150,9 +150,9 @@ Using a `Referent` is a very explicit and intrusive change. Take this into consi
 
 :::
 
-Support for references in a PTB is planned, which is a much more natural and proper pattern for APIs.
+Passing references between PTB commands is a more natural pattern for APIs than the borrow module.
 
-You must consider the implications of using the borrow module and whether you have a mechanism to later move to a more natural, reference pattern.
+If you already use the borrow module, consider moving to the reference pattern now that PTBs support it.
 
 Finally, the `Referent` model forces the usage of a mutable reference and returns an object by value. Both have significant implications when designing an API. You must be careful in what logic your modules provide and how objects are exposed.
 

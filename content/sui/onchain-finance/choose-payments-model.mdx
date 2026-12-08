@@ -94,7 +94,8 @@ In Payment Kit, a `PaymentRegistry` records each payment that it processes and r
   - If you need duplicate prevention, or compliance, accounting, or retry safety requires payment history, use registry payments.
   - If an external system already tracks payments, you need no duplicate prevention, and you want lower gas cost, use ephemeral payments.
 - If an AI agent pays for an API or other resource per call, use [agent pay-per-call](#agent-pay-per-call-x402-and-mpp) with x402 or MPP.
-- Then pick a [gas strategy](#gas-strategies). Each model works with any gas strategy.
+- If you want a payment processor to run checkout and settle stablecoin payments as fiat, use [Stripe](#stripe) instead of an onchain integration.
+- If you use a basic transfer or Payment Kit, pick a [gas strategy](#gas-strategies). Both work with any gas strategy.
 
 ## Basic transfer
 
@@ -178,6 +179,12 @@ Verify the receiver, amount, coin type, and package ID against your own expected
 When an AI agent pays for an API call, a file, or another resource per call, use an HTTP 402 payment protocol such as x402 or MPP ([x402 on Sui](/onchain-finance/agentic-payments/x402-on-sui#how-a-payment-flows)). The server answers an unpaid request with HTTP status 402 and the payment terms. The agent signs a Sui payment that matches those terms and retries the request with proof of payment, and the server delivers the resource after the payment settles onchain.
 
 Do not fund the agent with the money it spends. Have the funder issue an [allowance](/onchain-finance/allowances) or an [escrow grant](/onchain-finance/agentic-payments/agent-wallets#fund-the-budget-not-the-agent) to the agent's address, so onchain limits apply a spending cap, a rate limit, or both, and an optional expiry to every payment and the funder can revoke at any time. Gas comes from the agent, a sponsor, or the [facilitator](/onchain-finance/agentic-payments/x402-on-sui#roles) that settles the payment. See [Agentic Payments](/onchain-finance/agentic-payments) for the protocol flow, agent wallets, and settlement.
+
+## Stripe {#stripe}
+
+If you already process payments with Stripe, you can accept stablecoins on Sui through Stripe's crypto payment method instead of building an onchain integration. Stripe's [June 24, 2026 changelog entry](https://docs.stripe.com/changelog/dahlia/2026-06-24/sui-network-and-usdsui-token-support) adds the Sui network and the USDsui token to that payment method, although the accepted-token list on Stripe's stablecoin payments page does not yet name Sui. The customer pays from their own wallet on a Stripe-hosted page, and Stripe settles the payment as fiat in your Stripe balance, so funds never reach a Sui address you control. Stripe also limits which business locations can accept stablecoin payments.
+
+Choose Stripe for fiat settlement and a hosted checkout. Choose a basic transfer or Payment Kit to receive the stablecoin onchain or to compose the payment with other Move calls. See [Accept Stablecoin Payments on Sui with Stripe](/onchain-finance/stripe-stablecoin-payments).
 
 ## Common payment pitfalls
 
