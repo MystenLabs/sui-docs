@@ -1,0 +1,302 @@
+---
+title: Launch an NFT Collection or Token
+description: >-
+  Launch a token or an NFT collection on Sui with copy-paste templates, sell
+  NFTs in a Kiosk with royalties, and build a collectibles marketplace with
+  transfer policies and GraphQL.
+keywords:
+  - launch nft collection
+  - create token
+  - nft royalties
+  - nft marketplace
+  - kiosk
+goal:
+  description: >-
+    Reader can publish a token or an NFT collection with Display, list NFTs in
+    a Kiosk with a royalty, and knows which Sui primitives and data APIs a
+    collectibles marketplace uses.
+  requires:
+    - has_frontmatter:
+        - title
+        - description
+        - keywords
+      label: Has required frontmatter fields
+    - min_words: 300
+      label: Needs more content depth
+    - pattern: '```'
+      min: 1
+      label: Has code examples
+    - pattern: '\]\(/[^)]+\)'
+      min: 2
+      label: Links to related documentation
+    - has_questions: true
+      label: Needs questions for AI search visibility
+    - has_answer: true
+      label: Needs answer summary for AI citation
+questions:
+  - How do I launch an NFT collection on Sui quickly?
+  - How do I create a token on Sui with minimal code?
+  - How do I earn royalties on NFT sales on Sui?
+  - How do I build an NFT marketplace on Sui?
+  - How do I query NFT data on Sui?
+answer: >-
+  Publish a short Move package for a token or an NFT collection, create a
+  Display so wallets render your NFTs, then create a TransferPolicy with the
+  Kiosk SDK to add a royalty rule. Sell NFTs through Kiosk so every sale pays
+  the royalty, and read NFT data with GraphQL RPC or gRPC.
+---
+
+On Sui, a token is a currency type that a Move package defines, and an NFT is an object with its own ID and owner. Launching either one takes a short Move package, 1 publish command, and a few follow-up transactions. This page gives you copy-paste templates for each step and links to the full guides.
+
+You need the [Sui CLI](/getting-started/onboarding/sui-install) and an address with SUI for gas. On Testnet, get SUI with `sui client faucet`.
+
+## How do I launch a token? {#token}
+
+A token on Sui is a currency that you register in the Coin Registry. The following module creates a currency with 6 decimals when you publish the package and sends you the `TreasuryCap`, which controls minting, and the `MetadataCap`, which controls metadata updates:
+
+<ImportContent source="examples/move/coin/sources/my_coin_new.move" mode="code" noComments />
+
+To launch it:
+
+1. Create a package with `sui move new my_coin`, and replace the generated source file with the module above. Rename `examples::my_coin_new` and `MY_COIN_NEW` to your own package and type names. The type name must be the module name in uppercase.
+2. Publish the package with `sui client publish`. Note the package ID, the `TreasuryCap` object ID, and the `Currency` object ID in the output.
+3. Finalize the registration of the currency, as [One-Time Witness creation](/onchain-finance/fungible-tokens/create-a-fungible-token#one-time-witness-creation) describes.
+4. Mint coins to an address:
+
+```sh
+sui client call --package 0x2 --module coin --function mint_and_transfer \
+  --type-args <PACKAGE_ID>::my_coin::MY_COIN \
+  --args <TREASURY_CAP_ID> 1000000000 <RECIPIENT_ADDRESS>
+```
+
+The amount is in the smallest unit, so with 6 decimals, `1000000000` mints 1,000 coins. To fix the supply, make it burn-only, or make it regulated, see [Create Fungible Tokens: Currency Standard](/onchain-finance/fungible-tokens/create-a-fungible-token).
+
+## How do I launch an NFT collection? {#nft}
+
+An NFT collection on Sui is a Move type with the `key` and `store` abilities. Each NFT is an object of that type. A [Display](/develop/objects/display) for the type tells wallets, explorers, and marketplaces how to render every NFT in the collection.
+
+The following module defines a `Collectible` type and 3 functions:
+
+- `init` runs when you publish. It sends you the `Publisher`, which proves you created the type, and a `MintCap`, which lets only you mint.
+- `create_display` creates the Display for `Collectible` in the Display registry. Call it once after publishing.
+- `mint` creates 1 numbered NFT and sends it to a recipient.
+
+```move
+module collection::collectible;
+
+use std::string::String;
+use sui::display_registry::{Self, DisplayRegistry};
+use sui::package::{Self, Publisher};
+
+/// One-time witness. Proves this module created the `Publisher`.
+public struct COLLECTIBLE has drop {}
+
+/// The NFT. `store` lets it be placed in a kiosk and traded.
+public struct Collectible has key, store {
+    id: UID,
+    name: String,
+    image_url: String,
+    number: u64,
+}
+
+/// Held by the creator. Only the holder can mint.
+public struct MintCap has key, store {
+    id: UID,
+    minted: u64,
+}
+
+fun init(otw: COLLECTIBLE, ctx: &mut TxContext) {
+    let publisher = package::claim(otw, ctx);
+    transfer::public_transfer(publisher, ctx.sender());
+    transfer::public_transfer(MintCap { id: object::new(ctx), minted: 0 }, ctx.sender());
+}
+
+/// Call once after publishing. Creates the Display that wallets and
+/// marketplaces use to render every `Collectible`.
+#[allow(lint(self_transfer))]
+public fun create_display(
+    registry: &mut DisplayRegistry,
+    publisher: &mut Publisher,
+    ctx: &mut TxContext,
+) {
+    let (mut display, cap) = display_registry::new_with_publisher<Collectible>(
+        registry,
+        publisher,
+        ctx,
+    );
+    display.set(&cap, b"name".to_string(), b"{name} #{number}".to_string());
+    display.set(&cap, b"image_url".to_string(), b"{image_url}".to_string());
+    display.set(&cap, b"description".to_string(), b"A collectible from my collection".to_string());
+    display_registry::share(display);
+    transfer::public_transfer(cap, ctx.sender());
+}
+
+/// Mint 1 NFT and send it to `recipient`.
+public fun mint(
+    cap: &mut MintCap,
+    name: String,
+    image_url: String,
+    recipient: address,
+    ctx: &mut TxContext,
+) {
+    cap.minted = cap.minted + 1;
+    let nft = Collectible { id: object::new(ctx), name, image_url, number: cap.minted };
+    transfer::public_transfer(nft, recipient);
+}
+```
+
+To launch it:
+
+1. Create a package with `sui move new collection` and save the module above as `sources/collectible.move`.
+2. Publish the package with `sui client publish`. Note the package ID, the `Publisher` object ID, and the `MintCap` object ID in the output.
+3. Create the Display. The Display registry is the shared object at address `0xd`:
+
+    ```sh
+    sui client call --package <PACKAGE_ID> --module collectible --function create_display \
+      --args 0xd <PUBLISHER_ID>
+    ```
+
+4. Mint an NFT:
+
+    ```sh
+    sui client call --package <PACKAGE_ID> --module collectible --function mint \
+      --args <MINT_CAP_ID> "My NFT" "https://example.com/1.png" <RECIPIENT_ADDRESS>
+    ```
+
+Each `{field}` in a Display value renders from the NFT's fields, so the first NFT shows as `My NFT #1`. To design a template and preview it, see [Object Display Templates](/develop/objects/display/display-preview). For the Display API, see [Creating Displays](/develop/objects/display/using-display). For a minimal NFT without a `MintCap` or Display, see [Create a Non-Fungible Token](/onchain-finance/tokenized-assets/create-nft).
+
+## How do I sell NFTs with royalties? {#royalties}
+
+Sui enforces creator royalties through a [`TransferPolicy`](/develop/objects/transfers/transfer-policies) for your type. When someone buys an item from a [Kiosk](/onchain-finance/kiosk), the purchase creates a `TransferRequest` that the buyer can resolve only by satisfying every rule in your policy, such as paying a royalty.
+
+The Kiosk SDK `@mysten/kiosk` creates the policy and adds the standard rules that Mysten Labs publishes on Mainnet and Testnet, so you do not write Move for this step. Install the SDK:
+
+```sh
+npm install @mysten/sui @mysten/kiosk
+```
+
+The following script uses your `Publisher` to create a `TransferPolicy<Collectible>` with a 5% royalty and the kiosk lock rule, then sends you the `TransferPolicyCap`:
+
+```ts
+import { kiosk, percentageToBasisPoints, TransferPolicyTransaction } from '@mysten/kiosk';
+import { SuiGrpcClient } from '@mysten/sui/grpc';
+import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
+import { Transaction } from '@mysten/sui/transactions';
+
+const client = new SuiGrpcClient({
+	network: 'testnet',
+	baseUrl: 'https://fullnode.testnet.sui.io:443',
+}).$extend(kiosk());
+
+// The creator's key, as a `suiprivkey...` string.
+const keypair = Ed25519Keypair.fromSecretKey(process.env.SUI_PRIVATE_KEY!);
+
+// From the output of `sui client publish`.
+const packageId = '0x<package-id>';
+const publisherId = '0x<publisher-id>';
+
+const tx = new Transaction();
+const tpTx = new TransferPolicyTransaction({ kioskClient: client.kiosk, transaction: tx });
+
+await tpTx.create({
+	type: `${packageId}::collectible::Collectible`,
+	publisher: publisherId,
+});
+
+tpTx
+	// 5% royalty on every sale, with no minimum amount.
+	.addRoyaltyRule(percentageToBasisPoints(5), 0)
+	// Buyers must lock the item in their own kiosk, so it can only be resold through a kiosk.
+	.addLockRule()
+	.shareAndTransferCap(keypair.toSuiAddress());
+
+const result = await client.signAndExecuteTransaction({ transaction: tx, signer: keypair });
+console.log(result);
+```
+
+Royalties apply to sales that resolve a `TransferRequest` against your policy, such as Kiosk purchases. Because `Collectible` has `store`, an owner who holds an NFT in their wallet can still transfer it directly without paying a royalty. The lock rule closes this gap after the first kiosk sale: the buyer must lock the item in their kiosk, and a locked item can leave the kiosk only through another sale. For royalties on every resale, change `mint` to return the `Collectible` instead of transferring it, and lock each new NFT in your own kiosk with `kiosk::lock` in the same transaction. Then sell it from there, so no NFT ever sits loose in a wallet. Because `kiosk::lock` takes your `TransferPolicy`, create the policy before you mint. To write custom rules, see [Royalty rules](/develop/objects/transfers/transfer-policies#royalty-rules).
+
+To withdraw collected royalties, call `withdraw` on a `TransferPolicyTransaction` that uses your `TransferPolicyCap`. See [TransferPolicyTransaction](https://sdk.mystenlabs.com/kiosk/kiosk-client/transfer-policy-transaction/introduction) in the SDK documentation.
+
+## How do I list an NFT for sale? {#list}
+
+A seller places the NFT in their kiosk and lists it at a price in MIST. The following script creates a kiosk, places and lists 1 NFT for 1 SUI, and sends the seller the `KioskOwnerCap`:
+
+```ts
+import { kiosk, KioskTransaction } from '@mysten/kiosk';
+import { SuiGrpcClient } from '@mysten/sui/grpc';
+import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
+import { Transaction } from '@mysten/sui/transactions';
+
+const client = new SuiGrpcClient({
+	network: 'testnet',
+	baseUrl: 'https://fullnode.testnet.sui.io:443',
+}).$extend(kiosk());
+
+const keypair = Ed25519Keypair.fromSecretKey(process.env.SUI_PRIVATE_KEY!);
+
+const packageId = '0x<package-id>';
+const nftId = '0x<collectible-id>';
+
+const tx = new Transaction();
+const kioskTx = new KioskTransaction({ transaction: tx, kioskClient: client.kiosk });
+
+// Create a kiosk, place the NFT in it, and list it for 1 SUI (in MIST).
+kioskTx
+	.create()
+	.placeAndList({
+		itemType: `${packageId}::collectible::Collectible`,
+		item: nftId,
+		price: 1_000_000_000n,
+	})
+	.shareAndTransferCap(keypair.toSuiAddress())
+	.finalize();
+
+const result = await client.signAndExecuteTransaction({ transaction: tx, signer: keypair });
+console.log(result);
+```
+
+A seller who already has a kiosk passes its `KioskOwnerCap` to `KioskTransaction` instead of calling `create`. For purchases, delisting, and withdrawing proceeds, including the CLI and Move versions of each step, see [Sui Kiosk](/onchain-finance/kiosk/kiosk-example).
+
+## How do I build a collectibles marketplace? {#marketplace}
+
+A collectibles marketplace on Sui uses 4 building blocks:
+
+- **Object model:** Every NFT is an [object](/develop/sui-architecture/object-model) with a unique ID, a type, and an owner. Transactions that touch different NFTs run in parallel, and you can read any NFT directly by ID.
+- **Kiosk:** Sellers keep NFTs in their own [kiosk](/onchain-finance/kiosk/kiosk-example), and buyers purchase from it. Your marketplace does not need to hold NFTs in escrow. To add marketplace-specific behavior, such as auctions or collection bids, build a [Kiosk app](/onchain-finance/kiosk/kiosk-apps).
+- **Transfer policies:** The creator's [`TransferPolicy`](/develop/objects/transfers/transfer-policies) decides what each sale must pay or prove. Your purchase flow resolves the policy's rules, such as the royalty and lock rules, in the same transaction. `KioskTransaction.purchaseAndResolve` in the Kiosk SDK resolves the standard rules for you.
+- **Data:** Read listings, NFT metadata, and sale history from the network or your own indexer, as the next section describes.
+
+## How do I query NFT data? {#nft-data}
+
+GraphQL RPC returns objects by type with their rendered Display, so 1 query lists a collection's NFTs with names and images. The following query returns the first 2 NFTs of a type, their owners, and their Display output:
+
+```graphql
+query ($type: String!) {
+  objects(filter: { type: $type }, first: 2) {
+    pageInfo { hasNextPage endCursor }
+    nodes {
+      address
+      owner {
+        __typename
+        ... on AddressOwner { address { address } }
+      }
+      asMoveObject {
+        contents {
+          display { output errors }
+        }
+      }
+    }
+  }
+}
+```
+
+Pass your type, such as `<PACKAGE_ID>::collectible::Collectible`, as the `type` variable, and send the query to `https://graphql.mainnet.sui.io/graphql` or `https://graphql.testnet.sui.io/graphql`. Use `endCursor` with the `after` argument to read the next page. For more queries, see [Querying Sui RPC with GraphQL](/develop/accessing-data/graphql/query-with-graphql).
+
+NFTs listed in a kiosk are owned by the kiosk, so their owner is an object, not the seller's address. To read a kiosk's items and listings in TypeScript, use `client.kiosk.getKiosk` from the Kiosk SDK. See [Querying](https://sdk.mystenlabs.com/kiosk/kiosk-client/querying) in the SDK documentation.
+
+For marketplace-wide data, such as every active listing, sales history, or floor prices, run a [custom indexer](/develop/accessing-data/custom-indexer) over Kiosk events such as `ItemListed` and `ItemPurchased`.
+
+## Which RPC provider should I use? {#rpc-providers}
+
+The public endpoints that the Sui Foundation operates have strict rate limits and suit development and testing. For production traffic, use a provider that serves Sui gRPC and GraphQL. See [RPC Providers](/develop/accessing-data/rpc-providers) for the list and the interfaces each provider supports.
