@@ -18,6 +18,8 @@ keywords:
   - stablecoin
   - stablecoins
   - suilink
+  - embedded wallet
+  - social login
 pagination_prev: null
 goal:
   description: >-
@@ -34,6 +36,7 @@ goal:
 questions:
   - Which Sui wallet should I integrate?
   - How do I connect a wallet to my app?
+  - Which embedded wallet and social login options does Sui support?
 answer: >-
   Understand how Sui wallets work, explore available wallet types including
   Slush, self-custodial, and zkLogin wallets, integrate wallets into your app,
@@ -43,6 +46,35 @@ answer: >-
 ## What does a Sui wallet do?
 
 A Sui wallet manages the credentials that prove ownership of your onchain assets and signs the transactions you submit to the network. How those credentials are held varies by wallet type: self-custodial wallets keep a private key, while zkLogin wallets derive authority differently. This section covers how wallets work, the wallet types available on Sui (including Slush, self-custodial wallets, and zkLogin wallets), how to integrate wallets into your app, and how SuiLink connects your wallet across apps.
+
+## Which embedded wallet and social login options does Sui support? {#embedded-wallets-and-social-login}
+
+An embedded wallet lives inside your app instead of a separate wallet app or browser extension. The user signs in with an account they already have, such as Google or a device passkey, and gets a Sui address without writing down a recovery phrase. Pair an embedded wallet with [sponsored transactions](/develop/transaction-payment/sponsor-txn) and the user does not need to hold SUI either.
+
+Sui has 3 options built into the protocol or maintained by Mysten Labs:
+
+| **Option** | **How the user signs in** | **What it gives you** |
+| --- | --- | --- |
+| [zkLogin](/onchain-finance/asset-custody/wallets/zk-login-wallets) | OAuth providers such as Google, Apple, and Twitch | A Sui signature scheme that derives the address from the OAuth credential and a salt. No persistent private key exists. |
+| [Enoki](https://docs.enoki.mystenlabs.com/) | The OAuth providers you configure in the Enoki Portal | Managed zkLogin (salt, proofs, and Wallet Standard wallets through `registerEnokiWallets`) plus [sponsored transactions](https://docs.enoki.mystenlabs.com/ts-sdk/sponsored-transactions) |
+| [Passkeys](/develop/cryptography/passkeys) | Face ID, Touch ID, Windows Hello, or a hardware security key | A Sui signature scheme built on WebAuthn. The private key never leaves the authenticator. |
+
+zkLogin and passkeys are native signature schemes, so validators verify them directly. You can also combine either one with other keys in a [multisig](/develop/transactions/transaction-auth/multisig) address for recovery.
+
+### Which third-party embedded wallet SDKs support Sui? {#third-party-embedded-wallets}
+
+The following providers publish Sui-specific documentation. Each one holds or manages keys differently, so read the provider's page for its custody model before you choose:
+
+- **[Privy](https://docs.privy.io/wallets/using-wallets/other-chains/sui):** Creates embedded Sui wallets for users with the `sui` chain type, signs transactions and messages, and applies Privy's policy engine to Sui transactions. Privy has server SDKs for managing Sui wallets from your backend.
+- **[Dynamic](https://www.dynamic.xyz/docs/swift/wallets/sui/overview):** Creates a Sui wallet for the user at sign-up when you enable Sui in the Dynamic Console. The linked page covers the Swift SDK. Dynamic also documents [Sui wallets in its React Native SDK](https://www.dynamic.xyz/docs/react-native/wallets/using-wallets/sui/using-sui-wallets).
+- **[Para](https://docs.getpara.com/v3/react/guides/web3-operations/sui/setup-libraries):** Signs Sui transactions and messages with Para's MPC wallets through an integration package for `@mysten/sui`.
+- **[MetaMask Embedded Wallets](https://docs.metamask.com/embedded-wallets/connect-blockchain/other/sui/) (formerly Web3Auth):** Gives your app the user's private key after social login. You load the key into an `Ed25519Keypair` from `@mysten/sui` and sign with it.
+- **[Turnkey](https://docs.turnkey.com/networks/sui):** Derives Sui addresses and signs Sui transactions, with signing policies that control which transactions it approves.
+- **[Shinami Wallet Services](https://docs.shinami.com/product-overviews/sui/wallets):** Provides app-controlled Invisible Wallets and zkLogin wallets, which pair with Shinami Gas Station for sponsored gas.
+
+Some provider examples still use the JSON-RPC client (`SuiClient` with `getFullnodeUrl`). Sui Foundation public full nodes no longer serve JSON-RPC, so connect with `SuiGrpcClient` or `SuiGraphQLClient` from `@mysten/sui` instead.
+
+For a full walkthrough that combines social login with sponsored transactions, see [Consumer App Cookbook](/sui-stack/zklogin-integration/consumer-app-zklogin#onboarding-walkthrough).
 
 import DocCardList from '@theme/DocCardList';
 
