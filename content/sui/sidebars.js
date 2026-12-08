@@ -361,7 +361,6 @@ export default {
           'onchain-finance/choose-payments-model',
           'onchain-finance/payment-kit',
           'onchain-finance/payment-intents',
-          'onchain-finance/agent-payments',
           'onchain-finance/funding-wallets',
         ],
       },
@@ -382,6 +381,7 @@ export default {
         items: [
           'onchain-finance/agentic-payments/x402-on-sui',
           'onchain-finance/agentic-payments/agent-wallets',
+          'onchain-finance/agentic-payments/agent-payments',
           'onchain-finance/agentic-payments/settlement-verification',
           'onchain-finance/agentic-payments/production-hardening',
         ],
