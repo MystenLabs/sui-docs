@@ -516,3 +516,18 @@ let coin = tx.moveCall({
 ### Withdraw proceeds using the Sui CLI
 
 The CLI environment does not currently support this action.
+
+## Withdraw profits from a kiosk
+
+The `kiosk::withdraw` function takes no type arguments, so omit the `typeArguments` field when you call it. Its signature is:
+
+```move
+public fun withdraw(
+    self: &mut Kiosk,
+    cap: &KioskOwnerCap,
+    amount: Option<u64>,
+    ctx: &mut TxContext,
+): Coin<SUI> {
+```
+
+Pass the `Kiosk`, the matching `KioskOwnerCap`, and an optional amount. When you pass an amount, the call aborts with `ENotEnough` if the amount exceeds the kiosk profits. When you pass no amount, the function withdraws all profits. The function always returns the profits as a `Coin<SUI>`.
