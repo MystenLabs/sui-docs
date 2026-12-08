@@ -51,6 +51,8 @@ entry fun roll_dice(r: &Random, ctx: &mut TxContext): Dice {
 }
 ```
 
+The `new_generator` call returns a pseudorandom generator (PRG). A PRG derives its outputs from an internal state that it seeds from `Random` and a fresh address from `TxContext`, so anyone who learns that state can predict the outputs. See [How do I instantiate `RandomGenerator`?](#instantiating-randomgenerator).
+
 `Random` has a reserved address `0x8`. See <UnsafeLink href="/references/framework/sui_sui/random">`random.move`</UnsafeLink> for the Move APIs that access randomness on Sui.
 
 :::info
@@ -124,7 +126,7 @@ Write the function such that the main processing path does the heavy work, while
 
 - UIDs generated and deleted on the same transaction do not count towards the limit on generated or deleted UIDs. 
 
-## Use (non-public) `entry` functions
+## Why use non-public `entry` functions? {#use-non-public-entry-functions}
 
 While composition is very powerful for smart contracts, it opens the door to attacks on functions that use randomness.
 
@@ -200,15 +202,15 @@ To protect against PTB-based composition attacks, Sui rejects PTBs that have com
 
 :::
 
-## Instantiating `RandomGenerator`
+## How do I instantiate `RandomGenerator`? {#instantiating-randomgenerator}
 
 `RandomGenerator` is secure as long as it is created by the consuming module. If passed as an argument, the caller might be able to predict the outputs of that `RandomGenerator` instance, for example, by calling `bcs::to_bytes(&generator)` and parsing its internal state.
 
 The Sui Move compiler's `public_random` lint warns about `public` functions with `RandomGenerator` as an argument, but the compiler does not reject them.
 
-## Accessing `Random` from TypeScript
+## How do I access `Random` from TypeScript? {#accessing-random-from-typescript}
 
-If you want to call `roll_dice(r: &Random, ctx: &mut TxContext)` in module `example`, use the following code, where `${PACKAGE_ID}` is the ID of the published package that contains the `example` module:
+If you want to call the `roll_dice(r: &Random, ctx: &mut TxContext)` function from the first example on this page, published in a module named `example`, use the following code, where `${PACKAGE_ID}` is the ID of the published package that contains the `example` module:
 
 ```typescript
 const tx = new Transaction();
@@ -229,7 +231,7 @@ To securely access randomness:
 
 - Prefer generating randomness using function-local `RandomGenerator`. Always create it internally from `&Random`; never accept a `RandomGenerator` as a function parameter.
 
-- Balance gas usage across all outcome paths so that winning and losing branches cost roughly the same and an attacker cannot infer the result from gas before the transaction commits. See [Resource usage](#resource-usage).
+- Balance gas usage across all outcome paths so that winning and losing branches cost roughly the same and an attacker cannot infer the result from gas before the transaction commits. External and native function costs can change in the future, so profile the transaction again to confirm the paths stay balanced. See [Resource usage](#resource-usage).
 
 - Account for the PTB restriction: only `TransferObjects` and `MergeCoins` commands can follow a `MoveCall` that consumes `Random`, so complete the draw-and-resolve in a single Move call.
 
