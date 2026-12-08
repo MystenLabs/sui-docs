@@ -1,0 +1,321 @@
+---
+title: AI Agent Payments and Spending Controls
+sidebar_label: Agent Payments
+description: >-
+  Give an AI agent a Sui address that can pay in stablecoins, with spending
+  limits that Sui enforces onchain through allowances, Move policy objects,
+  and multisig.
+keywords:
+  - ai agents
+  - agent payments
+  - spending limits
+  - allowances
+  - stablecoin payments
+goal:
+  description: >-
+    Reader can give an AI agent a Sui address with onchain spending limits and
+    send a stablecoin payment from it with the TypeScript SDK
+  requires:
+    - has_frontmatter:
+        - title
+        - description
+        - keywords
+      label: Has required frontmatter fields
+    - min_words: 300
+      label: Needs more content depth
+    - pattern: '```'
+      min: 1
+      label: Has code examples
+    - pattern: '\]\(/[^)]+\)'
+      min: 2
+      label: Links to related documentation
+    - has_questions: true
+      label: Needs questions for AI search visibility
+    - has_answer: true
+      label: Needs answer summary for AI citation
+builder_paths:
+  - path_id: agentic-payments
+    path_name: Agentic Payments
+    step: Agent spending controls
+    stage: Authorization
+questions:
+  - How do I limit how much an AI agent can spend on Sui?
+  - How does an AI agent send a stablecoin payment on Sui?
+  - Can an AI agent pay without holding SUI for gas?
+  - How do I require human approval for large agent payments?
+  - How do Sui spending controls compare with card spending controls?
+answer: >-
+  Give the agent its own address and limit what it can spend with checks that
+  Sui enforces onchain. An allowance lets the agent pull from a user's address
+  balance up to a lifetime cap and rate limit until the user revokes it. A Move
+  policy object can add per-payment limits and recipient allowlists. Multisig
+  can require a human signature for anything else. The agent pays with
+  balance::send_funds, which is gasless for allowlisted stablecoins such as
+  USDC.
+---
+
+An AI agent on Sui is a program that holds a key for a Sui address and signs transactions with it. Because the agent acts without a human approving each step, the limits on what it can spend should not depend on the agent behaving correctly. On Sui, you put those limits onchain, where validators check them on every transaction. A compromised or misbehaving agent cannot exceed them.
+
+## Which spending controls can I give an agent? {#spending-controls}
+
+Combine the following controls based on how much the agent needs to spend and who funds it:
+
+| **Control** | **What Sui enforces** | **Use it when** |
+| --- | --- | --- |
+| Dedicated agent address | The agent can spend only what its address holds | You want the simplest cap: fund the address with the budget and nothing more |
+| [Allowance](/onchain-finance/allowances/allowances-overview) | A lifetime cap, a rate limit, a start time, and an expiration on pulls from the funder's address balance, revocable at any time | A user or treasury funds the agent without moving money to it in advance |
+| [Move policy object](#move-policy-object) | Any rule you write in Move, such as a per-payment maximum or a recipient allowlist | You need rules that allowances do not offer |
+| [Multisig](/develop/transactions/transaction-auth/multisig) | A weighted threshold of signatures before any transaction from the address executes | A human must approve the agent's actions |
+| [Programmable transaction blocks](/develop/transactions/ptbs/prog-txn-blocks) (PTBs) | All commands in a transaction succeed together or none apply | The agent pays and records the payment in one step, so a failed check reverts the whole payment |
+
+The agent's key is still a credential. Store it in a secret manager or a managed signer, never in source code or a prompt. Some managed signing services publish Sui support with their own policy controls: [Privy](https://docs.privy.io/wallets/using-wallets/other-chains/sui) offers server-side Sui wallets with a [policy engine for Sui transactions](https://docs.privy.io/controls/policies/example-policies/sui), and [Turnkey](https://docs.turnkey.com/networks/sui) signs Sui transactions under signing policies. Those policies run in the signing service. The onchain controls on this page run in Sui itself, so they still hold if the signing service or the agent's key is compromised.
+
+## How does an agent send a stablecoin payment? {#send-stablecoin-payment}
+
+The following example shows an agent that sends USDC to a recipient's [address balance](/onchain-finance/asset-custody/address-balances) with `0x2::balance::send_funds`. USDC is on the allowlist for [gasless stablecoin transfers](/develop/transaction-payment/gasless-stablecoin-transfers), so the agent holds no SUI, and `SuiGrpcClient` sets the gas price and budget to 0 when it builds the transaction. The USDC coin type is the Mainnet type that Circle publishes in its [USDC contract addresses](https://developers.circle.com/stablecoins/usdc-contract-addresses).
+
+```typescript title='agent-pay.ts'
+import { SuiGrpcClient } from '@mysten/sui/grpc';
+import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
+import { Transaction } from '@mysten/sui/transactions';
+
+const USDC = '0xdba34672e30cb065b1f93e3ab55318768fd6fef66c15942c9f7cb846e2f900e7::usdc::USDC';
+
+const client = new SuiGrpcClient({
+	network: 'mainnet',
+	baseUrl: 'https://fullnode.mainnet.sui.io:443',
+});
+
+// Load the agent's key from your secret store, never from source code.
+const agent = Ed25519Keypair.fromSecretKey(process.env.AGENT_SECRET_KEY!);
+
+export async function payUsdc(recipient: string, amount: bigint) {
+	const tx = new Transaction();
+	tx.setSender(agent.toSuiAddress());
+	tx.moveCall({
+		target: '0x2::balance::send_funds',
+		typeArguments: [USDC],
+		arguments: [tx.balance({ type: USDC, balance: amount }), tx.pure.address(recipient)],
+	});
+
+	const result = await client.signAndExecuteTransaction({ transaction: tx, signer: agent });
+	await client.waitForTransaction({ result });
+
+	if (result.$kind === 'FailedTransaction') {
+		throw new Error(`Payment aborted: ${result.FailedTransaction.status.error?.message}`);
+	}
+	return result.Transaction.digest;
+}
+
+// 1 USDC. USDC has 6 decimals, and the gasless minimum is 10_000 (0.01 USDC).
+await payUsdc('0xRECIPIENT_ADDRESS', 1_000_000n);
+```
+
+Replace `0xRECIPIENT_ADDRESS` with the recipient's address. The agent's address must hold enough USDC.
+
+A gasless transfer can contain only allowlisted balance and coin operations. If the agent's transaction calls any other Move function, such as a [Payment Kit](/onchain-finance/payment-kit) payment, an allowance spend, or a swap, it needs a normal gas payment. Either fund the agent with a small amount of SUI or have your service [sponsor](/develop/transaction-payment/sponsor-txn) its transactions.
+
+## How do I give an agent a budget with an allowance? {#allowance-budget}
+
+An allowance lets the agent pull from a user's address balance without the user signing each payment. The user issues it once with `sui::allowance::new`, naming the agent's address as the spender and setting a lifetime cap, a rate limit, or both. An allowance with only a lifetime cap must also have an expiration. Funds stay in the user's balance until a payment succeeds, and the user can revoke the allowance at any time with the `AllowanceCap` they receive. For issuing and revoking, see [Using Allowances](/onchain-finance/allowances/using-allowances).
+
+The agent then spends with `tx.balance()` and the `allowance` option. Before any funds move, Sui checks that the agent is the spender and that the amount fits the allowance's limits:
+
+```typescript title='agent-allowance.ts'
+import { SuiGrpcClient } from '@mysten/sui/grpc';
+import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
+import { Transaction } from '@mysten/sui/transactions';
+
+const USDC = '0xdba34672e30cb065b1f93e3ab55318768fd6fef66c15942c9f7cb846e2f900e7::usdc::USDC';
+const ALLOWANCE_ID = process.env.ALLOWANCE_ID!; // the shared Allowance object the user granted
+
+const client = new SuiGrpcClient({
+	network: 'mainnet',
+	baseUrl: 'https://fullnode.mainnet.sui.io:443',
+});
+const agent = Ed25519Keypair.fromSecretKey(process.env.AGENT_SECRET_KEY!);
+
+export async function payFromAllowance(recipient: string, amount: bigint) {
+	const tx = new Transaction();
+	tx.setSender(agent.toSuiAddress());
+
+	// Draws from the user's address balance under the allowance's limits.
+	const payment = tx.balance({ type: USDC, balance: amount, allowance: ALLOWANCE_ID });
+	tx.moveCall({
+		target: '0x2::balance::send_funds',
+		typeArguments: [USDC],
+		arguments: [payment, tx.pure.address(recipient)],
+	});
+
+	const result = await client.signAndExecuteTransaction({ transaction: tx, signer: agent });
+	await client.waitForTransaction({ result });
+
+	if (result.$kind === 'FailedTransaction') {
+		throw new Error(`Payment aborted: ${result.FailedTransaction.status.error?.message}`);
+	}
+	return result.Transaction.digest;
+}
+```
+
+An allowance spend is not a gasless transfer, so the agent pays gas in SUI or a sponsor pays it. Allowances are live on Mainnet from protocol version 138, and the `allowance` option of `tx.balance()` needs `@mysten/sui` 2.31.0 or later.
+
+The issuing transaction is also where you pick the allowance's kind. A direct allowance trusts the agent's signature within the limits. An [app-bound allowance](/onchain-finance/allowances/using-allowances#how-do-i-bind-an-allowance-to-my-app) routes every spend through your own Move module, which can add its own checks.
+
+## How do I write a custom spending policy in Move? {#move-policy-object}
+
+When you need rules that allowances do not offer, hold the agent's funds in a shared object and expose a payment function that checks the rules. The following module holds a budget that an owner funds and an agent spends. Each payment must come from the agent's address, stay under a per-payment maximum and a daily limit, and go to an allowlisted recipient. The daily limit applies to a fixed 24-hour window that starts with the first payment after the previous window ends. Because the counter resets at the end of each window, the agent can spend up to twice the daily limit across a window boundary. A `BudgetOwnerCap` lets the owner top up, replace or revoke the agent, and withdraw funds:
+
+```move title='agent_budget.move'
+module agent_budget::agent_budget;
+
+use sui::balance::{Self, Balance};
+use sui::clock::Clock;
+use sui::coin::Coin;
+use sui::vec_set::{Self, VecSet};
+
+const DAY_MS: u64 = 86_400_000;
+
+#[error]
+const ENotAgent: vector<u8> = b"Only the agent can spend from this budget";
+#[error]
+const EOverPaymentLimit: vector<u8> = b"Payment exceeds the per-payment limit";
+#[error]
+const EOverDailyLimit: vector<u8> = b"Payment exceeds the daily limit";
+#[error]
+const ERecipientNotAllowed: vector<u8> = b"Recipient is not on the allowlist";
+#[error]
+const EWrongCap: vector<u8> = b"Cap does not belong to this budget";
+
+/// Funds an agent can spend, and the rules every payment must pass.
+public struct Budget<phantom T> has key {
+    id: UID,
+    funds: Balance<T>,
+    agent: address,
+    max_per_payment: u64,
+    daily_limit: u64,
+    spent_in_window: u64,
+    window_start_ms: u64,
+    allowed_recipients: VecSet<address>,
+}
+
+/// Held by the owner. Lets the owner top up, change the agent, and withdraw.
+public struct BudgetOwnerCap has key, store {
+    id: UID,
+    budget_id: ID,
+}
+
+/// Creates and shares a budget, and returns the owner's cap.
+public fun new<T>(
+    funds: Coin<T>,
+    agent: address,
+    max_per_payment: u64,
+    daily_limit: u64,
+    allowed_recipients: vector<address>,
+    ctx: &mut TxContext,
+): BudgetOwnerCap {
+    let budget = Budget<T> {
+        id: object::new(ctx),
+        funds: funds.into_balance(),
+        agent,
+        max_per_payment,
+        daily_limit,
+        spent_in_window: 0,
+        window_start_ms: 0,
+        allowed_recipients: vec_set::from_keys(allowed_recipients),
+    };
+    let cap = BudgetOwnerCap { id: object::new(ctx), budget_id: object::id(&budget) };
+    transfer::share_object(budget);
+    cap
+}
+
+/// The agent pays an allowlisted recipient. Every limit is checked onchain.
+public fun pay<T>(
+    self: &mut Budget<T>,
+    amount: u64,
+    recipient: address,
+    clock: &Clock,
+    ctx: &mut TxContext,
+) {
+    assert!(ctx.sender() == self.agent, ENotAgent);
+    assert!(amount <= self.max_per_payment, EOverPaymentLimit);
+    assert!(self.allowed_recipients.contains(&recipient), ERecipientNotAllowed);
+
+    let now = clock.timestamp_ms();
+    if (now >= self.window_start_ms + DAY_MS) {
+        self.window_start_ms = now;
+        self.spent_in_window = 0;
+    };
+    assert!(self.spent_in_window + amount <= self.daily_limit, EOverDailyLimit);
+    self.spent_in_window = self.spent_in_window + amount;
+
+    balance::send_funds(self.funds.split(amount), recipient);
+}
+
+/// The owner adds funds.
+public fun deposit<T>(self: &mut Budget<T>, cap: &BudgetOwnerCap, funds: Coin<T>) {
+    assert!(cap.budget_id == object::id(self), EWrongCap);
+    self.funds.join(funds.into_balance());
+}
+
+/// The owner replaces the agent, for example to rotate or revoke its key.
+public fun set_agent<T>(self: &mut Budget<T>, cap: &BudgetOwnerCap, agent: address) {
+    assert!(cap.budget_id == object::id(self), EWrongCap);
+    self.agent = agent;
+}
+
+/// The owner takes back funds at any time.
+public fun withdraw<T>(
+    self: &mut Budget<T>,
+    cap: &BudgetOwnerCap,
+    amount: u64,
+    ctx: &mut TxContext,
+): Coin<T> {
+    assert!(cap.budget_id == object::id(self), EWrongCap);
+    self.funds.split(amount).into_coin(ctx)
+}
+```
+
+Some points about this design:
+
+- `pay` sends the funds itself rather than returning a `Coin` to the caller. If it returned the coin, the agent could send it anywhere in the same PTB and the recipient allowlist would have no effect.
+- `Budget` is a [shared object](/develop/objects/object-ownership/shared), so both the owner and the agent can use it. Transactions that use it are ordered by consensus.
+- The owner revokes the agent by calling `set_agent` with an address no one controls, such as `@0x0`, or by withdrawing the funds.
+- A payment through `pay` calls your package, so it is not a gasless transfer.
+
+After you publish the module and create a budget, the agent pays with a Move call. Replace `PACKAGE_ID` with your package ID and `BUDGET_ID` with the shared `Budget` object's ID:
+
+```typescript
+tx.moveCall({
+	target: `${PACKAGE_ID}::agent_budget::pay`,
+	typeArguments: [USDC],
+	arguments: [tx.object(BUDGET_ID), tx.pure.u64(amount), tx.pure.address(recipient), tx.object.clock()],
+});
+```
+
+## How do I require human approval for large payments? {#human-approval}
+
+Multisig thresholds count signatures, not amounts, so split the agent's authority into 2 parts:
+
+- **Routine payments:** The agent spends from its own address, an allowance, or a Move budget, within the limits those set.
+- **Everything else:** The main funds sit at a [multisig](/develop/transactions/transaction-auth/multisig) address. Give the agent's key a weight of 1, give a human's key a weight of 2, and set the threshold to 2. The agent alone cannot move these funds, and the human can act alone or co-sign a transaction the agent proposes.
+
+A multisig address can include [zkLogin](/sui-stack/zklogin-integration) and [passkey](/develop/cryptography/passkeys) keys, so the human approver can sign with a social login or a device passkey.
+
+## How do I record a payment with a receipt? {#payment-receipts}
+
+If the recipient is a merchant that needs a receipt and duplicate protection, have the agent pay through [Payment Kit](/onchain-finance/payment-kit) instead of `send_funds`. A Payment Kit registry payment records each payment and aborts if it sees the same nonce, amount, coin type, and receiver again. If the agent reuses the nonce when it retries a request, the retry cannot pay twice. To combine a payment with other steps, such as a swap, in one atomic transaction, see [Payment Intents](/onchain-finance/payment-intents). To compare the options, see [Choose a Payments Model](/onchain-finance/choose-payments-model).
+
+## How do Sui spending controls compare with card spending controls? {#card-controls-comparison}
+
+Virtual card programs let a business set limits on a card that an employee or a program uses. The closest Sui equivalents are as follows:
+
+| **Card control** | **Sui equivalent** |
+| --- | --- |
+| Per-transaction limit | A per-payment maximum in a Move policy object |
+| Daily or monthly limit | An allowance rate limit, or a window in a Move policy object |
+| Total card limit | An allowance lifetime cap, or the balance of a dedicated agent address |
+| Merchant restrictions | A recipient allowlist in a Move policy object, or an app-bound allowance |
+| Freeze or cancel the card | Revoke the allowance, or replace the agent in the policy object |
+| Card expiration | An allowance expiration |
+
+The main differences are where checks run and what happens afterward. A card issuer decides at authorization time and can reverse a payment later. On Sui, validators enforce the rules when the transaction executes, and a payment that executes is final.

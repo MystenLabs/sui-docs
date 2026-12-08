@@ -9,8 +9,13 @@ keywords:
   - transfer receipt
   - transfer request
   - transferrequest
+  - transferpolicycap
+  - kiosk
+  - royalty
+  - rule module
+  - rule witness
 goal:
-  description: Reader can learn about transfer policies on Sui
+  description: Reader understands how TransferPolicy rules work on Sui, how to publish a rule module with the required components, how to add and remove rules using TransferPolicyCap, and how TransferPolicy integrates with Sui Kiosk
   requires:
     - has_frontmatter:
         - title
@@ -128,7 +133,7 @@ module examples::dummy_rule {
 }
 ```
 
-The `dummy_rule` module has no configuration and accepts a `Coin<SUI>` of any value.
+The `dummy_rule` module has no configuration and accepts a `Coin<SUI>` of any value. The rule module defines the `Config` type, but the `TransferPolicy` stores the `Config` value that `add_rule` receives.
 
 ### Use multiple transfer policies
 
@@ -235,7 +240,7 @@ module examples::time_rule {
 
 ## How do `TransferRequest` receipts satisfy rules?
 
-The `TransferRequest` includes a field called `receipts`, which is a `VecSet` of `TypeName`. When the `confirm_request` call runs, the system compares the receipts against `TransferPolicy.rules`. If receipts do not match rules, the system rejects the request and the transaction fails.
+The `TransferRequest` includes a field called `receipts`, which is a `VecSet` of `TypeName`. A `VecSet` is a set that contains each value at most once. When the `confirm_request` call runs, the system compares the receipts against `TransferPolicy.rules`. If receipts do not match rules, the system rejects the request and the transaction fails.
 
 In the following example, both the rules and receipts are empty, so they match trivially and the request is confirmed:
 
