@@ -284,6 +284,7 @@ export default {
   onchainFinanceSidebar: [
       'onchain-finance',
       'onchain-finance/types-of-assets',
+      'onchain-finance/stablecoins',
       {
         type: 'category',
         label: 'Asset Custody',
