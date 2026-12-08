@@ -41,8 +41,9 @@ questions:
   - How do I record my first Walrus Verify receipt?
   - What is the difference between a Walrus Verify tenant key and an agent token?
 answer: >-
-  Install the Walrus Verify SDKs from a clone of the repository, start a local server
-  with wallog-server, create a tenant, and record a receipt with
+  Install the Walrus Verify SDKs from a clone of the repository, initialize a local
+  database with wallog-server, create an organization and a tenant, start the
+  server, and record a receipt with
   agent.record() in Python or TypeScript. A local server uses an in-memory
   stand-in for Sui and Walrus, so you verify its receipts offline as a proof
   bundle.
@@ -50,7 +51,7 @@ answer: >-
 
 [Walrus Verify](/sui-stack/walrus-verify) records a signed receipt for each action an AI agent takes. To try it, you run a local Walrus Verify server, record a receipt from Python or TypeScript, and verify it as a proof bundle.
 
-A local server uses an in-memory stand-in for Sui and [Walrus](/sui-stack/walrus). It runs the whole pipeline, and its receipts verify as proof bundles. The stand-in proves nothing about time, because its checkpoints are made up ([source](https://github.com/MystenLabs/wallog/blob/b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6/README.md)).
+A local server uses an in-memory stand-in for Sui and [Walrus](/sui-stack/walrus) ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/README.md)). It runs the whole pipeline, and its receipts verify as proof bundles. The stand-in proves nothing about time, because its checkpoints are made up in memory ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/crates/wallog-chain/src/mock.rs)).
 
 <Tabs className="tabsHeadingCentered--small">
 <TabItem value="prereq" label="Prerequisites">
@@ -66,11 +67,11 @@ A local server uses an in-memory stand-in for Sui and [Walrus](/sui-stack/walrus
 </TabItem>
 </Tabs>
 
-These versions come from the [Walrus Verify README](https://github.com/MystenLabs/wallog/blob/b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6/README.md). An older Python stops the install. pip before 21.3 reports `File "setup.py" or "setup.cfg" not found`, and a newer pip reports that the package `requires a different Python`.
+These versions come from the [Python SDK README](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/sdks/python/README.md), the [TypeScript packages README](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/sdks/typescript/README.md), and the [Cargo workspace manifest](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/Cargo.toml). An older Python stops the install. pip before 21.3 reports `File "setup.py" or "setup.cfg" not found`, and a newer pip reports that the package `requires a different Python`.
 
 ## Install from a clone
 
-The Python packages are not on PyPI, and npm has only an older 0.0.1 development release of the TypeScript packages, so install them from your clone ([source](https://github.com/MystenLabs/wallog/blob/b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6/README.md)). Run the following commands from the root of the clone.
+The Python and TypeScript packages are not published on PyPI or npm, so install them from your clone ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/README.md)). Run the following commands from the root of the clone.
 
 Create a virtual environment and install the `wallog` package. The `wallog` command that later sections use comes from this package, so install it even if your agent uses TypeScript:
 
@@ -96,7 +97,7 @@ $ npm ci
 $ npm run build
 ```
 
-To use the packages in another project, pack them and install the tarballs in 1 command. `@wallog/sdk` depends on the exact version of `@wallog/verify` from the same clone, and npm looks for it in the registry unless its tarball is part of the same command ([source](https://github.com/MystenLabs/wallog/blob/b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6/docs/guides/typescript-sdk.md)):
+To use the packages in another project, pack them and install the tarballs in 1 command. `@wallog/sdk` depends on the exact version of `@wallog/verify` from the same clone, and npm looks for it in the registry unless its tarball is part of the same command ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/sdks/typescript/packages/sdk/package.json)):
 
 ```sh
 $ mkdir -p /tmp/wallog-packages
@@ -105,12 +106,12 @@ $ cd YOUR_PROJECT_DIRECTORY
 $ npm install /tmp/wallog-packages/*.tgz
 ```
 
-The packages are ES modules only. In a CommonJS project, load the SDK with a dynamic `import()` ([source](https://github.com/MystenLabs/wallog/blob/b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6/docs/guides/typescript-sdk.md)).
+The packages are ES modules. A CommonJS project can `require()` them on Node.js 20.19 or later, or 22.12 or later. On an older Node.js, load the SDK with a dynamic `import()` ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/sdks/typescript/README.md)).
 
 </TabItem>
 </Tabs>
 
-From the root of the clone, install the reference verifier and the server with Cargo. This places `wallog-verify` and `wallog-server` in `~/.cargo/bin` ([source](https://github.com/MystenLabs/wallog/blob/b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6/docs/guides/python-sdk.md)):
+From the root of the clone, install the reference verifier and the server with Cargo. This places `wallog-verify` and `wallog-server` in `~/.cargo/bin` ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/CONTRIBUTING.md)):
 
 ```sh
 $ cargo install --path crates/wallog-verify --locked
@@ -119,32 +120,36 @@ $ cargo install --path crates/wallog-server --locked
 
 ## Run a local server
 
-Create a tenant. The command prints a tenant key, which starts with `wlt_`, once ([source](https://github.com/MystenLabs/wallog/blob/b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6/README.md)). Run this command and the next one from the same directory, because the server keeps its database in `wallog.db` in the working directory unless `DATABASE_URL` is set ([source](https://github.com/MystenLabs/wallog/blob/b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6/crates/wallog-server/src/config.rs)):
+Initialize the database, create an organization, and create a tenant in that organization. Every tenant belongs to exactly 1 organization. `create-organization` prints the organization ID, which starts with `org_`. `create-tenant` prints a tenant key, which starts with `wlt_`, once ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/README.md), [source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/crates/wallog-server/src/main.rs)). Run these commands and the next one from the same directory, because the server keeps its database in `wallog.db` in the working directory unless `DATABASE_URL` is set ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/crates/wallog-server/src/config.rs)):
 
 ```sh
-$ wallog-server create-tenant acme
+$ wallog-server db init
+$ wallog-server create-organization acme
+$ wallog-server create-tenant acme --organization ORGANIZATION_ID
 ```
 
-Start the server. The 2 settings make a local run quick: a batch closes every second, and the server stores a segment 2 seconds later. Without them, a batch closes every 30 seconds and the server stores a segment after an hour ([source](https://github.com/MystenLabs/wallog/blob/b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6/README.md)):
+Start the server. The 2 settings make a local run quick: a batch closes every second, and the server stores a segment 2 seconds later. Without them, a batch closes every 30 seconds and the server stores a segment after an hour ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/crates/wallog-server/README.md)):
 
 ```sh
 $ WALLOG_BATCH_INTERVAL_SECS=1 WALLOG_SEGMENT_MAX_AGE_SECS=2 wallog-server
 ```
 
-The server listens on `http://127.0.0.1:8080`. Open `http://127.0.0.1:8080/dashboard` to watch receipts move from `signed` to `on_sui` to `on_walrus` ([source](https://github.com/MystenLabs/wallog/blob/b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6/README.md)).
+The server listens on `http://127.0.0.1:8080`. Open `http://127.0.0.1:8080/dashboard` to watch receipts move from `signed` to `on_sui` to `on_walrus` ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/README.md)).
+
+Instead of the create commands, you can start the server with `WALLOG_AUTH_DEV_SIGN_IN=true` and open `http://127.0.0.1:8080/signup` after `db init`. On a local stand-in, the development sign-in gives your account an organization and a tenant, and the console creates agents, agent tokens, and policies ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/README.md)).
 
 :::caution
 
-The stand-in chain lives in memory and starts empty on every run. When you stop the server, delete its database file `wallog.db` and create the tenant again before you restart, or the server refuses to start ([source](https://github.com/MystenLabs/wallog/blob/b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6/README.md)).
+The stand-in chain lives in memory and starts empty every time the server starts. On a database that holds batches from an earlier run, the server still signs receipts but no longer anchors new batches. When you stop the server, delete its database file `wallog.db`, run `wallog-server db init`, and create the organization and the tenant again before you restart ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/deploy/README.md)).
 
 :::
 
 ## Create an agent token
 
-Walrus Verify has 2 kinds of credential ([source](https://github.com/MystenLabs/wallog/blob/b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6/docs/guides/integrating.md)):
+An agent and the `wallog` command use 1 of 2 kinds of credential ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/docs/guides/integrating.md), [source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/docs/API.md)):
 
 - **Tenant key (`wlt_`):** Manages the tenant, including its agents, policies, API keys, and webhooks.
-- **Agent token (`wla_`):** Records receipts for 1 agent, for the actions you allow, and reads that agent's receipts and proof bundle. It cannot reach another agent or a management route.
+- **Agent token (`wla_`):** Records receipts for 1 agent, for the actions you allow, and reads that agent's receipts, stored inputs, approvals, and proof bundle. It cannot reach another agent or a management route.
 
 Give each agent its own agent token, not the tenant key. In the terminal where you work, set the tenant key and create a token for an agent named `billing-bot`:
 
@@ -153,7 +158,7 @@ $ export WALLOG_API_KEY=wlt_YOUR_TENANT_KEY
 $ wallog keys create "billing bot" --scope agent --agent billing-bot --action 'db:*' --action 'email:**'
 ```
 
-The command creates the agent when it does not exist, which registers the agent's key on Sui, so the agent's first receipt does not wait for that step. The token prints once. Keep it out of any file you commit to version control ([source](https://github.com/MystenLabs/wallog/blob/b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6/docs/guides/integrating.md)).
+The token prints once. Keep it out of any file you commit to version control. Creating the token does not create the agent. The server creates the agent on its first receipt and registers a fresh key for it on Sui at that point ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/sdks/python/wallog/cli.py), [source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/docs/API.md)).
 
 Set the agent token and the server URL in the environment of your agent:
 
@@ -162,26 +167,26 @@ $ export WALLOG_API_KEY=wla_YOUR_AGENT_TOKEN
 $ export WALLOG_URL=http://127.0.0.1:8080
 ```
 
-If `WALLOG_URL` is not set, the SDKs send the key to `https://walrus-verify.vercel.app` and warn once, so always set it for a local server. When the URL uses `http://` for a host that is not your machine, the SDKs warn that the key travels in clear text. Use `https://` for a remote server ([source](https://github.com/MystenLabs/wallog/blob/b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6/sdks/python/wallog/client.py)).
+If `WALLOG_URL` is not set, the SDKs send requests to `http://127.0.0.1:8080`. Set it whenever your server runs anywhere else ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/sdks/python/wallog/client.py), [source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/sdks/typescript/packages/sdk/src/client.ts)).
 
 ## Record your first receipt
 
-An `Agent` is 1 agent name and 1 chain of receipts. `agent.record()` hashes the input in your process and sends only its digest, so the input never leaves your machine ([source](https://github.com/MystenLabs/wallog/blob/b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6/examples/python/quickstart.py)).
+An `Agent` is 1 agent name and 1 chain of receipts. `agent.record()` hashes the input in your process and sends only its digest, so the input never leaves your machine ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/examples/python/quickstart.py)).
 
 <Tabs groupId="language">
 <TabItem value="python" label="Python">
 
-<ImportContent source="examples/python/quickstart.py" mode="code" org="MystenLabs" repo="wallog" branch="b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6" lines="7-12" />
+<ImportContent source="examples/python/quickstart.py" mode="code" org="MystenLabs" repo="wallog" branch="eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef" lines="7-13" />
 
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-<ImportContent source="examples/typescript/quickstart.ts" mode="code" org="MystenLabs" repo="wallog" branch="b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6" lines="4-10" />
+<ImportContent source="examples/typescript/quickstart.ts" mode="code" org="MystenLabs" repo="wallog" branch="eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef" lines="2-8" />
 
 </TabItem>
 </Tabs>
 
-The returned receipt has an `id`, a `url` to a page that shows the receipt, and a `status`. The status starts as `signed`, becomes `on_sui` once the receipt's batch is on Sui, and becomes `on_walrus` once the manifest is stored in a segment ([source](https://github.com/MystenLabs/wallog/blob/b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6/docs/guides/python-sdk.md)). To wait for a status, call `wait_on_sui()` or `wait_on_walrus()` in Python, or `waitOnSui()` or `waitOnWalrus()` in TypeScript.
+The returned receipt has an `id`, a `url` to a page that shows the receipt, and a `status`. The status starts as `signed`, becomes `on_sui` once the receipt's batch is on Sui, and becomes `on_walrus` once the manifest is stored in a segment ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/sdks/python/README.md)). To wait for a status, call `wait_on_sui()` or `wait_on_walrus()` in Python, or `waitOnSui()` or `waitOnWalrus()` in TypeScript.
 
 To run the complete quickstart from the root of the clone, use the following command:
 
@@ -195,7 +200,7 @@ $ python examples/python/quickstart.py
 </TabItem>
 <TabItem value="typescript" label="TypeScript">
 
-Run it after `npm ci` and `npm run build` in `sdks/typescript` ([source](https://github.com/MystenLabs/wallog/blob/b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6/examples/typescript/quickstart.ts)):
+Run it after `npm ci` and `npm run build` in `sdks/typescript` ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/sdks/typescript/README.md), [source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/examples/typescript/quickstart.ts)):
 
 ```sh
 $ npm i --no-save ./sdks/typescript/packages/verify ./sdks/typescript/packages/sdk
@@ -213,7 +218,7 @@ The rest of the quickstart file records a `before` and `after` step without full
 
 ## Verify the receipts
 
-Download a proof bundle for the agent and verify it with the reference verifier ([source](https://github.com/MystenLabs/wallog/blob/b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6/README.md)):
+Download a proof bundle for the agent and verify it with the reference verifier ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/sdks/python/README.md), [source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/README.md)):
 
 ```sh
 $ wallog bundle download billing-bot --out billing-bot.zip
@@ -230,6 +235,6 @@ billing-bot: receipts 1 to 3
 OK: 3 of 3 receipts are proven (on-chain facts as recorded in the bundle)
 ```
 
-If the output shows `INCOMPLETE` with `manifest for height N not supplied`, the segment is not stored yet. Wait a few seconds and download the bundle again ([source](https://github.com/MystenLabs/wallog/blob/b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6/README.md)).
+If the output shows `INCOMPLETE` with `manifest for height N not supplied`, the segment is not stored yet. Wait a few seconds and download the bundle again ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/docs/FORMAT.md), [source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/crates/wallog-core/src/verify.rs)).
 
-Do not use `wallog-verify receipt --url` against a local server. That command reads a real Sui node, so it ends with `INCOMPLETE (evidence missing)` for a stand-in receipt ([source](https://github.com/MystenLabs/wallog/blob/b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6/README.md)). To verify receipts from a real deployment, see [Verifying Receipts](/sui-stack/walrus-verify/verifying-receipts).
+Do not use `wallog-verify receipt --url` against a local server. That command reads a real Sui node, so it ends with `INCOMPLETE (evidence missing)` for a stand-in receipt ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/crates/wallog-verify/README.md)). To verify receipts from a real deployment, see [Verifying Receipts](/sui-stack/walrus-verify/verifying-receipts).

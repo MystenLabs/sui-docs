@@ -44,17 +44,17 @@ answer: >-
   could have been made, and that nobody changed or removed anything around it.
 ---
 
-Walrus Verify is a tamper-evident audit log for AI agents. Each action an agent takes gets a signed receipt. Later, anyone can check who made a receipt, the earliest and latest times it could have been made, and that nobody changed or removed anything around it. You need no Walrus Verify account to check a receipt, and the 2 times come from Sui, not from the Walrus Verify server ([source](https://github.com/MystenLabs/wallog/blob/b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6/README.md)).
+Walrus Verify is a tamper-evident audit log for AI agents. Each action an agent takes gets a signed receipt. Later, anyone can check who made a receipt, the earliest and latest times it could have been made, and that nobody changed or removed anything around it. You need no Walrus Verify account to check a receipt, and the 2 times come from Sui, not from the Walrus Verify server ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/README.md)).
 
 :::info
 
-Walrus Verify is in development. The Python SDK and the integrations are not on PyPI, and npm has only an older 0.0.1 development release of the TypeScript packages, so install everything from a clone of the [Walrus Verify repository](https://github.com/MystenLabs/wallog). A reference deployment has its package, log, and registry on Sui Testnet for development, and that package can still be upgraded ([source](https://github.com/MystenLabs/wallog/blob/b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6/deploy/README.md)).
+Walrus Verify is in development. The Python SDK, the integrations, and the TypeScript packages are not published on PyPI or npm, so install everything from a clone of the [Walrus Verify repository](https://github.com/MystenLabs/wallog). A reference deployment has its package, log, and registry on Sui Testnet for development, and that package can still be upgraded ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/deploy/README.md), [source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/deploy/testnet.env)).
 
 :::
 
 ## Why an agent log needs a public witness
 
-A signature shows who wrote a log entry, but not when. A log that its owner keeps can also be rewritten. Walrus Verify uses Sui as the clock and as the witness for its log ([source](https://github.com/MystenLabs/wallog/blob/b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6/README.md)):
+A signature shows who wrote a log entry, but not when. A log that its owner keeps can also be rewritten. Walrus Verify uses Sui as the clock and as the witness for its log ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/README.md)):
 
 | **Question** | **How Walrus Verify answers it** |
 |---|---|
@@ -62,33 +62,33 @@ A signature shows who wrote a log entry, but not when. A log that its owner keep
 | Was the receipt made no later than claimed? | Every 30 seconds, the server writes the Merkle root of the new receipts in a Sui transaction. The receipt existed before that transaction. |
 | Was anything removed or reordered? | The receipts of each agent form a hash chain, and every batch manifest records the latest receipt of each agent that has receipts in the batch. |
 | Can the operator withhold the proof? | Batch manifests are stored on [Walrus](/sui-stack/walrus), so a proof can be rebuilt without the operator. |
-| Who can check a receipt? | Anyone, with the open verifiers and a Sui full node. |
+| Who can check a receipt? | Anyone, with the open verifiers. A light client proves checkpoints instead of trusting a Sui full node, and the whole log can be audited. |
 | What does it cost? | 1 Sui transaction per batch, whatever the number of receipts, and 1 Walrus blob per hour or per about 1MB of manifests, whichever comes first. |
 
 ## How a receipt moves through the system
 
-An agent records an action through an SDK, a framework integration, or a plugin. The SDKs hold no signing keys. The Walrus Verify server signs every receipt and chains it to the agent's previous receipt ([source](https://github.com/MystenLabs/wallog/blob/b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6/docs/guides/sdks.md)). The server then does the following:
+An agent records an action through an SDK, a framework integration, or a plugin. The SDKs hold no signing keys. The Walrus Verify server holds the agents' signing keys, signs every receipt, and chains it to the agent's previous receipt ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/README.md), [source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/crates/wallog-server/README.md)). The server then does the following:
 
 1. Signs the receipt and returns it with the status `signed`.
 1. Closes a batch every 30 seconds and writes its Merkle root to the Walrus Verify log object on Sui. The receipt status becomes `on_sui`.
 1. Stores the batch manifests in a segment on Walrus about once an hour. The receipt status becomes `on_walrus`.
 
-The status values are what the server reports. They are not a proof. The proof is the verdict of a verifier that reads Sui and Walrus itself, or that checks a proof bundle ([source](https://github.com/MystenLabs/wallog/blob/b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6/docs/guides/sdks.md)). For how to run a verifier, see [Verifying Receipts](/sui-stack/walrus-verify/verifying-receipts).
+The status values are what the server reports. They are not a proof. The proof is the verdict of a verifier that reads Sui and Walrus itself, or that checks a proof bundle ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/docs/guides/verifying.md)). For how to run a verifier, see [Verifying Receipts](/sui-stack/walrus-verify/verifying-receipts).
 
 ## What a receipt does not prove
 
 A receipt is evidence about a log entry, not about the action itself. Consider the following limits when you rely on a receipt:
 
-- **The server signs on the agent's behalf:** The server holds the agents' signing keys, so it can sign a receipt that the agent never asked for. The 2 times still come from Sui ([source](https://github.com/MystenLabs/wallog/blob/b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6/README.md)).
-- **A missing receipt leaves no gap:** A receipt that nobody recorded leaves no gap in the agent's chain, so an action that an integration failed to record cannot be detected later ([source](https://github.com/MystenLabs/wallog/blob/b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6/docs/guides/integrating.md)).
-- **A policy ruling does not stop the agent:** The server records a ruling, but acting on it is the job of your code ([source](https://github.com/MystenLabs/wallog/blob/b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6/docs/guides/integrating.md)). See [Recording Agent Actions](/sui-stack/walrus-verify/recording-actions).
-- **A digest has no salt:** Anyone who can guess an input can confirm the guess against the digest in a receipt ([source](https://github.com/MystenLabs/wallog/blob/b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6/docs/guides/integrating.md)).
+- **The server signs on the agent's behalf:** The server holds the agents' signing keys, so it can sign a receipt that the agent never asked for. The 2 times still come from Sui ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/README.md), [source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/docs/THREAT_MODEL.md)).
+- **A missing receipt leaves no gap:** A receipt that nobody recorded leaves no gap in the agent's chain, so an action that an integration failed to record cannot be detected later. Each receipt links only to the receipt recorded before it ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/docs/FORMAT.md)).
+- **A policy ruling does not stop the agent:** The server records a ruling, but acting on it is the job of your code ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/docs/guides/integrating.md)). See [Recording Agent Actions](/sui-stack/walrus-verify/recording-actions).
+- **A digest has no salt:** The input digest is the SHA-256 hash of the normalized input, so anyone who can guess an input can confirm the guess against the digest in a receipt ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/docs/FORMAT.md)).
 
-For the full list of claims and non-claims, see the [Walrus Verify threat model](https://github.com/MystenLabs/wallog/blob/b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6/docs/THREAT_MODEL.md).
+For the full list of claims and non-claims, see the [Walrus Verify threat model](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/docs/THREAT_MODEL.md).
 
 ## Walrus Verify components
 
-The Walrus Verify repository contains the following packages ([source](https://github.com/MystenLabs/wallog/blob/b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6/docs/guides/sdks.md)):
+The Walrus Verify repository contains the following packages ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/CONTRIBUTING.md), [source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/sdks/typescript/README.md)):
 
 | **Package** | **What it is** |
 |---|---|
@@ -100,7 +100,7 @@ The Walrus Verify repository contains the following packages ([source](https://g
 | `wallog-verify` | The reference verifier, a Rust command-line tool. It is the only verifier that reads Sui and Walrus. |
 | `wallog-server` | The service that signs, chains, batches, and anchors receipts. |
 
-The server reads and writes Sui through [gRPC](/develop/accessing-data/grpc) ([source](https://github.com/MystenLabs/wallog/blob/b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6/docs/ROADMAP.md)), and `wallog-verify` takes a gRPC endpoint for the Sui network it checks against ([source](https://github.com/MystenLabs/wallog/blob/b71dcdd71a8bc3f24dc79dfef77736ebc14e65f6/crates/wallog-verify/src/main.rs)).
+The server reads and writes Sui through [gRPC](/develop/accessing-data/grpc) ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/CONTRIBUTING.md)), and `wallog-verify` takes a gRPC endpoint for the Sui network it checks against ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/crates/wallog-verify/src/main.rs)).
 
 import DocCardList from '@theme/DocCardList';
 
