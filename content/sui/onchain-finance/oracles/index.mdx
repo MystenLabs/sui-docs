@@ -82,17 +82,17 @@ Use Pyth for most price feed integrations on Sui. The pages in this cluster use 
 
 | **Provider** | **What it offers on Sui** | **Sui documentation** |
 | --- | --- | --- |
-| Pyth | Pull price feeds. Your transaction applies a signed update from Hermes and reads it with the staleness gate `pyth::get_price_no_older_than`. Feed IDs are the same across chains. TypeScript package: `@pythnetwork/pyth-sui-js`. | [Use prices on Sui](https://docs.pyth.network/price-feeds/use-real-time-data/sui), [Sui contract addresses](https://docs.pyth.network/price-feeds/contract-addresses/sui) |
-| Switchboard On-Demand | Feeds you define yourself from job definitions, with a minimum sample size, a maximum staleness, and a maximum variance between sources. TypeScript package: `@switchboard-xyz/sui-sdk`. | [Switchboard On-Demand on Sui](https://github.com/switchboard-xyz/sui) |
+| Pyth | Pull price feeds. Your transaction applies a signed update from Hermes and reads it with the staleness gate `pyth::get_price_no_older_than`. On Sui, use the Pyth Core Compatible package. TypeScript package: `@pythnetwork/pyth-sui-js`. | [Use prices on Sui](https://docs.pyth.network/pro/use-prices-on-blockchain/sui), [Sui contract addresses](https://docs.pyth.network/pro/contract-addresses#sui) |
+| Switchboard On-Demand | Feeds you define yourself from job definitions, with a minimum number of oracle responses, a maximum staleness, and a maximum variance between jobs. TypeScript package: `@switchboard-xyz/sui-sdk`. | [Switchboard On-Demand on Sui](https://github.com/switchboard-xyz/sui) |
 | Supra | Pull price feeds. A client library fetches a proof from Supra's server and passes it to a Sui smart contract function. | [Supra pull oracle, Sui section](https://docs.supra.com/oracles/data-feeds/pull-oracle#sui), [available networks](https://docs.supra.com/oracles/data-feeds/pull-oracle/networks) |
 
 To choose between them:
 
 - **You need a standard asset price, such as `SUI/USD`:** Use Pyth. [Consuming Price Feeds](/onchain-finance/oracles/consuming-price-feeds) walks through a Testnet read end to end.
-- **You need a feed that no provider publishes, or you want to control its sources:** Use Switchboard On-Demand and define the feed's jobs yourself.
+- **You need a feed that no provider publishes, or you want to control its sources:** Use Switchboard On-Demand and define the feed's jobs yourself. Switchboard's Sui repository states that its oracle code and core logic are audited and that the audit of its Sui onchain adapter is pending.
 - **Your app already reads Supra feeds on another chain:** Supra lists Sui package IDs on its networks page, so you can keep the same provider.
 
-Whichever provider you choose, put its reads behind one adapter module, so you can add a second provider or swap the first without touching consumers. The [Move Adapter Pattern](/onchain-finance/oracles/move-adapter#how-do-i-add-a-second-provider) shows how. Take package and object IDs from the provider's own page, not from a copy, because providers rotate them.
+Whichever provider you choose, put its reads behind one adapter module, so you can add a second provider or swap the first without touching consumers. The [Move Adapter Pattern](/onchain-finance/oracles/move-adapter#how-do-i-add-a-second-provider) shows how. Take package and object IDs from the provider's own page, not from a copy, because they can change. For example, Pyth replaced its original Sui contract with the Pyth Core Compatible contract.
 
 If you are porting a contract from an EVM chain that reads a push-style price feed, the main change is the order of operations. On Sui, your transaction updates the price object first and then reads it, so you do not depend on a keeper's update schedule. For other oracle providers, see [Oracles](/getting-started/tooling#oracles) in the tooling directory.
 
