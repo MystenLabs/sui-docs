@@ -151,3 +151,19 @@ The `ProtocolConfig` struct in the [`sui-protocol-config` crate](https://github.
 
 Select a network from the following tabs to see the currently configured limits and values.
 
+## Transferability and the store ability
+
+Whether you can transfer an object outside its defining module depends on the `store` ability of its type. The `sui::transfer` module provides 2 transfer functions:
+
+```move
+public fun transfer<T: key>(obj: T, recipient: address) {
+```
+
+```move
+public fun public_transfer<T: key + store>(obj: T, recipient: address) {
+```
+
+- **`key` only:** Only the module that defines the type can transfer the object, through `transfer`. The Sui Move bytecode verifier enforces this rule, so the defining module fully controls how ownership changes.
+- **`key` and `store`:** Any module can transfer the object through `public_transfer`.
+
+The same rule applies to other ownership changes. For example, `public_freeze_object` and `public_party_transfer` require `store`, while `freeze_object` works only inside the defining module.
