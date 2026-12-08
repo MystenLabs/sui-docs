@@ -135,7 +135,7 @@ This recipe builds on two patterns from this page: the [sponsored transaction](#
 
 Sui supports both coin objects and address balances. You can explicitly choose which source to use in a PTB.
 
-To choose a source, match your need to a method:
+When funds sit in both coin objects and your address balance, the TypeScript SDK checks both sources and draws from the correct ones automatically, as long as you do not explicitly select coin objects. To pick a source yourself, match your need to a method:
 
 | **Method** | **Use when** |
 |---|---|
@@ -173,4 +173,4 @@ Each PTB command returns a reference to its result, which you can pass as input 
 - Results from `tx.moveCall` are `TransactionArgument` references that you can pass to any subsequent command.
 - If a Move function returns multiple values, destructure them: `const [a, b] = tx.moveCall(...)`. The kiosk `borrow_val` call shown earlier on this page is one such function: it returns the item and a `Borrow` hot potato that the same PTB must consume.
 - All commands execute in order within the same PTB. If any command fails, the entire transaction reverts.
-- When a command returns multiple results, you can access a result at a specific index either using destructuring or array indexes, and you can mix `moveCall`, `splitCoins`, `transferObjects`, and other commands freely.
+- When a command returns multiple results, you can access a result at a specific index either using destructuring or array indexes, and you can mix commands freely: add to a coin with `mergeCoins`, split from it with `splitCoins`, pass it to a Move function with `moveCall`, or send the result with `transferObjects`.
