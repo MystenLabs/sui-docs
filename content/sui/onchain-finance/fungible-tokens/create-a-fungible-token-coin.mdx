@@ -170,3 +170,13 @@ When you require heavy concurrency with coin objects, split a coin into as many 
 ### Recommended approach
 
 For most applications, use address balances for gas payment and fund transfers. Reserve coin object management for cases where a Move contract requires a `Coin<T>` argument or where you need explicit control over owned objects. This approach minimizes concurrency issues and simplifies transaction construction.
+
+## Handle the `TreasuryCap` after minting
+
+What you do with the `TreasuryCap` after minting determines the supply model of your coin:
+
+- **Controlled supply:** Transfer the `TreasuryCap` to the publisher, who then controls minting and burning. The `my_coin` example calls `transfer::public_transfer(treasury, ctx.sender())`.
+- **Fixed supply:** Mint the total supply, then give up the `TreasuryCap` with `currency.make_supply_fixed(treasury_cap)`. This prevents both minting and burning.
+- **Burn-only supply:** Mint the total supply, then give up the `TreasuryCap` with `currency.make_supply_burn_only(treasury_cap)`. This prevents minting but allows burning.
+
+The fixed and burn-only options use the `sui::coin_registry` module. Giving up the `TreasuryCap` is irreversible because you cannot convert a `Supply` back into a `TreasuryCap`.
