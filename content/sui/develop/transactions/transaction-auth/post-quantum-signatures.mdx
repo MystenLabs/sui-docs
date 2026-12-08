@@ -257,3 +257,7 @@ FIPS 204 defines a hedged signing mode, which mixes fresh randomness into each s
 - The Sui Ledger app and the YubiKey external signer do not sign with ML-DSA-65 yet. Hardware wallets such as Ledger are actively working to bring ML-DSA signing to their devices in production, and Ledger's roadmap targets 2027. See [What Ledger Is Doing To Prepare for Post-Quantum Cryptography](https://www.ledger.com/blog-preparing-post-quantum-cryptography). Check that a wallet supports ML-DSA-65 signing before you create keys for it.
 - Wallets and explorers need updated SDKs to sign or display ML-DSA-65 signatures. Rust consumers need `sui-sdk-types` 0.5.0 or later, and `sui-crypto` 0.5.0 or later with the `mldsa65` feature. TypeScript consumers need `@mysten/sui` 2.38.0 or later.
 - Sui CLI versions before 1.86 report ML-DSA-65 signatures as invalid in `sui keytool decode-or-verify-tx` and `sui keytool decode-multi-sig`. The network still accepts these signatures.
+
+## Gasless transaction size limit
+
+A gasless transaction has a gas price of 0 and no gas payment objects. The protocol limits gasless transactions to allowed token types, each with a minimum transfer size. The protocol config parameter `gasless_max_tx_size_bytes` sets the gasless size limit. It measures the serialized `SenderSignedData`, which is the transaction data together with all its signatures. If you pay gas in the usual way, the gasless limit does not apply to your transaction.
