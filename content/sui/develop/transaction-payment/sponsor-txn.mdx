@@ -297,7 +297,7 @@ Sponsorship is not the same as multi-sig. A sponsor pays gas but does not co-aut
 
 ## How does Sui sponsorship compare with ERC-4337 paymasters? {#erc-4337-paymasters}
 
-On Ethereum and other EVM chains, gas sponsorship is an add-on. ERC-4337 wraps the user's action in a `UserOperation`, a bundler submits it through an `EntryPoint` contract, and a paymaster contract agrees onchain to pay the gas. The user's account must be a smart contract account for this to work.
+On Ethereum and other EVM chains, gas sponsorship is an add-on. ERC-4337 wraps the user's action in a `UserOperation`, a bundler submits it through an `EntryPoint` contract, and a paymaster contract agrees onchain to pay the gas. The user's account must be a smart contract account, or an externally owned account delegated to one through EIP-7702, for this to work.
 
 On Sui, sponsorship is part of the transaction format. Every transaction has a `sender` and a `GasData.owner`. When they differ, the transaction is sponsored, and validators require a signature from both addresses over the same `TransactionData`. No extra contract, mempool, or bundler is involved, and any address type can be the sender, including a [zkLogin](/sui-stack/zklogin-integration) address, a [passkey](/develop/cryptography/passkeys) address, or a [multisig](/develop/transactions/transaction-auth/multisig) address.
 
@@ -382,7 +382,7 @@ The result has 3 outcomes. `Rejected` means the transaction failed one of the sp
 
 ### How do users pay zero gas for stablecoin transfers? {#zero-gas-stablecoin-transfers}
 
-For a plain transfer of an allowlisted stablecoin, such as USDC, you do not need a sponsor. [Gasless stablecoin transfers](/develop/transaction-payment/gasless-stablecoin-transfers) are a protocol rule: a transaction that only moves an allowlisted stablecoin through `0x2::balance::send_funds` or a related function, with an empty gas payment and a gas price of 0, executes without a gas fee. Nobody pays gas, so there is nothing to sponsor.
+For a plain transfer of an allowlisted stablecoin, such as USDC, you do not need a sponsor. [Gasless stablecoin transfers](/develop/transaction-payment/gasless-stablecoin-transfers) are a protocol rule: a transaction that only moves an allowlisted stablecoin through `0x2::balance::send_funds` or a related function, with an empty gas payment and a gas price and gas budget of 0, executes without a gas fee. Nobody pays gas, so there is nothing to sponsor.
 
 Use the following to choose between them:
 
