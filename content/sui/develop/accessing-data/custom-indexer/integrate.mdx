@@ -286,3 +286,40 @@ SELECT * FROM transaction_digests LIMIT 5;
 To confirm the data is accurate, copy any transaction digest from your database and look it up on [SuiScan](https://suiscan.xyz/testnet/home).
 
 The shape stays the same for any custom indexer: define your row type, implement `Processor` and `Handler`, register the pipeline, and let the framework handle ingestion and recovery.
+
+## Remote store flags
+
+The `--remote-store-gcs` and `--remote-store-header` flags belong to the framework's ingestion client arguments, so you do not define them yourself. Flatten the framework's `ClientArgs` into your `Args` struct to expose them:
+
+```rust
+#[derive(clap::Parser, Debug, Clone)]
+struct Args {
+    #[clap(flatten)]
+    pub indexer_args: IndexerArgs,
+
+    #[clap(flatten)]
+    pub client_args: ClientArgs,
+}
+```
+
+Pass each header as `<name>:<value>`, and repeat `--remote-store-header` to send more than 1 header, for example `--remote-store-header x-goog-user-project:my-project`. The framework rejects a header with no `:` delimiter, an invalid name, or an invalid value.
+
+## How `Handler::batch` accumulates values
+
+The sequential `Handler` trait declares `batch` like this:
+
+```rust
+fn batch(&self, batch: &mut Self::Batch, values: std::vec::IntoIter<Self::Value>);
+```
+
+The framework calls `batch` once for each processed checkpoint and passes the values your `Processor` returned. It presents checkpoints in checkpoint order. Your handler takes ownership of the iterator and consumes all of its values. Because `Self::Batch` is your own type, you can use it to combine rows and skip redundant writes, for example by dropping a row that a later row supersedes. The example extends a `Vec` with every value, and `commit` then writes the whole batch.
+
+## Handler constants for batch limits
+
+Override batch limits by setting associated constants in your `Handler` implementation:
+
+- `MAX_BATCH_CHECKPOINTS` (sequential, default `5 * 60`): The maximum number of checkpoints in 1 write batch. A larger value lets the pipeline merge more redundant writes but makes each write transaction longer.
+- `MAX_PENDING_ROWS` (sequential and concurrent, concurrent default `5000`): The pending row limit above which the pipeline applies backpressure. In a sequential pipeline it limits the reorder buffer.
+- `MAX_WATERMARK_UPDATES` (concurrent, default `10_000`): The maximum number of watermarks in a single batch, for pipelines that produce no data for most checkpoints.
+
+For a sequential pipeline, you can also override the first 2 at runtime through the `max_batch_checkpoints` and `max_pending_rows` fields of `SequentialConfig`.
