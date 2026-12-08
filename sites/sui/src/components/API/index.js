@@ -63,7 +63,7 @@ const Rpc = () => {
   if (failed)
     return (
       <p className="mx-4">
-        The JSON-RPC reference could not be loaded. See the{" "}
+        The JSON-RPC specification failed to load. See the{" "}
         <a href="/develop/accessing-data/json-rpc-migration">JSON-RPC Migration Guide</a>{" "}
         for each method's gRPC or GraphQL replacement.
       </p>
