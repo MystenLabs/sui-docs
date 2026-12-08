@@ -56,7 +56,7 @@ answer: >-
 
 A transaction on Sui requires a gas payment to execute. The payment is a list of `0x2::coin::Coin<0x2::sui::SUI>` objects.
 
-Sponsored transactions let you pay gas fees on behalf of another user. This reduces onboarding friction because users can execute transactions without owning SUI or understanding gas mechanics. As a sponsor, you provide the gas payment object for the transaction.
+Sponsored transactions let you pay gas fees on behalf of another user. This reduces onboarding friction because users can execute transactions without owning SUI or understanding gas mechanics. As a sponsor, you provide the gas payment object for the transaction. Sponsorship does not remove gas fees. The transaction still pays gas, and the sponsor pays it instead of the user.
 
 Sponsorship is native to the Sui transaction format, so it needs no paymaster contract or bundler. If you are coming from ERC-4337, see [How does Sui sponsorship compare with ERC-4337 paymasters?](#erc-4337-paymasters)
 
@@ -225,7 +225,7 @@ Sponsored transactions involve multiple parties, which introduces additional ris
 
 ### Concurrent object use
 
-Sponsored transactions still need valid, current object references for both the user's inputs and the sponsor's gas payment. If another inflight transaction already uses one of those same object versions, the sponsored transaction can be rejected and must be rebuilt or re-signed with updated references. If competing transactions split validator reservations, the object can be equivocated until the next epoch. Equivocation here means that conflicting transactions using the same object version each hold part of the validators' reservations, so the object cannot be used again until the next epoch.
+Sponsored transactions still need valid, current object references for both the user's inputs and the sponsor's gas payment. If another inflight transaction already uses one of those same object versions, the sponsored transaction can be rejected and must be rebuilt or re-signed with updated references. If competing transactions split validator reservations, the result is equivocation: conflicting transactions that use the same object version each hold part of the validators' reservations. No transaction can use the object again until the next epoch.
 
 Both the user and the sponsor can introduce this conflict:
 
