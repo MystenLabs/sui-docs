@@ -233,3 +233,17 @@ Before you migrate, consider these points:
 - About 500 addresses fit in one call. If you have more, pause `T` first.
 
 For new currencies, `make_regulated` is deprecated. Call `make_compliance_regulated` on the `CurrencyInitializer<T>` instead. It takes the same `allow_global_pause` flag and returns a `ComplianceCap<T>` rather than a `DenyCapV2<T>`.
+
+## Create a currency with `make_compliance_regulated`
+
+The framework deprecates `make_regulated` in favor of `make_compliance_regulated`. Call it on the `CurrencyInitializer<T>` before `finalize()`, the same way you call `make_regulated`. It takes the same `allow_global_pause` flag, but it returns a `ComplianceCap<T>` instead of a `DenyCapV2`:
+
+```move
+public fun make_compliance_regulated<T>(
+    init: &mut CurrencyInitializer<T>,
+    allow_global_pause: bool,
+    ctx: &mut TxContext,
+): ComplianceCap<T> {
+```
+
+For example, `init.make_compliance_regulated(true, ctx)` creates a currency that allows global pause. The function aborts with `EDenyCapAlreadyCreated` if the currency is already regulated, and it also aborts if coin regulation is not enabled. To move an existing regulated currency to a `ComplianceCap`, first run `migrate_regulated_currency_to_v2` and then `coin_registry::migrate_to_compliance_cap`.
