@@ -82,3 +82,9 @@ The pages in this section cover the object model, how to use objects, and the di
 import DocCardList from '@theme/DocCardList';
 
 <DocCardList />
+
+## Party transfer restrictions
+
+`party_transfer` asserts that the `Party` value passes `is_single_owner`. The `default` permissions must be `NO_PERMISSIONS`, the `members` map must hold exactly 1 address, and that address must have `ALL_PERMISSIONS`. For any other `Party` value, the call aborts with `EInvalidPartyPermissions`. The `single_owner` function builds a `Party` value that meets these conditions.
+
+Because of this check, `party_transfer` sets the object owner to `ConsensusAddressOwner` for the single member. You cannot currently use `party_transfer` to grant different per-address permissions to several members or to set non-empty `default` permissions.
