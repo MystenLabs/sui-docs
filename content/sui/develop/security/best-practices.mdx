@@ -367,3 +367,7 @@ Every transaction and object on Sui is public and auditable, so anyone can inspe
 ## Commands allowed after using Random
 
 After a command uses the `Random` object as an input, every later command in the same PTB must be a `TransferObjects` or a `MergeCoins` command. Sui's transaction input validation rejects any other command after that point, such as another `MoveCall`, `SplitCoins`, or `MakeMoveVec`, with the `PostRandomCommandRestrictions` error. Commands that come before the first use of `Random` have no such restriction. A transaction that uses `Random` also fails with `randomness is not enabled on this network` if the network's protocol configuration does not enable the random beacon.
+
+## Where is the bytecode verifier source?
+
+The cyclic-dependency check is the `cyclic_dependencies` module of the `move-bytecode-verifier` crate in `external-crates/move/crates/move-bytecode-verifier`. The latest execution layer (`move-bytecode-verifier-latest`) builds against that crate. Older protocol versions run frozen copies of the verifier, for example `external-crates/move/historical-versions/v4/crates/move-bytecode-verifier`. To see the rule that applies to the current protocol version, read the crate under `external-crates/move/crates`.
