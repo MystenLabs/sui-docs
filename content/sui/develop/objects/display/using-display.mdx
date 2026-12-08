@@ -194,3 +194,26 @@ The deterministic ID comes from Sui derived objects. A derived object gets a det
 ## Where do you find the display registry?
 
 The `DisplayRegistry` that `new_with_publisher` requires is a shared singleton object. It has the system-generated address `0xd`. Pass it to the call as a mutable shared object input.
+
+## Share the display
+
+`display_registry::share` takes only the `Display<T>` by value and returns nothing. It does not take the `DisplayCap<T>`, so you keep the capability and transfer it to the account that manages future updates.
+
+```move
+/// Share the `Display` object to finalize the creation.
+public fun share<T>(display: Display<T>) {
+    transfer::share_object(display)
+}
+```
+
+## Delete legacy displays
+
+`delete_legacy` belongs to the `sui::display_registry` module. The `display` argument is a reference to the shared V2 `Display<T>`, and `legacy` is the V1 display object (`LegacyDisplay<T>`, the `Display<T>` from `sui::display`) that the function destroys. The call aborts with `ECapNotClaimed` until someone claims the `DisplayCap<T>` for the type, so claim the capability first.
+
+```move
+/// Allow deleting legacy display objects, as long as the cap has been claimed first.
+public fun delete_legacy<T: key>(display: &Display<T>, legacy: LegacyDisplay<T>) {
+    assert!(display.cap_id.is_some(), ECapNotClaimed);
+    legacy.destroy();
+}
+```
