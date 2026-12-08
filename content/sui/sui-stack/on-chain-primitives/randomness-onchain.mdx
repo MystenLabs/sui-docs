@@ -73,7 +73,7 @@ Sui provides randomness natively. Validators run a distributed key generation (D
 | --- | --- | --- |
 | Round trips | 2 transactions: a request, then a callback from the oracle | 1 transaction: the function that reads `&Random` uses the value immediately |
 | Cost | Gas for both transactions, plus the oracle's fee | Gas for your transaction only |
-| State between steps | Your contract stores pending requests until the callback arrives | None required, the draw and the result happen in 1 call |
+| State between steps | Your contract stores pending requests until the callback arrives | None required. The draw and the result happen in 1 call |
 | Who produces the value | The oracle network | Sui validators, as part of the protocol |
 
 Because the value is available in the same transaction, a game, lottery, or NFT mint does not need a pending state, a callback handler, or a balance to pay an oracle. The trade-off is that the randomness is visible to the transaction that consumes it, so you must follow the security rules on this page:
@@ -89,7 +89,7 @@ The raffle example in the Sui repository sells entries until an end time, then l
 
 <ImportContent source="examples/move/random/raffles/sources/example2.move" mode="code" fun="close" />
 
-Its gas cost does not depend on which participant wins, so an attacker cannot learn the result from the gas used. Players enter with `play`, which records the sender's address:
+Its gas cost does not depend on which participant wins, so an attacker cannot set a gas budget that aborts the call only when they lose. Players enter with `play`, which records the sender's address:
 
 <ImportContent source="examples/move/random/raffles/sources/example2.move" mode="code" fun="play" />
 
