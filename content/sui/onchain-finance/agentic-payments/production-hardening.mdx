@@ -57,12 +57,6 @@ answer: >-
   rate limits, and monitoring on top.
 ---
 
-:::info Draft
-
-This page is a draft pending review. Its content can change.
-
-:::
-
 A payment agent in production needs safety controls beyond correct business logic. Bugs, compromised keys, and flaky networks all lead to the same failures: an agent that keeps spending when it should stop, or that pays twice for one purchase. The controls that prevent those failures are kill switches, safe retries, circuit breakers, rate limits, and monitoring.
 
 ## Kill switches
@@ -87,7 +81,7 @@ The `sui::allowance` module has no pause. Revocation is the only way to stop an 
 
 ### Pause or revoke a SuiPay spend account
 
-SuiPay, a managed payment gateway for agents that runs on Testnet only, is published as `@mysten-incubation/suipay`, `@mysten-incubation/suipay-buyer`, and `@mysten-incubation/suipay-mcp`. The SuiPay gateway holds the owner's funds in a `spend_account` Move module. Its `Account<T>` holds the funds, `SpendPolicy` entries in the account set per-service ceilings, and a spend account grant (`Grant<T>`) lets 1 delegate key spend, with an optional budget, per-payment maximum, and expiry, and, for a policy grant, a list of the policies it can use. Only the owner can pause, resume, or revoke each of the 3 levels.
+SuiPay is a managed payment gateway for agents that runs on Testnet only, with the `@mysten-incubation/suipay`, `@mysten-incubation/suipay-buyer`, and `@mysten-incubation/suipay-mcp` npm packages for clients. SuiPay holds the owner's funds onchain in its `spend_account` Move module. A shared `Account<T>` object holds the funds, `SpendPolicy` entries in the account set per-service ceilings, and a spend account grant (`Grant<T>`) lets 1 delegate key spend, with an optional budget, per-payment maximum, and expiry, and, for a policy grant, a list of the policies it can use. Only the owner can pause, resume, or revoke each of the 3 levels.
 
 | **Level** | **Pause and resume** | **Revoke (permanent)** | **What it stops** |
 | --- | --- | --- | --- |
@@ -98,10 +92,6 @@ SuiPay, a managed payment gateway for agents that runs on Testnet only, is publi
 Pausing is reversible, so it is the right response while you investigate. Revoking is terminal: a revoked account, policy, or grant also counts as paused and cannot be resumed. Payment functions check these flags before moving funds, so a paused or revoked level makes the payment fail. Each change emits an event (`PoolPauseSet`, `PolicyPauseSet`, `GrantPauseSet`, `PoolRevoked`, `PolicyRevoked`, or `GrantRevoked`) that your monitoring can alert on.
 
 Choose the narrowest level that contains the problem. Pause the grant when 1 agent key misbehaves, the policy when 1 service is the problem, and the account when you do not yet know the cause.
-
-The grant-level functions in the `spend_account` module (`pause_grant`, `resume_grant`, and `revoke_grant`) check that the caller is the owner before they change the grant.
-
-{/* TODO: Import code from MystenLabs/suipay/move/suipay/sources/spend_account.move: pause_grant, resume_grant, revoke_grant (repo private) */}
 
 ## Safe retries with idempotency keys
 
@@ -124,7 +114,7 @@ Never record the key after submission. If the process crashes between submitting
 
 Never re-sign to retry. Signing the same intent again usually produces different bytes, for example with a different gas payment or expiration, and therefore a different digest that Sui treats as a separate transaction. Resubmitting the stored bytes is always safe, because Sui executes a given transaction at most once.
 
-The [proposed x402 `exact` scheme for Sui](/onchain-finance/agentic-payments/x402-on-sui) applies this pattern to facilitators: the claim key is the transaction digest, the facilitator claims it before submitting, and the check-and-record step must be atomic across concurrent requests (Settlement deduplication section of [x402 PR #3081](https://github.com/x402-foundation/x402/pull/3081)). The SuiPay gateway does the same with a durable execution record. It writes the digest and signed bytes as pending before broadcast, lets only the winner of the insert submit, and marks a record settled or failed only when it finds the effects or proves the bytes can never execute.
+The [proposed x402 `exact` scheme for Sui](/onchain-finance/agentic-payments/x402-on-sui) applies this pattern to facilitators: the claim key is the transaction digest, the facilitator claims it before submitting, and the check-and-record step must be atomic across concurrent requests (Settlement deduplication section of [x402 PR #3081](https://github.com/x402-foundation/x402/pull/3081)). The SuiPay gateway does the same with a durable execution record. It writes the digest and signed bytes as pending before broadcast, lets only the winner of the insert submit, and, once it has submitted the bytes, marks the record settled or failed only when it finds the effects or proves the bytes can never execute.
 
 ### Keep the key until the window has passed
 
@@ -157,13 +147,13 @@ Set the onchain limits as the hard ceiling and the offchain limits lower, so the
 
 Track these signals for every production agent:
 
-- [ ] **Payment success rate:** Alert when it drops, for example below 95% over 5 minutes.
-- [ ] **Gas spend:** Alert when spend exceeds the expected budget, for example by more than 20% in an hour.
+- [ ] **Payment success rate:** Alert when it drops below the rate you expect for the workload.
+- [ ] **Gas spend:** Alert when spend exceeds the expected budget.
 - [ ] **Remaining authority:** For a `sui::allowance`, compare the current spend with the lifetime cap and rate limit. For a SuiPay spend account, compare each policy's spend with its cap and each grant's total spend with its budget. Alert before either runs out.
 - [ ] **Pending payments:** Track how many records are pending and the age of the oldest. A pending record that outlives its `ValidDuring` window needs attention.
 - [ ] **Pause and revoke events:** Alert on every pause, resume, and revoke, whether or not your team triggered it.
 - [ ] **Circuit breaker state:** Log every open and close.
-- [ ] **Settlement latency:** Measure the time from submission to certified effects. Sui typically finalizes a transaction in 400 to 700 ms ([Life of a Transaction](/develop/transactions/transaction-lifecycle#how-long-does-a-sui-transaction-take-to-finalize)), so sustained delays of several seconds point to an RPC or network problem.
+- [ ] **Settlement latency:** Measure the time from submission to certified effects, and alert on sustained increases.
 - [ ] **Verification mismatches:** Alert on every successful transaction whose balance changes do not match the expected payment.
 
 Emit a structured log line for each payment attempt that includes the idempotency key, the digest, the `maxEpoch`, the state, the amount, the coin type, and the recipient. With the digest in every line, you can look up the onchain outcome of any attempt later.

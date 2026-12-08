@@ -56,12 +56,6 @@ answer: >-
   that the agent spends within limits, so rotating the key moves no funds.
 ---
 
-:::info Draft
-
-This page is a draft pending review. Its content can change.
-
-:::
-
 An AI agent is a backend process that signs Sui transactions without human interaction. It needs a key pair, not a wallet interface. The agent's address is its onchain identity: an [allowance](/onchain-finance/allowances) or an [escrow grant](/onchain-finance/agentic-payments#payment-roles) names that address as the spender, and every payment the agent makes carries a signature from its key.
 
 Keep the agent's key separate from the key of the funder (or, for a SuiPay spend account, the owner). The funder holds the funds and sets the limits. The agent holds only the authority to spend within those limits, so a leaked agent key exposes at most the remaining budget, not the funder's balance.
@@ -77,7 +71,7 @@ Keep the agent's key separate from the key of the funder (or, for a SuiPay spend
 
 ## Generate an agent key pair
 
-Use Ed25519 for agent keys unless your custody setup requires another scheme. Ed25519 is the default scheme for the Sui CLI and for most SDK examples, and some payment services accept only Ed25519 delegates (see [SuiPay delegate keys](#suipay-delegate-keys)).
+Use Ed25519 for agent keys unless your custody setup requires another scheme. Some payment services accept only Ed25519 delegates (see [SuiPay delegate keys](#suipay-delegate-keys)).
 
 ### With the Sui CLI
 
@@ -106,14 +100,6 @@ The TypeScript SDK in `@mysten/sui` provides the same operations in code:
 - `toSuiAddress()` returns the address that allowances and grants name as the spender.
 - `Ed25519Keypair.fromSecretKey()` loads a key pair from a `suiprivkey` string, and rejects a string encoded for a different scheme.
 - `Ed25519Keypair.deriveKeypair()` restores a key pair from a recovery phrase.
-
-SuiPay generates an agent's delegate key with `new Ed25519Keypair()`, which also creates a random key pair, and derives the address that the owner authorizes with `getPublicKey().toSuiAddress()`.
-
-{/* TODO: Import code from MystenLabs/suipay/apps/docs/src/snippets/agent-keypair.ts (repo private) */}
-
-The SuiPay gateway loads a stored `suiprivkey` secret into a signer that never exports the key, in `suiWalletFromSecretKey`.
-
-{/* TODO: Import code from MystenLabs/suipay/apps/gateway/src/chain/sui.ts: suiWalletFromSecretKey (repo private) */}
 
 See [Keypairs](https://sdk.mystenlabs.com/sui/cryptography/keypairs) in the TypeScript SDK documentation for details.
 
@@ -162,12 +148,12 @@ See [Signers](https://sdk.mystenlabs.com/sui/cryptography/signers) in the TypeSc
 
 ### SuiPay delegate keys
 
-The [SuiPay gateway](/onchain-finance/agentic-payments#payment-roles) is published as the `@mysten-incubation/suipay`, `@mysten-incubation/suipay-buyer`, and `@mysten-incubation/suipay-mcp` npm packages, and runs on Testnet only.
+The [SuiPay gateway](/onchain-finance/agentic-payments#payment-roles) runs on Testnet only. Agents use it through the `@mysten-incubation/suipay`, `@mysten-incubation/suipay-buyer`, and `@mysten-incubation/suipay-mcp` npm packages.
 
 The SuiPay gateway calls the agent's key a delegate key. SuiPay delegate keys have 2 requirements:
 
 - **The Model Context Protocol (MCP) server keeps the delegate key locally.** The `@mysten-incubation/suipay-mcp` server generates the agent's key itself and stores it in `~/.suipay/credentials.json` with file mode `0600`, in a directory with mode `0700`. The private key never leaves that process. The owner's spend account grant binds to the key's address. If the file is unreadable or malformed, the server refuses to continue rather than creating a new key. Protect this file like any other private key: anyone who reads it can spend the remaining grant budget until the owner revokes the spend account grant.
-- **x402 from a spend account requires an Ed25519 delegate key.** On the experimental spend account path for x402, the SuiPay gateway binds only Ed25519 delegate addresses and does not support zkLogin or multisig delegates. If the agent pays through x402 from a SuiPay spend account, generate an Ed25519 key.
+- **x402 from a spend account requires an Ed25519 delegate key.** On the spend account path for x402, which is off by default, the SuiPay gateway binds only Ed25519 delegate addresses and does not support zkLogin or multisig delegates. If the agent pays through x402 from a SuiPay spend account, generate an Ed25519 key.
 
 ## Sign transactions
 
@@ -176,9 +162,7 @@ An agent signs transactions the same way a wallet does, but without an approval 
 - **Sign and execute:** The agent builds a transaction, signs it, and submits it to a full node through the gRPC or GraphQL API. Use this flow when the agent pays its own gas.
 - **Sign only:** The agent builds and signs the transaction bytes, then hands them to someone else to submit. Use this flow for [sponsored transactions](/develop/transaction-payment/sponsor-txn), where the sponsor adds its own signature. Also use it for x402: the agent sends the signed transaction in a payment header, and the seller or its facilitator submits it. See [Offline Signing](/develop/transactions/transaction-auth/offline-signing) for the dual-signature flow.
 
-The SuiPay buyer package uses the sign-only flow for x402. Its `createNativeTransferSigner` function builds the payment transaction, signs the exact bytes, and returns the transaction and signature for the payment header.
-
-{/* TODO: Import code from MystenLabs/suipay/packages/buyer/src/native-transfer.ts: createNativeTransferSigner (repo private) */}
+The SuiPay buyer package uses the sign-only flow for x402. Its `createNativeTransferSigner` function, exported from `@mysten-incubation/suipay-buyer/native-transfer`, builds the payment transaction, signs the exact bytes, and returns the transaction and signature for the payment header.
 
 Because nothing prompts the agent, limits must come from onchain authorization, not from the agent's own code. Spend through an [allowance](/onchain-finance/allowances) or an escrow grant so that the network enforces the cap, rate, and expiry on every payment, even if the agent misbehaves. Add offchain checks as an early warning, not as the only control. See [Production Hardening](/onchain-finance/agentic-payments/production-hardening) for kill switches and monitoring.
 
@@ -209,7 +193,7 @@ An agent needs 2 things to pay for a service: a way to pay gas, and authority to
 Every transaction pays gas in SUI, except an eligible gasless stablecoin transfer. Choose who pays it:
 
 - **The agent holds a small SUI balance:** Keep enough SUI in the agent's address balance or gas coins for a few days of activity, and top it up from an operator account. This is the most straightforward option and works with any transaction. See [Gas Fees](/develop/transaction-payment/gas-in-sui).
-- **A sponsor pays gas:** With [sponsored transactions](/develop/transaction-payment/sponsor-txn), a sponsor adds the gas payment and a second signature, so the agent's address never needs SUI. In [the proposed x402 `exact` scheme for Sui](/onchain-finance/agentic-payments/x402-on-sui), the facilitator can sponsor gas ([x402 PR #3081](https://github.com/x402-foundation/x402/pull/3081), sponsored payments section). The SuiPay gateway sponsors gas for its delegate keys after the agent proves it holds the delegate key.
+- **A sponsor pays gas:** With [sponsored transactions](/develop/transaction-payment/sponsor-txn), a sponsor adds the gas payment and a second signature, so the agent's address never needs SUI. In [the proposed x402 `exact` scheme for Sui](/onchain-finance/agentic-payments/x402-on-sui), the facilitator can sponsor gas ([x402 PR #3081](https://github.com/x402-foundation/x402/pull/3081), Gas sponsorship section). For x402 payments from a SuiPay spend account, the SuiPay gateway pins its own sponsor gas in the offer, so the agent does not pay gas.
 - **The transfer is gasless:** A plain transfer of an allowlisted stablecoin that calls only functions the gasless rules allow, such as `balance::send_funds` or `coin::send_funds`, qualifies for [gasless stablecoin transfers](/develop/transaction-payment/gasless-stablecoin-transfers), so the network charges no gas. A payment that calls any other Move function, including a spend from an allowance or a SuiPay gateway settlement, does not qualify.
 
 ### Fund the budget, not the agent
@@ -217,7 +201,7 @@ Every transaction pays gas in SUI, except an eligible gasless stablecoin transfe
 Do not send the agent the money it spends. The funder or owner keeps the funds and gives the agent bounded authority over them:
 
 - **Allowance:** The funder issues an [allowance](/onchain-finance/allowances/allowances-overview) to the agent's address. Funds stay in the funder's [address balance](/onchain-finance/asset-custody/address-balances) until a spend succeeds, and the allowance caps the total, the rate, and the time window. To add budget, the funder adds funds to their own balance or issues a new allowance with a higher cap.
-- **Escrow grant:** The funder deposits funds into an escrow that a payment service controls, and grants the agent's address the right to spend from it within limits. In SuiPay, the owner funds a spend account (`spend_account::fund_account_limited`, because `fund_account` is retired and always aborts) and creates a spend account grant for the agent's delegate key address. The delegate key cannot withdraw from the spend account, top it up, or change policies, and a spend account grant pays only the recipients that its policies list.
+- **Escrow grant:** The funder deposits funds into an escrow that a payment service controls, and grants the agent's address the right to spend from it within limits. In SuiPay, the owner funds a spend account (`spend_account::fund_account_limited`, because `fund_account` is retired and always aborts) and creates a spend account grant for the agent's delegate key address. The delegate key cannot withdraw from the spend account, top it up, or change policies. A policy grant pays only the recipients that its policies list. An open-recipient grant (`spend_account::create_open_recipient_grant`) lets the delegate choose the recipient, so the owner must set both its total budget and its per-payment maximum.
 
 Either way, a leaked agent key exposes only the remaining authorized budget, and the funder or owner can stop all spending by revoking.
 

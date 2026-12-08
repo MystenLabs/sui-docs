@@ -57,13 +57,7 @@ answer: >-
   build a new payment while the original can still execute.
 ---
 
-:::info Draft
-
-This page is a draft pending review. Its content can change.
-
-:::
-
-A seller must not deliver a service to an agent until the agent's payment is final and correct. Sui typically finalizes a transaction in 400 to 700 ms ([Life of a Transaction](/develop/transactions/transaction-lifecycle#how-long-does-a-sui-transaction-take-to-finalize)), but a submitted transaction can still fail, pay the wrong amount, or leave its outcome unknown when a network call times out. Verify-then-deliver is the pattern that closes those gaps: the seller waits for finality, checks the effects against what it expected, and only then delivers.
+A seller must not deliver a service to an agent until the agent's payment is final and correct. A submitted transaction can still fail, pay the wrong amount, or leave its outcome unknown when a network call times out. Verify-then-deliver is the pattern that closes those gaps: the seller waits for finality, checks the effects against what it expected, and only then delivers.
 
 ## The verify-then-deliver pattern
 
@@ -91,17 +85,13 @@ A successful submission response means a full node accepted the bytes. It does n
 
 To wait for finality and read the result, look up the transaction digest with gRPC `LedgerService.GetTransaction` or the GraphQL `Query.transaction` field ([Life of a Transaction](/develop/transactions/transaction-lifecycle#how-do-i-resend-or-verify-a-pending-transaction)). In the TypeScript SDK, `client.waitForTransaction` and `client.getTransaction` wrap the same lookup. Request the effects and the balance changes explicitly. With gRPC, include `effects` and `balance_changes` in the read mask ([Querying Data with gRPC](/develop/accessing-data/grpc/using-grpc#field-path-reference)). The [proposed x402 `exact` scheme for Sui](/onchain-finance/agentic-payments/x402-on-sui) makes the same requirement for facilitators: ask for balance changes when the RPC returns them only on request, and treat a missing set as a failure, not a match (Effects check section of [x402 PR #3081](https://github.com/x402-foundation/x402/pull/3081)).
 
-SuiPay looks up a transaction by digest over gRPC in `fetchGrpcTransaction`, and treats a not-found response as pending rather than failed. Its default lookup requests effects, events, and the transaction but not balance changes, so request balance changes as well when you verify a payment.
-
-{/* TODO: Import code from MystenLabs/suipay/packages/core/src/chain/grpc-finality.ts: fetchGrpcTransaction (repo private) */}
-
 ## Check the execution status
 
 A transaction that executed and failed onchain is still final. A failed transaction is also called aborted or reverted. The lookup returns it as a failed transaction, not as a missing one, so never treat a response as success without reading the status ([Life of a Transaction](/develop/transactions/transaction-lifecycle#how-do-i-resend-or-verify-a-pending-transaction)). In the TypeScript SDK, the result's `$kind` is `Transaction` on success and `FailedTransaction` on failure.
 
 ### Failed transactions
 
-When a transaction fails during execution, Sui rolls back its state changes: no transfer happens and no Move state changes persist. Sui still charges gas, because validators did the work of executing it ([Gas Fees](/develop/transaction-payment/gas-in-sui#gas-budgets)). A [gasless stablecoin transfer](/develop/transaction-payment/gasless-stablecoin-transfers) that breaks the gasless rules is different: Sui rejects it before execution and charges no gas.
+When a transaction fails during execution, Sui rolls back its state changes: no transfer happens and no Move state changes persist. Sui still charges gas, because validators did the work of executing it ([Gas Fees](/develop/transaction-payment/gas-in-sui#gas-budgets)). A [gasless stablecoin transfer](/develop/transaction-payment/gasless-stablecoin-transfers) is different: when it fails, it pays no gas.
 
 A failed payment is final. Resubmitting the same bytes returns the same failure, so the agent needs a new, corrected transaction. Read the error from the failed result to decide whether that is worth attempting, for example when the agent's balance was too low, or whether the seller should stop and alert an operator.
 
@@ -142,7 +132,7 @@ A transaction that sends funds to the wrong address is final and cannot be rever
 
 ## Handle a transaction that is not found or times out {#when-a-transaction-is-not-found-or-times-out}
 
-A lookup that finds nothing does not prove the transaction never ran. The full node you asked might not have the transaction yet, because a node that missed submission learns about it only through state sync, which normally takes a few seconds ([Life of a Transaction](/develop/transactions/transaction-lifecycle#how-do-i-resend-or-verify-a-pending-transaction)). A node that has pruned old checkpoints also answers not found for a transaction that executed long ago.
+A lookup that finds nothing does not prove the transaction never ran. The full node you asked might not have the transaction yet, because a node that missed submission learns about it only through state sync ([Life of a Transaction](/develop/transactions/transaction-lifecycle#how-do-i-resend-or-verify-a-pending-transaction)). A node that has pruned old checkpoints also answers not found for a transaction that executed long ago.
 
 So a not-found or timed-out transaction is not safe to retry with a new payment. If the original transaction executes after the agent signs a replacement, the agent pays twice. Instead:
 
@@ -179,6 +169,6 @@ Choose how the seller learns about outcomes based on its architecture:
 | **Complexity** | Low | Medium: manage the stream lifecycle, reconnection, and backfill |
 | **API** | gRPC or GraphQL | gRPC. GraphQL subscriptions are not yet available. |
 
-Use gRPC for streaming. The GraphQL schema defines `checkpoints`, `transactions`, and `events` subscriptions, but they are not yet available for use ([Data Access Interfaces](/develop/accessing-data/data-serving#when-to-use-graphql-or-grpc)). Subscriptions start at the current tip of the chain, so they do not replay anything you missed while disconnected. To avoid gaps, open the subscription first, note the first watermark it returns, and backfill with the list APIs up to that watermark ([Emitting Events](/develop/accessing-data/using-events#querying-events-with-grpc)). Each subscription accepts a read mask, so request `balance_changes` on transaction streams and apply the same exact-amount check to every payment you see ([Querying Data with gRPC](/develop/accessing-data/grpc/using-grpc#subscriptionservice-streams)).
+Use gRPC for streaming. The GraphQL schema defines `checkpoints`, `transactions`, and `events` subscriptions, but they are not yet available for use ([Data Access Interfaces](/develop/accessing-data/data-serving#when-to-use-graphql-or-grpc)). Subscriptions start at the current position of the chain, so they do not replay anything you missed while disconnected. Each `Subscribe` method pairs with the `LedgerService` `List` method of the same name, which takes the same filter. To avoid gaps, open the subscription first, note the position that its first frame reports (a watermark on transaction and event streams, or a cursor on checkpoint streams), and backfill with the paired `List` method up to that position ([Emitting Events](/develop/accessing-data/using-events#querying-events-with-grpc)). Each subscription accepts a read mask, so request `balance_changes` on transaction streams and apply the same exact-amount check to every payment you see ([Querying Data with gRPC](/develop/accessing-data/grpc/using-grpc#subscriptionservice-streams)).
 
 For most sellers, polling a known digest is enough. Whichever you choose, verify the effects of each payment before you deliver.

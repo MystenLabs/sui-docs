@@ -60,12 +60,6 @@ answer: >-
   the transaction, and checks the executed balance changes.
 ---
 
-:::info Draft
-
-This page is a draft pending review. Its content can change.
-
-:::
-
 x402 is an open protocol for paying for HTTP resources with the `402 Payment Required` status code. A scheme defines how a payment works on a given network. The `exact` scheme pays a specific amount of an asset to the resource server's recipient. On Sui, the client signs a complete transaction, so nobody else can change the amount or the recipient, and the facilitator accepts the payment only if the transaction's effects credit the recipient with exactly that amount.
 
 :::caution
@@ -121,7 +115,7 @@ The flow has 9 steps:
 8. The facilitator submits the transaction, waits for finality, and reports the result.
 9. The resource server returns the response to the client.
 
-This order is the default `authorization` flow. The scheme also allows an `upfront` flow on Sui, where the resource server settles before step 6. Sui typically finalizes a transaction in 400 to 700 ms ([Life of a Transaction](/develop/transactions/transaction-lifecycle#how-long-does-a-sui-transaction-take-to-finalize)), so `upfront` adds little latency, and a resource server can use it when the work is expensive.
+This order is the default `authorization` flow. The scheme also allows an `upfront` flow on Sui, where the resource server settles before step 6. The proposed scheme notes that Sui finality takes under a second, so `upfront` adds little latency, and a resource server can use it when the work is expensive. A resource server advertises it as `extra.paymentFlow: "upfront"`.
 
 Over HTTP, the requirements travel in the `PAYMENT-REQUIRED` header, the payload in the `PAYMENT-SIGNATURE` header, and the settlement result in the `PAYMENT-RESPONSE` header ([x402 HTTP transport](https://github.com/x402-foundation/x402/blob/main/specs/transports-v2/http.md)).
 
@@ -155,7 +149,7 @@ The following example is illustrative. It asks for 0.01 USDC on Mainnet:
 | `extra.maxGasBudget` | Optional. The largest gas budget the sponsor accepts, in MIST, as an integer string. The facilitator advertises it in `/supported` alongside `extra.feePayer`, and the resource server copies it. |
 | `extra.nonce` | Optional. A Base64 value the resource server issues for each challenge, which ties the payment to that challenge. |
 
-The resource server must not put the epoch or other build hints in `extra`. The server compares the client's copy of `extra` to its own, and a Mainnet epoch lasts approximately 24 hours ([Networks](/develop/sui-architecture/networks)).
+The resource server must not put the epoch or other build hints in `extra`. The server compares the client's copy of `extra` to its own, and the epoch changes every 24 hours on Mainnet.
 
 ## Payment payload
 
@@ -197,15 +191,13 @@ The client builds one Sui transaction that credits `payTo` with exactly `amount`
 
 Verification looks only at the result. In the TypeScript SDK, `tx.balance()` chooses between the address balance and coins automatically ([Gasless stablecoin transfers](/develop/transaction-payment/gasless-stablecoin-transfers#how-txbalance-funds-a-transfer)).
 
-The SuiPay buyer package builds a native transfer in `buildNativeTransferBytes` for SuiPay's own x402 dialect, not for the `exact` scheme. It splits `amount` from the payer's coins (from the gas coin for SUI), transfers it to `payTo`, and inspects the built bytes. It sets no expiration, so a facilitator that follows the `exact` scheme rejects it. See [SuiPay and the `exact` scheme](#suipay-and-the-exact-scheme).
-
-{/* TODO: Import code from MystenLabs/suipay/packages/buyer/src/native-transfer.ts: buildNativeTransferBytes (repo private) */}
+The `buildNativeTransferBytes` function, which the `@mysten-incubation/suipay-buyer` package exports from `@mysten-incubation/suipay-buyer/native-transfer`, builds a native transfer for SuiPay's own x402 dialect, not for the `exact` scheme. It splits `amount` from the payer's coins (from the gas coin for SUI) and transfers it to `payTo`. It sets no expiration, so a facilitator that follows the `exact` scheme rejects it. See [SuiPay and the `exact` scheme](#suipay-and-the-exact-scheme).
 
 ### Set the expiration {#expiration}
 
 The client must set a `ValidDuring` or `Validity` expiration with both `minEpoch` and `maxEpoch`, where `maxEpoch - minEpoch` is at most 1. It should use the current epoch and the next one. It must not set `minTimestamp` or `maxTimestamp`, because validators do not accept timestamps yet. The validity window is at most 2 epochs, about 48 hours on Mainnet ([Networks](/develop/sui-architecture/networks)).
 
-Sui already requires this kind of expiration on transactions that use no owned objects, such as [gas paid from an address balance](/onchain-finance/asset-custody/address-balances#gas-payment-from-address-balances), and remembers their digests until the window passes so they cannot run twice. Object versions protect transactions that use owned objects instead. The scheme requires an expiration on every payment so that all payments share the same window. The expiration also names the chain, so a payment signed for one network cannot run on another ([`TransactionExpiration` source](https://github.com/MystenLabs/sui/blob/main/crates/sui-types/src/transaction.rs)).
+Sui already requires this kind of expiration on transactions that use no owned objects, such as [gas paid from an address balance](/onchain-finance/asset-custody/address-balances#gas-payment-from-address-balances), and remembers their digests until the window passes so they cannot run twice. Object versions protect transactions that use owned objects instead. The scheme requires an expiration on every payment so that all payments share the same window. The expiration also names the chain, so a payment signed for one network cannot run on another ([`TransactionExpiration` source](https://github.com/MystenLabs/sui/blob/mainnet/crates/sui-types/src/transaction.rs)).
 
 ### Server-issued nonce
 
@@ -220,7 +212,7 @@ A payment with a nonce longer than 32 bytes is not eligible for a gasless transf
 The client has 3 ways to cover gas:
 
 - **The facilitator's sponsor.** When the requirements include `extra.feePayer`, the client should use the sponsor. See [Sponsored payments](#sponsored-payments).
-- **A gasless transfer.** When the payment qualifies as a [gasless stablecoin transfer](/develop/transaction-payment/gasless-stablecoin-transfers), it pays no gas. A gasless transfer pays an allowlisted stablecoin from the payer's address balance, credits at least 10,000 units ($0.01 for USDC) on Mainnet, leaves the payer's address balance at 0 or at least that minimum, has every `Pure` input at most 32 bytes with at most 1 unused, and creates or changes no objects, so a payment that mints a receipt object is not eligible. A transaction that breaks a rule is rejected, not charged. Gasless transactions get lower priority when the network is busy.
+- **A gasless transfer.** When the payment qualifies as a [gasless stablecoin transfer](/develop/transaction-payment/gasless-stablecoin-transfers), it pays no gas. A gasless transfer moves an allowlisted stablecoin, such as USDC, and uses only `MoveCall`, `MergeCoins`, and `SplitCoins` commands that call a small set of framework functions, such as `balance::send_funds` and `coin::send_funds`. On Mainnet, it credits each recipient at least 10,000 units ($0.01 for USDC) and leaves any unused part of a withdrawal at 0 or at least that minimum. Every `Pure` input is at most 32 bytes, at most 1 `Pure` input is unused, and the transaction creates or changes no objects, so a payment that mints a receipt object is not eligible. A gasless transaction that fails pays nothing.
 - **Its own gas.** The payer pays gas in SUI, or uses its own sponsor and includes that sponsor's signature in the payload.
 
 ## Sponsored payments
@@ -314,11 +306,11 @@ For the full list, see the reason code appendix in [x402 PR #3081](https://githu
 
 ## SuiPay and the `exact` scheme
 
-The [SuiPay gateway](/onchain-finance/agentic-payments#payment-roles) uses an x402 v2 dialect on Sui, but it does not yet follow the proposed x402 `exact` scheme for Sui. A client that follows the scheme exactly cannot settle against a deployed SuiPay gateway today. The current differences are:
+The [SuiPay gateway](/onchain-finance/agentic-payments#payment-roles) uses an x402 v2 dialect on Sui, but it does not follow the proposed x402 `exact` scheme for Sui. A client that follows the scheme exactly cannot settle against a SuiPay gateway. The differences are:
 
-- **Guarded Move call instead of any transfer.** When the gateway has its `ExclusionDirectory` object configured, an onchain exclusion marker guards every offer it issues, so the transaction must contain exactly 1 Move call, to `payment::settle` (or `payment::settle_direct_to_refund_vault` for a refundable offer). The gateway refuses a plain transfer to `payTo`. The gateway accepts a transfer with no Move call only for an unguarded offer, and only when it uses `SplitCoins`, `MergeCoins`, and `TransferObjects`, so funds held only in an address balance cannot pay it.
+- **Guarded Move call instead of any transfer.** When the gateway has an `ExclusionDirectory` object configured, each offer it issues commits to an onchain exclusion marker, and the payment must settle through a `suipay` Move function, such as `payment::settle`, that consumes the marker before it moves funds. The gateway refuses a plain transfer to `payTo` for such an offer. It accepts a plain transfer only for an offer with no marker, and only when the transfer pays exactly 1 recipient, `payTo`.
 - **Event check instead of effects-only verification.** For the `payment::settle` path, the gateway matches the `PaymentMade` event that the Move call emits against the offer, rather than checking balance changes alone.
-- **Pinned gas coin instead of an empty gas payment.** When the payer spends from a SuiPay spend account (an experimental path, off by default for x402), the gateway's default gas source pins 1 leased sponsor coin in the offer and uses an `Epoch` expiration. An experimental address-balance gas source uses an empty gas payment with a `ValidDuring` window of at most 2 epochs, as the `exact` scheme does. When the payer pays from its own coins, it pays its own gas or uses an optional SuiPay gas sponsor.
+- **Pinned gas instead of an empty gas payment.** When the payer spends from a SuiPay spend account, an x402 path that is off by default, the gateway pins its own sponsor gas in the offer. By default, it pins 1 leased sponsor coin, and the transaction uses an `Epoch` expiration. With its optional address-balance gas source, the offer pins no coin, and the transaction has an empty gas payment and a `ValidDuring` window of at most 2 epochs, as the `exact` scheme requires.
 - **Its own `extra` fields.** The SuiPay gateway carries its signed offer terms in `extra.suipay`, including `challengeId`, the offer digest, the settlement rail (`settlementRail`), the HTTP request method and path, and the sponsor gas pins (`sponsorGasOwner`, `sponsorGasBudget`, `sponsorGasPrice`, `sponsorGasPayment`), and declares `extra.paymentFlow` as `upfront`. It does not emit `extra.feePayer`, `extra.maxGasBudget`, or `extra.nonce`.
-- **Replay returns the stored receipt.** When a client presents a byte-identical copy of an already-settled payment, the SuiPay gateway returns the stored success receipt with the same transaction digest and moves no funds, rather than returning `duplicate_settlement`. A resource server that settles through the SuiPay gateway records each delivery by settled digest so that a replayed payment header does not unlock the resource again.
-- **Testnet only.** The SuiPay gateway settles on `sui:testnet` only. It does not support `sui:mainnet`.
+- **Replay returns the stored receipt.** When a client presents a byte-identical copy of an already-settled payment, the SuiPay gateway returns the stored receipt rather than `duplicate_settlement`.
+- **Testnet only.** The SuiPay gateway settles on Sui Testnet only. It does not support Mainnet.

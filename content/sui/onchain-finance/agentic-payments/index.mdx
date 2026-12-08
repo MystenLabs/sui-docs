@@ -57,12 +57,6 @@ answer: >-
   stablecoin transfer.
 ---
 
-:::info Draft
-
-This page is a draft pending review. Its content can change.
-
-:::
-
 Agentic payments are payments that software agents make without a person approving each one. An agent calls an API, the API asks for payment, and the agent pays on Sui and retries the call. The agent holds its own key, signs the payment transaction, and gets the resource once the payment settles.
 
 ## Payment roles
@@ -83,14 +77,14 @@ After the seller verifies that a payment settled correctly, it delivers the reso
 
 The pay-per-call model reuses the HTTP status code `402 Payment Required`. A paid resource answers an unpaid request with `402` and a description of what it accepts: the amount, the asset, the recipient, and the network. The agent builds a Sui transaction that pays that amount, signs it, and sends the request again with the signed payment attached. The seller, or a facilitator it trusts, checks the payment, submits it to Sui, and returns the resource ([x402 HTTP transport](https://github.com/x402-foundation/x402/blob/main/specs/transports-v2/http.md)).
 
-Sui typically finalizes a transaction in 400 to 700 ms ([Life of a Transaction](/develop/transactions/transaction-lifecycle#how-long-does-a-sui-transaction-take-to-finalize)), so the seller can settle before it does the work and still answer quickly.
+The proposed x402 `exact` scheme for Sui notes that Sui finality takes under a second, so the seller can settle before it does the work and still answer quickly ([x402 PR #3081](https://github.com/x402-foundation/x402/pull/3081)).
 
 ## x402 and MPP dialects
 
 A dialect is the way HTTP encodes a 402 exchange. Sui payments use 2 dialects:
 
 - **x402:** The server sends its payment requirements in a `PAYMENT-REQUIRED` header, the client sends its payment in a `PAYMENT-SIGNATURE` header, and the server reports the result in a `PAYMENT-RESPONSE` header ([x402 HTTP transport](https://github.com/x402-foundation/x402/blob/main/specs/transports-v2/http.md)). [The proposed x402 `exact` scheme for Sui](/onchain-finance/agentic-payments/x402-on-sui) defines what the Sui transaction must contain and how a facilitator verifies and settles it ([x402 PR #3081](https://github.com/x402-foundation/x402/pull/3081)).
-- **MPP:** MPP sends the challenge and the payment in HTTP authentication headers. The server sends `WWW-Authenticate: Payment`, the client answers with `Authorization: Payment`, and the server returns a `Payment-Receipt` header. {/* TODO: Citation needed - link the public MPP specification */}
+- **MPP:** MPP sends the challenge and the payment in HTTP authentication headers. The server sends `WWW-Authenticate: Payment`, the client answers with `Authorization: Payment`, and the server returns a `Payment-Receipt` header ([Machine Payments Protocol specifications](https://paymentauth.org/)).
 
 Both dialects describe the same economic exchange. A server can advertise both in one `402` response, as the SuiPay gateway does, and the client picks the one it supports.
 
@@ -100,7 +94,7 @@ Sui provides several features that make small, frequent, machine-initiated payme
 
 - **[Address balances](/onchain-finance/asset-custody/address-balances):** Each address holds a balance per coin type with no coin objects to select, so an agent builds a payment transaction without first querying which coins it owns. SUI in an address balance can also pay gas directly.
 - **[Allowances](/onchain-finance/allowances):** A funder authorizes an agent's address to spend from the funder's address balance within a lifetime cap, a recurring rate limit, or both, and an optional time window, and revokes that permission at any time.
-- **[Gasless stablecoin transfers](/develop/transaction-payment/gasless-stablecoin-transfers):** A transfer of an allowlisted stablecoin, such as USDC, from an address balance runs without gas when it meets the eligibility rules, so the sender needs no SUI.
+- **[Gasless stablecoin transfers](/develop/transaction-payment/gasless-stablecoin-transfers):** A transfer of an allowlisted stablecoin, such as USDC, runs without gas when it meets the eligibility rules, so the sender needs no SUI.
 - **[Sponsored transactions](/develop/transaction-payment/sponsor-txn):** A sponsor pays the gas for a transaction that another address sends, so the agent can pay in a stablecoin and hold no SUI.
 
 For other payment patterns, such as registry-based payments with duplicate protection, see [Payment Kit](/onchain-finance/payment-kit).
