@@ -174,3 +174,12 @@ The DeepBook indexer is built on the same custom indexer framework you can use f
 import DocCardList from '@theme/DocCardList';
 
 <DocCardList />
+
+## How cursors work in descending reads
+
+A cursor names a position in the list and carries no direction. The argument you pass it as sets which side of that position the next page reads:
+
+- `after` starts an ascending scan at the first position after the cursor.
+- `before` starts a descending scan below the cursor's position.
+
+To continue a walk, send the cursor for the end of the current page back as `after` for an ascending read, or as `before` for a descending read. In a descending read, the end of the page is its oldest transaction, so `before` returns the older transactions that come next.
