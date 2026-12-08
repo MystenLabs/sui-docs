@@ -497,3 +497,15 @@ With a `SenderAllowance` source, Sui checks the declared funder and allowance ag
 ## Transaction context in spending calls
 
 The last parameter of `balance_spend`, `ctx: &TxContext`, is part of the Move signature, but you do not pass it as an argument in a PTB. Sui injects the transaction context automatically, so a Move call to `balance_spend` supplies only the allowance, the withdrawal, and the `Clock`.
+
+## Abort codes for spending calls
+
+`balance_spend` checks the allowance's policy when the transaction executes and aborts if a check fails. It checks the start time, then the expiration, then the lifetime cap, then the rate limit. The abort codes from `sui::allowance` that a spend can hit are:
+
+- `ENotSpender` (code 0): The transaction sender is not the allowance's spender.
+- `EExpired` (code 2): The allowance has expired.
+- `EExceedsLifetimeCap` (code 3): The spend would exceed the lifetime cap.
+- `EExceedsRateLimit` (code 4): The spend would exceed the current rate-limit window.
+- `EWrongAllowance` (code 6): The withdrawal was issued for a different allowance.
+- `ENotStarted` (code 8): The allowance has a future start timestamp.
+- `EHasApp` (code 9): The allowance is app-bound, so spend through `app_balance_spend`.
