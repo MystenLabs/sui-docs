@@ -165,3 +165,12 @@ For the full list of risks, see [Security Best Practices](/develop/security/best
 An AI assistant does not replace a security review. Treat generated code as a draft from a new contributor: build it, test it, and read every line before it holds anyone's funds.
 
 :::
+
+## How `make_compliance_regulated` differs from `make_regulated`
+
+`make_regulated` creates a `DenyCapV2` object and a deny list entry for the currency. `make_compliance_regulated` takes the same arguments but places the currency under the `coin_regulation` module and returns a `ComplianceCap` instead. It aborts if the currency is already regulated or if coin regulation is not enabled on the network. With a `ComplianceCap`, the issuer uses the shared `FreezeList` object to freeze addresses, enable the global pause, and issue seize authorizations for frozen addresses.
+
+To move an existing regulated currency to the new model, follow the steps that the framework deprecation notice names:
+
+1. For a currency created with `coin::create_regulated_currency`, call `migrate_regulated_currency_to_v2`.
+2. Call `coin_registry::migrate_to_compliance_cap`. It takes the `FreezeList`, the `DenyList`, your `DenyCapV2`, and the addresses you have frozen, and returns a `ComplianceCap`.
