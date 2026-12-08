@@ -431,3 +431,11 @@ For manual gas resolution (sponsored transactions, custom gas coin selection), s
 JSON-RPC provided `suix_getValidatorsApy`. Neither gRPC nor GraphQL has a direct APY field. Validator APY comes from staking pool exchange rate history, which each validator's system-state object stores in dynamic fields. The legacy method used a compounding calculation across up to 30 epoch samples with outlier filtering.
 
 To compute APY after migration, query the validator set and each validator's exchange rate history, then apply a compounding formula client-side. See the [GraphQL migration cookbook](/develop/accessing-data/graphql/graphql-migration-cookbook#get-validator-apy) for the query pattern and [issue #23832](https://github.com/MystenLabs/sui/issues/23832) for the recommended computation.
+
+## Pruned data versus missing data in gRPC
+
+When a full node has pruned the data you request, `LedgerService` returns `OutOfRange` with reason `BELOW_EARLIEST_AVAILABLE` instead of `NotFound`. Pruned data includes a checkpoint below the node's lowest available checkpoint and a replaced object version that you name by its version. Treat this error as a sign that the data is older than the node's retained history.
+
+A `NotFound` for a checkpoint sequence number at or above that floor means the node does not have the checkpoint. A lookup by digest that finds nothing also returns `NotFound`. The node cannot tell a pruned digest from one that never existed, so `NotFound` on a digest lookup does not prove that the digest never existed onchain.
+
+For object reads, the node checks its object lower bound after the reads. A version that pruning removes during the request fails as pruned, not as missing.
