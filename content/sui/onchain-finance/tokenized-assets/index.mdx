@@ -77,7 +77,7 @@ The deny list and global pause take effect in 2 steps. Adding an address immedia
 
 :::info
 
-The Devnet framework and the `main` branch of the Sui repository add a [`coin_regulation`](https://github.com/MystenLabs/sui/blob/devnet/crates/sui-framework/packages/sui-framework/sources/coin_regulation.move) module. It replaces `DenyCapV2<T>` with a `ComplianceCap<T>` that can freeze addresses, pause a coin, and seize coins from a frozen address. This module is not on Mainnet or Testnet. The table on this page describes what Mainnet runs today.
+The Testnet and Devnet frameworks and the `main` branch of the Sui repository add a [`coin_regulation`](https://github.com/MystenLabs/sui/blob/testnet/crates/sui-framework/packages/sui-framework/sources/coin_regulation.move) module, enabled at protocol version 146. It replaces `DenyCapV2<T>` with a `ComplianceCap<T>` that can freeze addresses, pause a coin, and seize coins from a frozen address, and it deprecates `coin_registry::make_regulated`. This module is not on Mainnet yet. The table on this page describes what Mainnet runs today.
 
 :::
 
@@ -89,7 +89,7 @@ The PAS repository includes a KYC example. Its `approve_transfer` function check
 
 <ImportContent source="packages/examples/kyc/sources/kyc_registry.move" mode="code" org="MystenLabs" repo="pas" branch="fcd60f03e23cda903ba5dbd3567e03c8dfc05b81" fun="approve_transfer,add_user,remove_user" />
 
-The same example's `treasury::setup` creates the policy with clawback enabled and sets the required witness for each action:
+The same example's `treasury::setup` creates the policy with clawback enabled and sets the required witness for the `send_funds` and `clawback_funds` actions:
 
 <ImportContent source="packages/examples/kyc/sources/treasury.move" mode="code" org="MystenLabs" repo="pas" branch="fcd60f03e23cda903ba5dbd3567e03c8dfc05b81" fun="setup" noComments />
 
@@ -100,7 +100,7 @@ For the same pattern with a Closed-Loop Token, the Sui repository's [`regulated_
 Sui stores balances by owner, so you can read any single holder's balance with a standard balance query. There is no onchain list of every holder of a coin type. To keep a holder register or cap table, index transfer activity:
 
 - For a regulated currency or a Closed-Loop Token, build a [custom indexer](/develop/accessing-data/custom-indexer) that processes balance changes or transfers for your coin type.
-- For PAS, the package emits `FundsSent`, `FundsClawback`, and `FundsUnlocked` events for every movement. Index those events, and read the current balance of any holder from its derived `Account` address as [Querying Assets](/onchain-finance/pas/querying-assets) shows.
+- For PAS, the package emits `FundsSent`, `FundsClawback`, and `FundsUnlocked` events when a balance leaves an `Account`. `account::deposit_balance`, which mints and forced transfers use, emits no event, so also record your own deposits. Read the current balance of any holder from its derived `Account` address as [Querying Assets](/onchain-finance/pas/querying-assets) shows.
 
 ## Which should I choose? {#choose}
 
