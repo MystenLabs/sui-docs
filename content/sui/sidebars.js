@@ -251,6 +251,7 @@ export default {
       collapsed: false,
       link: { type: 'doc', id: 'getting-started/onboarding/index' },
       items: [
+        'getting-started/onboarding/first-contract',
           {
           type: 'category',
           label: 'Install Sui',
