@@ -86,3 +86,11 @@ To confirm that an onchain package matches its source, run `sui client verify-so
 You do not pass the onchain address as a command-line argument. The CLI reads it from the package's own publication metadata, the same resolution the package system performs when other packages link against it. If a toolchain cannot run, pass `--toolchain-version` to try another one. An adjacent release is usually a workable substitute.
 
 For reliable verification, publish from a source you can point at, pin dependencies to commit hashes, and record the toolchain version for each environment you publish to.
+
+## How does source verification find the package address?
+
+The command's only arguments are the package path and an optional `--toolchain-version`. Reading the address from publication metadata is the only mode, and this is a security property. If you could choose the address independently, a source could verify against one address while packages that depend on it link a different one. The verified source would then not be the code that runs. The verifier resolves the address through the same path the package system uses when linking, so the two cannot disagree. When a package records both a `Published.toml` and a legacy address, the `Published.toml` address takes precedence in both the verifier and the package system.
+
+## Tracking package addresses across networks
+
+The package system records the address you publish to in `Published.toml`, keyed by environment name rather than chain ID. You can write a single `Move.toml` that works for multiple environments, such as Mainnet and Testnet, and override dependencies per environment. The `[addresses]` section no longer exists: dependency names and package names are unified. To learn how to manage addresses for each network, see [Move Package Management](/develop/manage-packages/move-package-management).
