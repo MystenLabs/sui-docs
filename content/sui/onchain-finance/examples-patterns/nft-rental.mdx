@@ -101,3 +101,11 @@ To add rental support to an existing NFT type, follow these steps:
 
 
 [View the full example on GitHub](https://github.com/MystenLabs/sui/tree/main/examples/move/nft-rental/sources/nft_rental.move).
+
+## How to delist an NFT before it is rented
+
+To withdraw a listed NFT before anyone rents it, call `delist` with your `Kiosk`, your `KioskOwnerCap`, the `TransferPolicy<T>` for the type, and the `item_id`. The function aborts with `ENotOwner` if the cap does not grant access to the kiosk.
+
+`delist` only removes items that the extension stores under the `Listed` key. When a borrower rents an item, the item is no longer under that key, so you cannot delist an item while a rental is active. Requesting an item that is not in the extension's bag aborts with `EObjectNotExist`.
+
+If the transfer policy has a lock rule, `delist` locks the object back into your kiosk. Otherwise, it places the object in your kiosk.
