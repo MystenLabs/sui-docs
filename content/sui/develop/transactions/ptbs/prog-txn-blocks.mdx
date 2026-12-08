@@ -245,7 +245,7 @@ The runtime automatically injects `TxContext` parameters (`&TxContext` or `&mut 
 
 A non-public `entry` function is a function declared with `entry` that is **not** `public`. It is either private (`entry fun f()`) or `public(package)` (`public(package) entry fun f()`). PTBs can call these functions directly, but other packages cannot.
 
-Non-public `entry` functions have a single restriction: their arguments cannot be in a hot clique when the PTB calls the function. A [hot potato](https://move-book.com/programmability/hot-potato-pattern) is a value whose type has neither the `drop` nor the `store` ability, so you must consume it before the transaction completes. A clique is a group of values that commands have used together, and it is hot while it is entangled with hot potato values that the PTB has not yet consumed. This restriction ensures that arguments to non-public `entry` functions are not entangled with outstanding hot potato values that could force behavior after the function executes.
+A [hot potato](https://move-book.com/programmability/hot-potato-pattern) is a value whose type has neither the `drop` nor the `store` ability, so you must consume it before the transaction completes. A clique is a group of values that commands have used together, and it is hot while it is entangled with hot potato values that the PTB has not yet consumed. Non-public `entry` functions have a single restriction: their arguments cannot be in a hot clique when the PTB calls the function. This restriction ensures that arguments to non-public `entry` functions are not entangled with outstanding hot potato values that could force behavior after the function executes.
 
 **Hot potato values**
 
@@ -463,7 +463,7 @@ Inputs: [Pure(@0x808), Marketplace { id: market_id }, Pure(100u64)]
 Results: []
 ```
 
-After the runtime deducts the maximum gas budget, which is `500_000` in this example:
+After the runtime deducts the maximum gas budget, which is the gas budget the transaction sets (`500_000` in this example):
 
 ```rust
 Gas Coin: Coin<SUI> { id: gas_coin, balance: 500_000u64 }
