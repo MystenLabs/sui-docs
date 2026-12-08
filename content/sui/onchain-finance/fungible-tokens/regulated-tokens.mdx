@@ -1,6 +1,6 @@
 ---
 title: Regulated Currencies
-description: "Create regulated currencies on Sui using the Currency Standard's Coin Registry, with support for deny list access control, global pause functionality, compliance tooling integration, and migration from legacy regulated coins."
+description: "Create regulated currencies on Sui using the deny list for access control, with support for global pause functionality, compliance tooling integration, and migration from legacy regulated coins to the Currency Standard's Coin Registry."
 keywords:
   - regulated coin list
   - regulated coins
@@ -13,6 +13,12 @@ keywords:
   - how to create token
   - SUI token standards
   - coin registry
+  - global pause
+  - DenyCapV2
+  - CurrencyInitializer
+  - RegulatedState
+  - migration from legacy regulated coins
+  - DenyList
 goal:
   description: >-
     Reader can create regulated currencies on Sui using the Coin Registry system
@@ -72,7 +78,7 @@ To learn about available features, see [Currency Standard](/onchain-finance/fung
 
 ## How do I create a regulated currency?
 
-To use regulatory features, you need to [create a currency](/onchain-finance/fungible-tokens/create-a-fungible-token). During currency initialization, use the `make_regulated()` function on the `CurrencyInitializer<T>` before calling `finalize()`. The function takes a `bool` parameter controlling whether the currency allows global pause, and it returns a `DenyCapV2` that allows the bearer to maintain the list of addresses on the deny list. This adds deny list capabilities to the `Currency<T>` and tracks the regulatory status within the registry system:
+To use regulatory features, you need to [create a currency](/onchain-finance/fungible-tokens/create-a-fungible-token). During currency initialization, use the `make_regulated()` function on the `CurrencyInitializer<T>` before calling `finalize()`. On Devnet, however, `make_regulated` is deprecated for new currencies: call `make_compliance_regulated` on the `CurrencyInitializer<T>` instead, which takes the same `allow_global_pause` flag and returns a `ComplianceCap<T>` rather than a `DenyCapV2<T>`. The function takes a `bool` parameter controlling whether the currency allows global pause, and it returns a `DenyCapV2` that allows the bearer to maintain the list of addresses on the deny list. This adds deny list capabilities to the `Currency<T>` and tracks the regulatory status within the registry system:
 
 <details>
 <summary>
