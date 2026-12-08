@@ -30,6 +30,7 @@ async function loadSpec(network) {
 
 const Rpc = () => {
   const [openrpc, setOpenRpc] = useState(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     if (!ExecutionEnvironment.canUseDOM) return;
@@ -39,14 +40,17 @@ const Rpc = () => {
     const rpcswitch = async () => {
       try {
         setOpenRpc(await loadSpec(readNetwork()));
+        setFailed(false);
       } catch (e) {
         console.error(e);
         // fallback
         try {
           setOpenRpc(await loadSpec("mainnet"));
+          setFailed(false);
         } catch (e2) {
           console.error(e2);
           setOpenRpc(null);
+          setFailed(true);
         }
       }
     };
@@ -56,6 +60,14 @@ const Rpc = () => {
     return () => window.removeEventListener("storage", rpcswitch);
   }, []);
 
+  if (failed)
+    return (
+      <p className="mx-4">
+        The JSON-RPC reference could not be loaded. See the{" "}
+        <a href="/develop/accessing-data/json-rpc-migration">JSON-RPC Migration Guide</a>{" "}
+        for each method's gRPC or GraphQL replacement.
+      </p>
+    );
   if (!openrpc) return <p>Loading OpenRPC…</p>;
 
   const apis = [
