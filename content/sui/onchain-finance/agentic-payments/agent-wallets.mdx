@@ -87,7 +87,7 @@ Use Ed25519 for agent keys unless your custody setup requires another scheme. Ed
 $ sui keytool generate ed25519
 ```
 
-The command prints the new address, public key, key scheme, and a 12-word recovery phrase, and writes the key pair to a file named `<SUI_ADDRESS>.key` in the current directory. The file holds the key as a Base64 string of the 33-byte `flag || privkey`. Add `--json` to get machine-readable output for provisioning scripts. Other supported schemes are `secp256k1` and `secp256r1`. See [Sui Keytool CLI](/references/cli/keytool#generate-a-new-key-pair-and-store-it-in-a-file) for the full command reference.
+The command prints the new address, public key, key scheme, and a 12-word recovery phrase, and writes the key pair to a file named `<SUI_ADDRESS>.key` in the current directory. The file holds the key as a Base64 string of the 33-byte `flag || privkey`. Add `--json` to get machine-readable output for provisioning scripts. Other supported schemes are `secp256k1`, `secp256r1`, and `mldsa65`. See [Sui Keytool CLI](/references/cli/keytool#generate-a-new-key-pair-and-store-it-in-a-file) for the full command reference.
 
 Most tools, including the TypeScript SDK, load keys in the Bech32 format that starts with `suiprivkey`. Convert the Base64 value from the `.key` file:
 
@@ -190,7 +190,7 @@ Rotate an agent's key on a schedule, and immediately when you suspect a leak. Wh
 
 1. **Generate a new key pair.** Store the new secret in your secrets manager or create a new KMS key, and derive the new address.
 2. **Authorize the new key.** The funder or owner issues a new authorization that names the new address as the spender:
-   - **Allowance:** Issue a new allowance to the new address. A direct allowance cannot change its spender, so you always issue a new one. See [Can you change the spender?](/onchain-finance/allowances/allowances-faq#can-you-change-the-spender).
+   - **Allowance:** Issue a new allowance to the new address. A direct allowance cannot change its spender address, so issue a new allowance, or keep the address and rotate its key with an [address alias](/onchain-finance/asset-custody/address-aliases#how-do-i-rotate-keys-without-migrating-assets). See [Can you change the spender?](/onchain-finance/allowances/allowances-faq#can-you-change-the-spender).
    - **Spend account grant:** The owner creates a new spend account grant on the same spend account for the new delegate key address (`spend_account::create_policy_grant`).
 3. **Switch the agent to the new key.** Deploy the agent with the new key, and confirm that a small payment succeeds.
 4. **Revoke the old authorization.** The funder revokes the old allowance (see [Revoke an allowance](/onchain-finance/allowances/using-allowances#revoke-an-allowance)), or the owner revokes the old spend account grant (`spend_account::revoke_grant`, which is terminal). Any later spend signed by the old key fails onchain.
@@ -210,7 +210,7 @@ Every transaction pays gas in SUI, except an eligible gasless stablecoin transfe
 
 - **The agent holds a small SUI balance:** Keep enough SUI in the agent's address balance or gas coins for a few days of activity, and top it up from an operator account. This is the most straightforward option and works with any transaction. See [Gas Fees](/develop/transaction-payment/gas-in-sui).
 - **A sponsor pays gas:** With [sponsored transactions](/develop/transaction-payment/sponsor-txn), a sponsor adds the gas payment and a second signature, so the agent's address never needs SUI. In [the proposed x402 `exact` scheme for Sui](/onchain-finance/agentic-payments/x402-on-sui), the facilitator can sponsor gas ([x402 PR #3081](https://github.com/x402-foundation/x402/pull/3081), sponsored payments section). The SuiPay gateway sponsors gas for its delegate keys after the agent proves it holds the delegate key.
-- **The transfer is gasless:** A plain transfer of an allowlisted stablecoin through `balance::send_funds` qualifies for [gasless stablecoin transfers](/develop/transaction-payment/gasless-stablecoin-transfers), so the network charges no gas. A payment that calls any other Move function, including a spend from an allowance or a SuiPay gateway settlement, does not qualify.
+- **The transfer is gasless:** A plain transfer of an allowlisted stablecoin that calls only functions the gasless rules allow, such as `balance::send_funds` or `coin::send_funds`, qualifies for [gasless stablecoin transfers](/develop/transaction-payment/gasless-stablecoin-transfers), so the network charges no gas. A payment that calls any other Move function, including a spend from an allowance or a SuiPay gateway settlement, does not qualify.
 
 ### Fund the budget, not the agent
 

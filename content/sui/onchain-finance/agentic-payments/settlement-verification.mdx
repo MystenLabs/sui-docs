@@ -153,11 +153,11 @@ So a not-found or timed-out transaction is not safe to retry with a new payment.
 
 To make these retries safe across crashes and concurrent workers, record each payment under an idempotency key before you submit it. See [Hardening Payment Agents for Production](/onchain-finance/agentic-payments/production-hardening#safe-retries-with-idempotency-keys).
 
-The `exact` scheme follows the same rule. When a facilitator's submission was acknowledged but it cannot establish finality, it can return `settlement_pending` with the digest, so the [resource server](/onchain-finance/agentic-payments/x402-on-sui#roles) can reconcile onchain before it retries the same signed transaction, never a new one (Settlement section of [x402 PR #3081](https://github.com/x402-foundation/x402/pull/3081)).
+The `exact` scheme follows the same rule. When a facilitator's submission or wait for finality fails and it cannot establish the outcome, it can return `settlement_pending` with the digest, so the [resource server](/onchain-finance/agentic-payments/x402-on-sui#roles) can reconcile onchain before it retries the same transaction (Settlement section of [x402 PR #3081](https://github.com/x402-foundation/x402/pull/3081)).
 
 ### Confirm that a pending transaction can no longer execute {#when-a-pending-transaction-can-no-longer-execute}
 
-The `exact` scheme requires every payment to carry a `ValidDuring` or `Validity` expiration whose `minEpoch` and `maxEpoch` are at most 1 epoch apart (Expiration section of [x402 PR #3081](https://github.com/x402-foundation/x402/pull/3081)). Transactions that pay gas from an [address balance](/onchain-finance/asset-custody/address-balances/using-address-balances#how-do-i-pay-for-gas-from-an-address-balance) carry a `ValidDuring` expiration too. Once the current epoch is past `maxEpoch`, validators no longer accept those bytes.
+The `exact` scheme requires every payment to carry a `ValidDuring` or `Validity` expiration whose `minEpoch` and `maxEpoch` are at most 1 epoch apart (Expiration section of [x402 PR #3081](https://github.com/x402-foundation/x402/pull/3081)). Transactions that pay gas from an [address balance](/onchain-finance/asset-custody/address-balances/using-address-balances#how-do-i-pay-for-gas-from-an-address-balance) and have no address-owned inputs carry a `ValidDuring` expiration too. Once the current epoch is past `maxEpoch`, validators no longer accept those bytes.
 
 A not-found result is conclusive only after all of the following are true:
 
@@ -166,7 +166,7 @@ A not-found result is conclusive only after all of the following are true:
 - The digest lookup returned a definite not found. A network error or timeout means the outcome is unknown. It does not mean the transaction was not found.
 - The node you asked still holds history from before you first submitted the transaction, so a pruned result cannot pass for a missing one.
 
-SuiPay, a managed payment gateway for agents that runs on Testnet only, applies these rules to x402 payments whose outcome is unknown. The SuiPay gateway records the signed bytes and digest as pending before it broadcasts them. A background job marks a pending payment failed only when it can prove the bytes can never execute. The proof requires 3 conditions: the `ValidDuring` window closed at least 1 epoch ago, the digest lookup returns not found, and every configured full node still holds history from when the record was written. Any unreadable input leaves the payment pending. For transactions that pin gas coins instead of carrying `ValidDuring`, the proof is that every pinned gas coin has moved to a newer version.
+SuiPay, a managed payment gateway for agents that runs on Testnet only, applies these rules to x402 payments from a spend account whose outcome is unknown. The SuiPay gateway records the signed bytes and digest as pending before it broadcasts them. A background job marks a pending payment failed only when it can prove the bytes can never execute. The proof requires 3 conditions: the `ValidDuring` window closed at least 1 epoch ago, the digest lookup returns not found, and every configured full node still holds history from when the record was written. Any unreadable input leaves the payment pending. For transactions that pin gas coins instead of carrying `ValidDuring`, the first condition becomes that every pinned gas coin has moved to a newer version. The digest and full node history conditions still apply.
 
 ## Poll or stream
 

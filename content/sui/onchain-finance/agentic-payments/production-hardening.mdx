@@ -83,11 +83,11 @@ The `sui::allowance` module has no pause. Revocation is the only way to stop an 
 
 - Keep the funder's key, which holds the `AllowanceCap`, separate from the agent's key and available to operators during an incident.
 - Set an expiration on every allowance as a backstop. An expired allowance stops spends without any action, although each attempted spend still fails during execution and costs the spender gas ([Allowances FAQ](/onchain-finance/allowances/allowances-faq#what-is-the-difference-between-expiration-and-revocation)).
-- For an app-bound allowance, the app can replace a compromised agent key with `rotate_spender` without the funder reissuing the allowance. A direct allowance has a fixed spender, so revoke and reissue instead ([Allowances FAQ](/onchain-finance/allowances/allowances-faq#can-you-change-the-spender)).
+- For an app-bound allowance, the app can replace a compromised agent key with `rotate_spender` without the funder reissuing the allowance. A direct allowance has a fixed spender address, so revoke and reissue, or keep the address and rotate its key with an [address alias](/onchain-finance/asset-custody/address-aliases#how-do-i-rotate-keys-without-migrating-assets) ([Allowances FAQ](/onchain-finance/allowances/allowances-faq#can-you-change-the-spender)).
 
 ### Pause or revoke a SuiPay spend account
 
-SuiPay, a managed payment gateway for agents that runs on Testnet only, is published as `@mysten-incubation/suipay`, `@mysten-incubation/suipay-buyer`, and `@mysten-incubation/suipay-mcp`. The SuiPay gateway holds the owner's funds in a `spend_account` Move module. Its `Account<T>` holds the funds, `SpendPolicy` entries in the account set per-service ceilings, and a spend account grant (`Grant<T>`) gives 1 delegate key a budget, an expiry, and a list of the policies it can use. Only the owner can pause, resume, or revoke each of the 3 levels.
+SuiPay, a managed payment gateway for agents that runs on Testnet only, is published as `@mysten-incubation/suipay`, `@mysten-incubation/suipay-buyer`, and `@mysten-incubation/suipay-mcp`. The SuiPay gateway holds the owner's funds in a `spend_account` Move module. Its `Account<T>` holds the funds, `SpendPolicy` entries in the account set per-service ceilings, and a spend account grant (`Grant<T>`) lets 1 delegate key spend, with an optional budget, per-payment maximum, and expiry, and, for a policy grant, a list of the policies it can use. Only the owner can pause, resume, or revoke each of the 3 levels.
 
 | **Level** | **Pause and resume** | **Revoke (permanent)** | **What it stops** |
 | --- | --- | --- | --- |
@@ -114,7 +114,7 @@ An idempotency key is an identifier the agent generates once for each logical op
 For each operation:
 
 1. Check the idempotency store for the key. If a record exists, do not sign anything new. Go to step 5 with the stored bytes.
-1. Build and sign the transaction. Give it a `ValidDuring` expiration so that it has a known last epoch. Transactions that pay gas from an address balance already require one ([Using Address Balances](/onchain-finance/asset-custody/address-balances/using-address-balances#how-do-i-pay-for-gas-from-an-address-balance)).
+1. Build and sign the transaction. Give it a `ValidDuring` expiration so that it has a known last epoch. Transactions that pay gas from an address balance and have no address-owned inputs already require one ([Using Address Balances](/onchain-finance/asset-custody/address-balances/using-address-balances#how-do-i-pay-for-gas-from-an-address-balance)).
 1. Compute the transaction digest from the signed bytes.
 1. Write a durable record for the key that holds the digest, the signed bytes, the `maxEpoch`, and a pending state. Make the write an atomic insert, so that when 2 workers race on the same key, only the winner submits.
 1. Submit the signed bytes.
@@ -149,7 +149,7 @@ Count a pending payment as neither a success nor a failure. A burst of pending r
 Cap how many payments, and how much value, each agent can send per time window. A rate limit contains bugs that cause rapid repeated submissions and bounds the damage from a leaked key. Enforce limits in 2 places:
 
 - **Offchain:** The agent or its gateway counts payments and value per window and refuses to sign past the limit.
-- **Onchain:** The spending authority enforces limits that hold even if the agent ignores its own. A `sui::allowance` supports a lifetime cap and a recurring rate limit per window ([What Are Allowances?](/onchain-finance/allowances/allowances-overview#limits-you-can-set)). A SuiPay spend account enforces a per-payment maximum and a total cap per policy, and a budget and expiry per spend account grant.
+- **Onchain:** The spending authority enforces limits that hold even if the agent ignores its own. A `sui::allowance` supports a lifetime cap and a recurring rate limit per window ([What Are Allowances?](/onchain-finance/allowances/allowances-overview#limits-you-can-set)). A SuiPay spend account enforces a per-payment maximum and a total cap per policy, and an optional budget, per-payment maximum, and expiry per spend account grant.
 
 Set the onchain limits as the hard ceiling and the offchain limits lower, so the offchain check fires first and the onchain check is the backstop.
 

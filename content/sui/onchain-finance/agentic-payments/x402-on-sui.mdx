@@ -147,12 +147,12 @@ The following example is illustrative. It asks for 0.01 USDC on Mainnet:
 | --- | --- |
 | `scheme` | Always `exact`. |
 | `network` | The CAIP-2 network identifier, such as `sui:mainnet`. |
-| `asset` | The coin type `T`, as a normalized Sui struct tag. |
+| `asset` | The coin type `T`, as a Sui struct tag. Coin types and addresses are compared in normalized form, so `0x2::sui::SUI` matches the full 64-digit form. |
 | `amount` | The amount in the coin's smallest unit, as a positive integer string. USDC has 6 decimals, so `10000` is 0.01 USDC. |
 | `payTo` | The recipient address. |
 | `maxTimeoutSeconds` | How long the payment stays valid. Sui cannot enforce this today, so it is advisory. See [Expiration](#expiration). |
 | `extra.feePayer` | Optional. The facilitator's sponsor address. The facilitator advertises it in its `/supported` response, and the resource server copies it into the requirements. |
-| `extra.maxGasBudget` | Optional. The largest gas budget the sponsor accepts, in MIST, as an integer string. Present whenever `extra.feePayer` is present. |
+| `extra.maxGasBudget` | Optional. The largest gas budget the sponsor accepts, in MIST, as an integer string. The facilitator advertises it in `/supported` alongside `extra.feePayer`, and the resource server copies it. |
 | `extra.nonce` | Optional. A Base64 value the resource server issues for each challenge, which ties the payment to that challenge. |
 
 The resource server must not put the epoch or other build hints in `extra`. The server compares the client's copy of `extra` to its own, and a Mainnet epoch lasts approximately 24 hours ([Networks](/develop/sui-architecture/networks)).
@@ -162,7 +162,7 @@ The resource server must not put the epoch or other build hints in `extra`. The 
 The `payload` field of the `PaymentPayload` holds 2 values:
 
 - `transaction`: The Sui transaction, serialized with Binary Canonical Serialization (BCS) and Base64-encoded.
-- `signature`: One Base64 Sui signature per required signer, as a string or an array. The required signers are the sender and, if different, the gas owner. When the facilitator's sponsor is the gas owner, the client leaves the sponsor's signature out, and the facilitator adds it at settlement.
+- `signature`: One Base64 Sui signature per required signer, as a string or an array. The required signers are the sender and, if different, the gas owner. When the facilitator's sponsor is the gas owner and not the sender, the client leaves the sponsor's signature out, and the facilitator adds it at settlement. The facilitator never adds its sponsor's signature to a transaction whose sender is the sponsor, because that signature would authorize the whole transaction.
 
 The full `PaymentPayload` also echoes the requirements the client accepted (illustrative values):
 
@@ -220,7 +220,7 @@ A payment with a nonce longer than 32 bytes is not eligible for a gasless transf
 The client has 3 ways to cover gas:
 
 - **The facilitator's sponsor.** When the requirements include `extra.feePayer`, the client should use the sponsor. See [Sponsored payments](#sponsored-payments).
-- **A gasless transfer.** When the payment qualifies as a [gasless stablecoin transfer](/develop/transaction-payment/gasless-stablecoin-transfers), it pays no gas. A gasless transfer pays an allowlisted stablecoin from the payer's address balance, credits at least 10,000 units ($0.01 for USDC) on Mainnet, has every `Pure` input at most 32 bytes, and creates or changes no objects, so a payment that mints a receipt object is not eligible. Gasless transactions get lower priority when the network is busy.
+- **A gasless transfer.** When the payment qualifies as a [gasless stablecoin transfer](/develop/transaction-payment/gasless-stablecoin-transfers), it pays no gas. A gasless transfer pays an allowlisted stablecoin from the payer's address balance, credits at least 10,000 units ($0.01 for USDC) on Mainnet, leaves the payer's address balance at 0 or at least that minimum, has every `Pure` input at most 32 bytes with at most 1 unused, and creates or changes no objects, so a payment that mints a receipt object is not eligible. A transaction that breaks a rule is rejected, not charged. Gasless transactions get lower priority when the network is busy.
 - **Its own gas.** The payer pays gas in SUI, or uses its own sponsor and includes that sponsor's signature in the payload.
 
 ## Sponsored payments
@@ -233,7 +233,7 @@ To use the facilitator's sponsor, the client builds the transaction with:
 4. A gas budget no larger than `extra.maxGasBudget`.
 5. No command that uses `GasCoin`. A client paying in SUI with `tx.balance()` or `tx.coin()` passes `useGasCoin: false`.
 
-The client signs as sender. At settlement, the facilitator co-signs the same bytes as gas owner and submits them with both signatures. The client does not contact the sponsor before signing: the requirements name the sponsor, and the gas payment is empty, so the sponsor selects no coins. For background on gas owners and sponsor signatures, see [Sponsored Transactions](/develop/transaction-payment/sponsor-txn).
+The client signs as sender. At settlement, the facilitator co-signs the same bytes as gas owner and submits them with both signatures. For background on gas owners and sponsor signatures, see [Sponsored Transactions](/develop/transaction-payment/sponsor-txn).
 
 Whenever the gas owner is one of the facilitator's sponsors and not the sender, whether or not the requirements name it, the facilitator checks the following at verify and again at settle:
 
@@ -254,7 +254,7 @@ The facilitator verifies a payment from its effects. Steps 1 to 5 are offline ch
 2. **Signatures:** The transaction has a sender, and the payload carries exactly 1 valid signature per required signer.
 3. **Nonce:** When the requirements declare `extra.nonce`, it is valid Base64 and a `Pure` input equals the decoded bytes.
 4. **Expiration:** The transaction carries a `ValidDuring` or `Validity` expiration with both epochs set and a span of at most 1.
-5. **Sponsorship:** When the gas owner is one of the facilitator's sponsors, the transaction passes the sponsorship checks.
+5. **Sponsorship:** When the gas owner is one of the facilitator's sponsors and not the sender, the transaction passes the sponsorship checks.
 6. **Not already executed:** The facilitator recomputes the digest and looks it up. Simulating an executed address-balance transaction again still succeeds, so this lookup is needed. It is best effort, because a node that has not indexed or has pruned the transaction reports it as missing.
 7. **Simulate:** The facilitator simulates the signed transaction unchanged, with transaction checks on and without letting the node pick gas. This catches an expired transaction. The facilitator rejects a simulation that used mocked gas, including for sponsored payments.
 8. **Effects:** The simulated balance changes pass the effects check.
@@ -264,6 +264,8 @@ On success, the facilitator returns a `VerifyResponse` with `payer` set to the t
 ### Effects check
 
 A balance change records a coin type, an address, and an amount. Sui combines balance changes per address and coin type, so `payTo` normally has 1 entry. The facilitator adds up the `payTo` entries for `asset` and requires the total to equal `amount`, no more and no less. It does not check what the payer spent or who else was paid.
+
+The facilitator asks for balance changes when the RPC returns them only on request. At verify, it rejects a payment whose balance changes are missing. At settle, it fetches the transaction by digest, and if they are still missing, it returns `transaction_failed`.
 
 When `asset` is SUI and `payTo` is also the gas owner, gas folds into the same balance change, so the payment cannot match.
 
@@ -286,9 +288,9 @@ If submitting or waiting for finality fails, the facilitator looks the transacti
 Sui executes a transaction at most once, but submitting an executed transaction again returns its original result as a success. The facilitator therefore deduplicates settlements so that it reports success at most once per transaction:
 
 - The claim key is the transaction digest, per network.
-- The facilitator claims the key only after the offline checks pass, so a forged payload cannot hold a real payment's key.
+- The facilitator claims the key after the offline checks pass and before it submits the transaction.
 - Checking and recording a claim is atomic across concurrent settle requests.
-- The facilitator keeps the claim only if settlement succeeds. A transaction that executed and failed returns the same failure when submitted again, so releasing its claim is safe.
+- The facilitator keeps the claim only if settlement succeeds, and releases it otherwise.
 - A successful claim is kept until at least 1 epoch after `maxEpoch` ends.
 - When several processes serve settlement, they share one claim store. Claims should survive restarts for as long as they are kept.
 
