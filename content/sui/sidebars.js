@@ -76,6 +76,7 @@ export default {
             'develop/write-move/first-contracts',
             'develop/write-move/package-overview',
             'develop/write-move/sui-move-concepts',
+            'develop/write-move/ai-assisted-development',
             'develop/write-move/move-fundamentals',
             'develop/write-move/move-best-practices',
             'develop/write-move/coming-from-openzeppelin',
