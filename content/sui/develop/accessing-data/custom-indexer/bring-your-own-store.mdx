@@ -329,3 +329,11 @@ In checkpoint data, these events arrive as **raw BCS bytes** that your indexer n
 When your store has no watermark for a pipeline, the framework starts that pipeline from the beginning. When a watermark exists, the pipeline resumes strictly after it. This applies to both concurrent and sequential pipelines.
 
 Tasked indexers also read the main pipeline's reader watermark. If the store holds no watermark entry for the main pipeline, or the reader watermark is not set, the framework assumes pruning is not enabled. It then treats every checkpoint from 0 onward as valid for the tasked pipeline.
+
+## What is a tasked indexer?
+
+A tasked indexer is an `Indexer` configured with a task name through `TaskArgs`. Set the name with the `--task` flag, which requires `--reader-interval-ms`. When you set a task name, each pipeline records its watermarks using the delimiter your `Store` defines. Without a task name, the framework keys watermarks only by pipeline.
+
+Tasked indexers let the same pipelines run under multiple indexers, for example for backfills or temporary workflows, while keeping separate watermark entries in your store. Each pipeline on a tasked indexer refetches its main pipeline's reader watermark at the interval `--reader-interval-ms` sets. The framework ensures that tasked pipelines never commit checkpoints below the main pipeline's pruner watermark. Set the interval to a value an order of magnitude smaller than the main pipeline's pruning interval.
+
+A tasked indexer rejects sequential pipelines unless `--pipeline` excludes them.
