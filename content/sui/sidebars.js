@@ -201,6 +201,7 @@ export default {
           ],
         },
         'develop/accessing-data/using-events',
+        'develop/accessing-data/streams-webhooks-data-apis',
         'develop/accessing-data/authenticated-events',
         {
           type: 'category',
@@ -208,6 +209,7 @@ export default {
           link: { type: 'doc', id: 'develop/accessing-data/custom-indexer/index' },
           items: [
             'develop/accessing-data/custom-indexer/custom-indexers',
+            'develop/accessing-data/custom-indexer/coming-from-subgraphs',
             'develop/accessing-data/custom-indexer/pipeline-architecture',
             'develop/accessing-data/custom-indexer/build',
             'develop/accessing-data/custom-indexer/integrate',
