@@ -133,3 +133,7 @@ The multisig publish workflow runs in this order:
 3. The `[move].toolchain-version` field in the legacy `Move.lock`, for packages that older releases published (roughly v1.23 to v1.62).
 
 Releases before v1.23 record no toolchain version. For those packages, verification fails and asks you for `--toolchain-version`. The command verifies only the root package. To verify a dependency, run the command again against that dependency's source.
+
+## Combine multisig signatures
+
+To combine the collected signatures, use the Sui Keytool `MultiSigCombinePartialSig` command. Pass the participating signatures (`flag || sig || pk` encoded in Base64), the threshold, and every public key and weight that define the multisig address. The command returns a valid multisig signature and its sender address. Use that signature when you submit the transaction with `sui client execute-signed-tx`. You can pass the signatures in any order. The sum of the weights of the signatures must be greater than or equal to the threshold.
