@@ -150,3 +150,13 @@ The `sui::allowance` module in the Sui framework defines the calls for each step
 - `balance_spend<C>`: The spender passes the shared `Allowance`, the `AllowanceWithdrawal`, and the `Clock`, and receives a `Balance<C>`. The transaction sender must be the spender.
 - `app_balance_spend<C, A>`: The spend path for app-bound allowances. It also requires a `SpendPermit<A>` from the app.
 - `revoke<T>`: The funder passes the `AllowanceCap` and the `Allowance`. The call deletes both, and aborts with `EWrongCap` if the cap belongs to a different allowance.
+
+## Which errors can an allowance abort with?
+
+An allowance call that breaks one of these rules aborts with the matching error:
+
+| **Error** | **Cause** | **Fix** |
+| --- | --- | --- |
+| `ENoLimit` | The limits include neither a lifetime cap nor a rate limit. | Set a lifetime cap, a rate limit, or both. |
+| `ENoExpiration` | The limits include neither an expiration nor a rate limit. | Set an expiration, a rate limit, or both. |
+| `EWrongCap` | The `AllowanceCap` you pass to `revoke<T>` belongs to a different allowance. | Pass the `AllowanceCap` you received when you granted that allowance. |
