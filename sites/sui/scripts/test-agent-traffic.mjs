@@ -45,7 +45,8 @@ async function run(url, headers, fetchImpl = async () => new Response('', { stat
   globalThis.fetch = async (u, opts) => { fetches.push({ url: String(u), opts }); return fetchImpl(u, opts); };
   try {
     const res = await middleware(new Request(url, { headers }));
-    return { res, hits: logs.filter((l) => l.startsWith('agent-hit ')).map((l) => JSON.parse(l.slice(10))), fetches };
+    const parse = (prefix) => logs.filter((l) => l.startsWith(prefix)).map((l) => JSON.parse(l.slice(prefix.length)));
+    return { res, hits: parse('agent-hit '), shadows: parse('agent-shadow '), fetches };
   } finally {
     console.log = origLog;
     globalThis.fetch = origFetch;
@@ -84,4 +85,51 @@ test('a markdown request logs one md hit, and its subrequest is marked', async (
 test('the markdown subrequest itself is not counted', async () => {
   const { hits } = await run('https://docs.sui.io/markdown/guides/developer.md', { 'user-agent': 'axios/1.7.2', 'x-agent-subrequest': '1' });
   assert.equal(hits.length, 0);
+});
+
+// The second opinion (agent-shadow): agent-traffic-classifier's verdict, logged
+// beside the list's wherever either sees an agent, and never for a browser.
+
+test('a browser logs no second opinion either', async () => {
+  const { shadows } = await run('https://docs.sui.io/guides/developer', {
+    'user-agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+    accept: 'text/html,application/xhtml+xml',
+  });
+  assert.equal(shadows.length, 0);
+});
+
+test('an agent both classifiers know logs both verdicts', async () => {
+  const { hits, shadows } = await run('https://docs.sui.io/guides/developer', { 'user-agent': UA.gptbot });
+  assert.equal(hits.length, 1);
+  assert.equal(shadows.length, 1);
+  assert.deepEqual(shadows[0].list, { agent: 'GPTBot', purpose: 'training' });
+  assert.equal(shadows[0].atc.name, 'GPTBot');
+  assert.equal(shadows[0].atc.category, 'ai-crawler');
+});
+
+test('an agent with a browser user agent: no agent-hit, but a second opinion', async () => {
+  const { hits, shadows } = await run('https://docs.sui.io/guides/developer', {
+    'user-agent': 'Mozilla/5.0 Chrome/120.0.0.0',
+    'x-conversation-id': 'c-1',
+  });
+  assert.equal(hits.length, 0);
+  assert.equal(shadows.length, 1);
+  assert.equal(shadows[0].list, null);
+  assert.equal(shadows[0].atc.signal, 'unnamed agent');
+});
+
+test('the second opinion logs no headers or addresses', async () => {
+  const { shadows } = await run('https://docs.sui.io/guides/developer', {
+    'user-agent': UA.gptbot,
+    'x-forwarded-for': '203.0.113.9',
+    cookie: 'session=secret',
+  });
+  const line = JSON.stringify(shadows);
+  assert.ok(!line.includes('203.0.113.9'));
+  assert.ok(!line.includes('secret'));
+});
+
+test('the markdown subrequest logs no second opinion', async () => {
+  const { shadows } = await run('https://docs.sui.io/markdown/guides/developer.md', { 'user-agent': UA.gptbot, 'x-agent-subrequest': '1' });
+  assert.equal(shadows.length, 0);
 });

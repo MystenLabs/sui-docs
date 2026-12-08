@@ -1,0 +1,2258 @@
+// bots.json from agent-traffic-classifier 0.10.0, as a module: the edge bundler
+// is not relied on for JSON import attributes.
+export default {
+    "categories": {
+        "ai-crawler": "AI training data crawlers",
+        "ai-assistant": "AI assistants fetching live content for users",
+        "ai-search": "AI-powered search engines",
+        "agent": "AI coding agents and tool-use agents",
+        "search-crawler": "Traditional search engine crawlers",
+        "seo-bot": "SEO/marketing analysis bots",
+        "monitoring": "Uptime and performance monitors",
+        "social-preview": "Social media link preview fetchers",
+        "feed-reader": "Feed readers and news apps (user-initiated)",
+        "spoofed-browser": "Automation wearing browser user agents (never assigned by UA match; see detectSpoofedBrowsers)",
+        "scanner": "Vulnerability scanners and exploit probes (also assigned by detectScanners from behaviour)"
+    },
+    "bots": [
+        {
+            "pattern": "Code/",
+            "name": "GitHub Copilot",
+            "company": "Microsoft",
+            "category": "agent"
+        },
+        {
+            "pattern": "GitHubCopilotRuntime-WebFetch",
+            "name": "GitHub Copilot",
+            "company": "Microsoft",
+            "category": "agent"
+        },
+        {
+            "pattern": "ZCode-WebFetch",
+            "name": "ZCode",
+            "company": "ZCode",
+            "category": "agent"
+        },
+        {
+            "pattern": "qodercli/",
+            "name": "Qoder CLI",
+            "company": "Alibaba",
+            "category": "agent"
+        },
+        {
+            "pattern": "Qoder",
+            "name": "Qoder IDE",
+            "company": "Alibaba",
+            "category": "agent"
+        },
+        {
+            "pattern": "grok-agent",
+            "name": "Grok Agent",
+            "company": "xAI",
+            "category": "agent"
+        },
+        {
+            "pattern": "deepseek-harness",
+            "name": "DeepSeek Harness",
+            "company": "DeepSeek",
+            "category": "agent"
+        },
+        {
+            "pattern": "Claude/",
+            "name": "Claude Desktop",
+            "company": "Anthropic",
+            "category": "agent"
+        },
+        {
+            "pattern": "KimiDesktop/",
+            "name": "Kimi Desktop",
+            "company": "Moonshot",
+            "category": "agent"
+        },
+        {
+            "pattern": "WorkBuddy/",
+            "name": "WorkBuddy",
+            "company": "Tencent",
+            "category": "agent"
+        },
+        {
+            "pattern": "CodeBuddy",
+            "name": "CodeBuddy",
+            "company": "Tencent",
+            "category": "agent"
+        },
+        {
+            "pattern": "Google-Gemini-CLI",
+            "name": "Gemini CLI",
+            "company": "Google",
+            "category": "agent"
+        },
+        {
+            "pattern": "claude-code/",
+            "name": "Claude Code",
+            "company": "Anthropic",
+            "category": "agent"
+        },
+        {
+            "pattern": "Claude-User",
+            "name": "Claude-User",
+            "company": "Anthropic",
+            "category": "ai-assistant"
+        },
+        {
+            "pattern": "Kiro-CLI",
+            "name": "Kiro",
+            "company": "Amazon",
+            "category": "agent"
+        },
+        {
+            "pattern": "ModelContextProtocol",
+            "name": "MCP Client",
+            "company": null,
+            "category": "agent"
+        },
+        {
+            "pattern": "Claude-Agent",
+            "name": "Claude Agent",
+            "company": "Anthropic",
+            "category": "agent"
+        },
+        {
+            "pattern": "ButlerAide",
+            "name": "ButlerAide",
+            "company": null,
+            "category": "agent"
+        },
+        {
+            "pattern": "GPTBot",
+            "name": "GPTBot",
+            "company": "OpenAI",
+            "category": "ai-crawler"
+        },
+        {
+            "pattern": "ChatGPT-User",
+            "name": "ChatGPT-User",
+            "company": "OpenAI",
+            "category": "ai-assistant"
+        },
+        {
+            "pattern": "OAI-SearchBot",
+            "name": "OAI-SearchBot",
+            "company": "OpenAI",
+            "category": "ai-search"
+        },
+        {
+            "pattern": "Claude-SearchBot",
+            "name": "Claude-SearchBot",
+            "company": "Anthropic",
+            "category": "ai-search"
+        },
+        {
+            "pattern": "ClaudeBot",
+            "name": "ClaudeBot",
+            "company": "Anthropic",
+            "category": "ai-crawler"
+        },
+        {
+            "pattern": "Claude-Web",
+            "name": "Claude-Web",
+            "company": "Anthropic",
+            "category": "ai-assistant"
+        },
+        {
+            "pattern": "anthropic-ai",
+            "name": "Anthropic AI",
+            "company": "Anthropic",
+            "category": "ai-crawler"
+        },
+        {
+            "pattern": "Perplexity-User",
+            "name": "Perplexity-User",
+            "company": "Perplexity",
+            "category": "ai-assistant"
+        },
+        {
+            "pattern": "PerplexityBot",
+            "name": "PerplexityBot",
+            "company": "Perplexity",
+            "category": "ai-search"
+        },
+        {
+            "pattern": "Google-Extended",
+            "name": "Google-Extended",
+            "company": "Google",
+            "category": "ai-crawler"
+        },
+        {
+            "pattern": "GoogleOther",
+            "name": "GoogleOther",
+            "company": "Google",
+            "category": "ai-crawler"
+        },
+        {
+            "pattern": "Google-CloudVertexBot",
+            "name": "Google-CloudVertexBot",
+            "company": "Google",
+            "category": "ai-assistant"
+        },
+        {
+            "pattern": "GoogleAgent-URLContext",
+            "name": "GoogleAgent-URLContext",
+            "company": "Google",
+            "category": "ai-assistant"
+        },
+        {
+            "pattern": "GoogleAgent-Chrome",
+            "name": "GoogleAgent-Chrome",
+            "company": "Google",
+            "category": "ai-assistant"
+        },
+        {
+            "pattern": "Google-NotebookLM",
+            "name": "Google NotebookLM",
+            "company": "Google",
+            "category": "ai-assistant"
+        },
+        {
+            "pattern": "Meta-ExternalAgent",
+            "name": "Meta-ExternalAgent",
+            "company": "Meta",
+            "category": "ai-crawler"
+        },
+        {
+            "pattern": "meta-externalagent",
+            "name": "Meta-ExternalAgent",
+            "company": "Meta",
+            "category": "ai-crawler"
+        },
+        {
+            "pattern": "meta-externalfetcher",
+            "name": "Meta Fetcher",
+            "company": "Meta",
+            "category": "ai-crawler"
+        },
+        {
+            "pattern": "Bytespider",
+            "name": "Bytespider",
+            "company": "ByteDance",
+            "category": "ai-crawler"
+        },
+        {
+            "pattern": "Applebot-Extended",
+            "name": "Applebot-Extended",
+            "company": "Apple",
+            "category": "ai-crawler"
+        },
+        {
+            "pattern": "CCBot",
+            "name": "CCBot",
+            "company": "Common Crawl",
+            "category": "ai-crawler"
+        },
+        {
+            "pattern": "cohere-ai",
+            "name": "Cohere AI",
+            "company": "Cohere",
+            "category": "ai-crawler"
+        },
+        {
+            "pattern": "Amazonbot",
+            "name": "Amazonbot",
+            "company": "Amazon",
+            "category": "ai-crawler"
+        },
+        {
+            "pattern": "YouBot",
+            "name": "YouBot",
+            "company": "You.com",
+            "category": "ai-search"
+        },
+        {
+            "pattern": "Diffbot",
+            "name": "Diffbot",
+            "company": "Diffbot",
+            "category": "ai-crawler"
+        },
+        {
+            "pattern": "TechDigest",
+            "name": "TechDigest",
+            "company": null,
+            "category": "ai-crawler"
+        },
+        {
+            "pattern": "img2dataset",
+            "name": "img2dataset",
+            "company": "LAION",
+            "category": "ai-crawler"
+        },
+        {
+            "pattern": "Timpibot",
+            "name": "Timpibot",
+            "company": "Timpi",
+            "category": "ai-search"
+        },
+        {
+            "pattern": "JarvisSearch",
+            "name": "JarvisSearch",
+            "company": null,
+            "category": "ai-search"
+        },
+        {
+            "pattern": "kagibot",
+            "name": "Kagibot",
+            "company": "Kagi",
+            "category": "ai-search"
+        },
+        {
+            "pattern": "Googlebot",
+            "name": "Googlebot",
+            "company": "Google",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "bingbot",
+            "name": "Bingbot",
+            "company": "Microsoft",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "Baiduspider",
+            "name": "Baiduspider",
+            "company": "Baidu",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "YandexBot",
+            "name": "YandexBot",
+            "company": "Yandex",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "Yandex",
+            "name": "Yandex",
+            "company": "Yandex",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "DuckDuckBot",
+            "name": "DuckDuckBot",
+            "company": "DuckDuckGo",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "Applebot",
+            "name": "Applebot",
+            "company": "Apple",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "AhrefsBot",
+            "name": "AhrefsBot",
+            "company": "Ahrefs",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "SemrushBot",
+            "name": "SemrushBot",
+            "company": "Semrush",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "SEMrushBot",
+            "name": "SemrushBot",
+            "company": "Semrush",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "SiteAuditBot",
+            "name": "SiteAuditBot",
+            "company": "Semrush",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "MJ12bot",
+            "name": "MJ12bot",
+            "company": "Majestic",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "DotBot",
+            "name": "DotBot",
+            "company": "Moz",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "BLEXBot",
+            "name": "BLEXBot",
+            "company": "BLEXBot",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "AwarioBot",
+            "name": "AwarioBot",
+            "company": "Awario",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "UptimeRobot",
+            "name": "UptimeRobot",
+            "company": "UptimeRobot",
+            "category": "monitoring"
+        },
+        {
+            "pattern": "Pingdom",
+            "name": "Pingdom",
+            "company": "Pingdom",
+            "category": "monitoring"
+        },
+        {
+            "pattern": "StatusCake",
+            "name": "StatusCake",
+            "company": "StatusCake",
+            "category": "monitoring"
+        },
+        {
+            "pattern": "Twitterbot",
+            "name": "Twitterbot",
+            "company": "X/Twitter",
+            "category": "social-preview"
+        },
+        {
+            "pattern": "facebookexternalhit",
+            "name": "Facebook Preview",
+            "company": "Meta",
+            "category": "social-preview"
+        },
+        {
+            "pattern": "LinkedInBot",
+            "name": "LinkedInBot",
+            "company": "LinkedIn",
+            "category": "social-preview"
+        },
+        {
+            "pattern": "Slackbot",
+            "name": "Slackbot",
+            "company": "Slack",
+            "category": "social-preview"
+        },
+        {
+            "pattern": "Slack-ImgProxy",
+            "name": "Slack-ImgProxy",
+            "company": "Slack",
+            "category": "social-preview"
+        },
+        {
+            "pattern": "Discordbot",
+            "name": "Discordbot",
+            "company": "Discord",
+            "category": "social-preview"
+        },
+        {
+            "pattern": "Mastodon/",
+            "name": "Mastodon",
+            "company": null,
+            "category": "social-preview"
+        },
+        {
+            "pattern": "Lemmy/",
+            "name": "Lemmy",
+            "company": null,
+            "category": "social-preview"
+        },
+        {
+            "pattern": "WhatsApp/",
+            "name": "WhatsApp",
+            "company": "Meta",
+            "category": "social-preview"
+        },
+        {
+            "pattern": "HackerNews/",
+            "name": "HackerNews App",
+            "company": null,
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "SpaceCowboys",
+            "name": "SpaceCowboys",
+            "company": null,
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "FreshRSS/",
+            "name": "FreshRSS",
+            "company": null,
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "NextCloud-News",
+            "name": "NextCloud-News",
+            "company": "Nextcloud",
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "Miniflux/",
+            "name": "Miniflux",
+            "company": null,
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "Feedbin/",
+            "name": "Feedbin",
+            "company": null,
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "NewsBlur",
+            "name": "NewsBlur",
+            "company": null,
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "Feedly/",
+            "name": "Feedly",
+            "company": null,
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "TechFeed/",
+            "name": "TechFeed",
+            "company": null,
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "Aggregator/",
+            "name": "Aggregator",
+            "company": null,
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "Aruvi/",
+            "name": "Aruvi",
+            "company": null,
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "SuperHN/",
+            "name": "SuperHN",
+            "company": null,
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "news_fetcher/",
+            "name": "news_fetcher",
+            "company": null,
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "FlipboardProxy",
+            "name": "Flipboard",
+            "company": "Flipboard",
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "Flipboard",
+            "name": "Flipboard",
+            "company": "Flipboard",
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "ReadYou/",
+            "name": "ReadYou",
+            "company": null,
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "Newsly/",
+            "name": "Newsly",
+            "company": null,
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "NewsFlash",
+            "name": "NewsFlash",
+            "company": null,
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "feedi/",
+            "name": "feedi",
+            "company": null,
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "EmergentNews",
+            "name": "EmergentNews",
+            "company": null,
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "RSSReader",
+            "name": "RSSReader",
+            "company": null,
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "mychat-constructor-fetch-rss",
+            "name": "mychat-constructor-fetch-rss",
+            "company": null,
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "FeedBurner",
+            "name": "FeedBurner",
+            "company": "Google",
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "Feedspot",
+            "name": "Feedspot",
+            "company": "Feedspot",
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "News Explorer",
+            "name": "News Explorer",
+            "company": null,
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "SiftRSS",
+            "name": "SiftRSS",
+            "company": null,
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "Juoruankka",
+            "name": "Juoruankka",
+            "company": null,
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "SecondBrain",
+            "name": "SecondBrain",
+            "company": null,
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "MistralAI-User",
+            "name": "MistralAI-User",
+            "company": "Mistral",
+            "category": "ai-assistant"
+        },
+        {
+            "pattern": "DuckAssistBot",
+            "name": "DuckAssistBot",
+            "company": "DuckDuckGo",
+            "category": "ai-assistant"
+        },
+        {
+            "pattern": "amazon-Quick",
+            "name": "Amazon Quick",
+            "company": "Amazon",
+            "category": "ai-assistant"
+        },
+        {
+            "pattern": "amazon-QBusiness",
+            "name": "Amazon Q Business",
+            "company": "Amazon",
+            "category": "ai-assistant"
+        },
+        {
+            "pattern": "Gemini-Deep-Research",
+            "name": "Gemini Deep Research",
+            "company": "Google",
+            "category": "ai-assistant"
+        },
+        {
+            "pattern": "xAI-Grok",
+            "name": "xAI-Grok",
+            "company": "xAI",
+            "category": "ai-assistant"
+        },
+        {
+            "pattern": "Keenable-User",
+            "name": "Keenable-User",
+            "company": "Keenable",
+            "category": "ai-assistant"
+        },
+        {
+            "pattern": "Shap-User",
+            "name": "Shap-User",
+            "company": "Shap",
+            "category": "ai-assistant"
+        },
+        {
+            "pattern": "ExaSearchBot",
+            "name": "ExaSearchBot",
+            "company": "Exa",
+            "category": "ai-search"
+        },
+        {
+            "pattern": "Cloudflare-AI-Search",
+            "name": "Cloudflare AI Search",
+            "company": "Cloudflare",
+            "category": "ai-search"
+        },
+        {
+            "pattern": "AzureAI-SearchBot",
+            "name": "AzureAI-SearchBot",
+            "company": "Microsoft",
+            "category": "ai-search"
+        },
+        {
+            "pattern": "Kimi-SearchBot",
+            "name": "Kimi-SearchBot",
+            "company": "Moonshot",
+            "category": "ai-search"
+        },
+        {
+            "pattern": "meta-webindexer",
+            "name": "Meta WebIndexer",
+            "company": "Meta",
+            "category": "ai-search"
+        },
+        {
+            "pattern": "KeenableBot",
+            "name": "KeenableBot",
+            "company": "Keenable",
+            "category": "ai-search"
+        },
+        {
+            "pattern": "Aranet-SearchBot",
+            "name": "Aranet-SearchBot",
+            "company": "Aranet",
+            "category": "ai-search"
+        },
+        {
+            "pattern": "Querit-SearchBot",
+            "name": "Querit-SearchBot",
+            "company": "Querit",
+            "category": "ai-search"
+        },
+        {
+            "pattern": "amazon-kendra",
+            "name": "Amazon Kendra",
+            "company": "Amazon",
+            "category": "ai-search"
+        },
+        {
+            "pattern": "SSI-Nutch",
+            "name": "SSI Crawler",
+            "company": "Safe Superintelligence",
+            "category": "ai-crawler"
+        },
+        {
+            "pattern": "Reflectionbot",
+            "name": "Reflectionbot",
+            "company": "Reflection AI",
+            "category": "ai-crawler"
+        },
+        {
+            "pattern": "Hunyuan/",
+            "name": "Hunyuan",
+            "company": "Tencent",
+            "category": "ai-crawler"
+        },
+        {
+            "pattern": "DeepSeekBot",
+            "name": "DeepSeekBot",
+            "company": "DeepSeek",
+            "category": "ai-crawler"
+        },
+        {
+            "pattern": "KimiBot",
+            "name": "KimiBot",
+            "company": "Moonshot",
+            "category": "ai-crawler"
+        },
+        {
+            "pattern": "MoonshotBot",
+            "name": "MoonshotBot",
+            "company": "Moonshot",
+            "category": "ai-crawler"
+        },
+        {
+            "pattern": "GrokBot",
+            "name": "GrokBot",
+            "company": "xAI",
+            "category": "ai-crawler"
+        },
+        {
+            "pattern": "PanguBot",
+            "name": "PanguBot",
+            "company": "Huawei",
+            "category": "ai-crawler"
+        },
+        {
+            "pattern": "Qwenbot",
+            "name": "Qwenbot",
+            "company": "Alibaba",
+            "category": "ai-crawler"
+        },
+        {
+            "pattern": "YiBot",
+            "name": "YiBot",
+            "company": "01.AI",
+            "category": "ai-crawler"
+        },
+        {
+            "pattern": "ChatGLM-Spider",
+            "name": "ChatGLM-Spider",
+            "company": "Zhipu AI",
+            "category": "ai-crawler"
+        },
+        {
+            "pattern": "BeansLLM-CorpusBot",
+            "name": "BeansLLM-CorpusBot",
+            "company": null,
+            "category": "ai-crawler"
+        },
+        {
+            "pattern": "ShapBot",
+            "name": "ShapBot",
+            "company": "Shap",
+            "category": "ai-crawler"
+        },
+        {
+            "pattern": "SeznamBot",
+            "name": "SeznamBot",
+            "company": "Seznam",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "Sogou",
+            "name": "Sogou",
+            "company": "Sogou",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "PetalBot",
+            "name": "PetalBot",
+            "company": "Huawei",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "Qwantbot",
+            "name": "Qwantbot",
+            "company": "Qwant",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "MojeekBot",
+            "name": "MojeekBot",
+            "company": "Mojeek",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "coccocbot",
+            "name": "CocCocBot",
+            "company": "Cốc Cốc",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "360Spider",
+            "name": "360Spider",
+            "company": "Qihoo 360",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "YisouSpider",
+            "name": "YisouSpider",
+            "company": "Alibaba",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "Bravebot",
+            "name": "Bravebot",
+            "company": "Brave",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "AdsBot-Google",
+            "name": "AdsBot-Google",
+            "company": "Google",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "TikTokSpider",
+            "name": "TikTokSpider",
+            "company": "ByteDance",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "marginalia.nu",
+            "name": "Marginalia",
+            "company": "Marginalia",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "yacybot",
+            "name": "YaCy",
+            "company": null,
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "Barkrowler",
+            "name": "Barkrowler",
+            "company": "Babbar",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "DataForSeoBot",
+            "name": "DataForSeoBot",
+            "company": "DataForSEO",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "SEOJuice",
+            "name": "SEOJuice",
+            "company": "SEOJuice",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "BuiltWith",
+            "name": "BuiltWith",
+            "company": "BuiltWith",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "PoweredByBot",
+            "name": "PoweredByBot",
+            "company": "Keywords Everywhere",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "Screaming Frog",
+            "name": "Screaming Frog",
+            "company": "Screaming Frog",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "BacklinkDiscovery",
+            "name": "BacklinkDiscovery",
+            "company": null,
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "PipericBot",
+            "name": "PipericBot",
+            "company": "Piperic",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "PTST/",
+            "name": "WebPageTest",
+            "company": "Catchpoint",
+            "category": "monitoring"
+        },
+        {
+            "pattern": "Chrome-Lighthouse",
+            "name": "Lighthouse",
+            "company": "Google",
+            "category": "monitoring"
+        },
+        {
+            "pattern": "lychee/",
+            "name": "lychee",
+            "company": null,
+            "category": "monitoring"
+        },
+        {
+            "pattern": "OhDear",
+            "name": "Oh Dear",
+            "company": "Oh Dear",
+            "category": "monitoring"
+        },
+        {
+            "pattern": "DreamHost Data Team",
+            "name": "DreamHost",
+            "company": "DreamHost",
+            "category": "monitoring"
+        },
+        {
+            "pattern": "SkypeUriPreview",
+            "name": "Skype Preview",
+            "company": "Microsoft",
+            "category": "social-preview"
+        },
+        {
+            "pattern": "Iframely",
+            "name": "Iframely",
+            "company": "Iframely",
+            "category": "social-preview"
+        },
+        {
+            "pattern": "LarkUrl",
+            "name": "Lark",
+            "company": "ByteDance",
+            "category": "social-preview"
+        },
+        {
+            "pattern": "Misskey/",
+            "name": "Misskey",
+            "company": null,
+            "category": "social-preview"
+        },
+        {
+            "pattern": "Akkoma",
+            "name": "Akkoma",
+            "company": null,
+            "category": "social-preview"
+        },
+        {
+            "pattern": "Pleroma",
+            "name": "Pleroma",
+            "company": null,
+            "category": "social-preview"
+        },
+        {
+            "pattern": "Iceshrimp/",
+            "name": "Iceshrimp",
+            "company": null,
+            "category": "social-preview"
+        },
+        {
+            "pattern": "Friendica/",
+            "name": "Friendica",
+            "company": null,
+            "category": "social-preview"
+        },
+        {
+            "pattern": "Catodon/",
+            "name": "Catodon",
+            "company": null,
+            "category": "social-preview"
+        },
+        {
+            "pattern": "SummalyBot",
+            "name": "Summaly",
+            "company": null,
+            "category": "social-preview"
+        },
+        {
+            "pattern": "Synapse (bot",
+            "name": "Matrix Synapse",
+            "company": "Matrix",
+            "category": "social-preview"
+        },
+        {
+            "pattern": "Mattermost-Bot",
+            "name": "Mattermost",
+            "company": "Mattermost",
+            "category": "social-preview"
+        },
+        {
+            "pattern": "TelegramBot",
+            "name": "TelegramBot",
+            "company": "Telegram",
+            "category": "social-preview"
+        },
+        {
+            "pattern": "Zoombot",
+            "name": "Zoombot",
+            "company": "Zoom",
+            "category": "social-preview"
+        },
+        {
+            "pattern": "HatchFeed",
+            "name": "HatchFeed",
+            "company": "Meta",
+            "category": "social-preview"
+        },
+        {
+            "pattern": "Zapier",
+            "name": "Zapier",
+            "company": "Zapier",
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "Skyreader/",
+            "name": "Skyreader",
+            "company": null,
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "KingfisherIngest",
+            "name": "Kingfisher",
+            "company": "TLDR Media",
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "Inoreader",
+            "name": "Inoreader",
+            "company": "Inoreader",
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "NetNewsWire",
+            "name": "NetNewsWire",
+            "company": null,
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "Reeder/",
+            "name": "Reeder",
+            "company": null,
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "RSS.Social",
+            "name": "RSS.Social",
+            "company": null,
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "feeeed/",
+            "name": "feeeed",
+            "company": null,
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "Tapestry/",
+            "name": "Tapestry",
+            "company": "Iconfactory",
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "feedparser/",
+            "name": "feedparser",
+            "company": null,
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "rss-parser",
+            "name": "rss-parser",
+            "company": null,
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "RSS Reader",
+            "name": "RSS Reader",
+            "company": null,
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "Feed Aggregator",
+            "name": "Feed Aggregator",
+            "company": null,
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "Google-Jetski-Antigravity",
+            "name": "Antigravity",
+            "company": "Google",
+            "category": "agent"
+        },
+        {
+            "pattern": "OpenCode-User",
+            "name": "OpenCode",
+            "company": "Anomaly",
+            "category": "agent"
+        },
+        {
+            "pattern": "Augment-WebFetch",
+            "name": "Augment Code",
+            "company": "Augment Code",
+            "category": "agent"
+        },
+        {
+            "pattern": "agent-browser/",
+            "name": "agent-browser",
+            "company": "Vercel",
+            "category": "agent"
+        },
+        {
+            "pattern": "KiroServer",
+            "name": "Kiro",
+            "company": "Amazon",
+            "category": "agent"
+        },
+        {
+            "pattern": "qoderclicn/",
+            "name": "Qoder CLI",
+            "company": "Alibaba",
+            "category": "agent"
+        },
+        {
+            "pattern": "ExaUser",
+            "name": "ExaUser",
+            "company": "Exa",
+            "category": "ai-assistant"
+        },
+        {
+            "pattern": "OpenAI File Downloader",
+            "name": "OpenAI File Downloader",
+            "company": "OpenAI",
+            "category": "ai-assistant"
+        },
+        {
+            "pattern": "quillbot.com",
+            "name": "QuillBot",
+            "company": "QuillBot",
+            "category": "ai-assistant"
+        },
+        {
+            "pattern": "ExaBot",
+            "name": "ExaBot",
+            "company": "Exa",
+            "category": "ai-search"
+        },
+        {
+            "pattern": "Gensparkbot",
+            "name": "Gensparkbot",
+            "company": "Genspark",
+            "category": "ai-search"
+        },
+        {
+            "pattern": "TalarionSearchBot",
+            "name": "TalarionSearchBot",
+            "company": "Talarion",
+            "category": "ai-search"
+        },
+        {
+            "pattern": "NagetBot",
+            "name": "NagetBot",
+            "company": "Naget",
+            "category": "ai-search"
+        },
+        {
+            "pattern": "AgentDiscoveryIndex",
+            "name": "AgentDiscoveryIndex",
+            "company": "Montexi",
+            "category": "ai-search"
+        },
+        {
+            "pattern": "ElevenlabsCrawler",
+            "name": "ElevenLabs Crawler",
+            "company": "ElevenLabs",
+            "category": "ai-crawler"
+        },
+        {
+            "pattern": "amazon-bedrock-knowledgebase",
+            "name": "Amazon Bedrock Knowledge Base",
+            "company": "Amazon",
+            "category": "ai-crawler"
+        },
+        {
+            "pattern": "recraft-image-dataset",
+            "name": "Recraft image dataset",
+            "company": "Recraft",
+            "category": "ai-crawler"
+        },
+        {
+            "pattern": "AbliterantBot",
+            "name": "AbliterantBot",
+            "company": "Abliterant",
+            "category": "ai-crawler"
+        },
+        {
+            "pattern": "ClueWeb-Crawler",
+            "name": "ClueWeb Crawler",
+            "company": "Carnegie Mellon University",
+            "category": "ai-crawler"
+        },
+        {
+            "pattern": "SpiderLing",
+            "name": "SpiderLing",
+            "company": "Sketch Engine",
+            "category": "ai-crawler"
+        },
+        {
+            "pattern": "llmstxtcrawler",
+            "name": "llmstxtcrawler",
+            "company": "llmstxt.rocks",
+            "category": "ai-crawler"
+        },
+        {
+            "pattern": "ibou-search",
+            "name": "ibou-search",
+            "company": "ibou",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "ElamurBot",
+            "name": "ElamurBot",
+            "company": "Elamur",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "LoadedBot",
+            "name": "LoadedBot",
+            "company": "Loaded",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "FindgBot",
+            "name": "FindgBot",
+            "company": "Findg",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "Trellisbot",
+            "name": "TrellisBot",
+            "company": "TrellisSearch",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "CGMSearchBot",
+            "name": "CGMSearchBot",
+            "company": "CGMIMM",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "AstianGOBot",
+            "name": "AstianGOBot",
+            "company": "Astian",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "interCrawlerBot",
+            "name": "interCrawlerBot",
+            "company": "interPost",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "LanternBot",
+            "name": "LanternBot",
+            "company": "Lantern",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "SerbisSearchBot",
+            "name": "SerbisSearchBot",
+            "company": "Serbis",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "IdarusBot",
+            "name": "IdarusBot",
+            "company": "Idarus",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "MonacoSearchBot",
+            "name": "MonacoSearchBot",
+            "company": "Monaco Search",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "Uruky Site Search",
+            "name": "Uruky Site Search",
+            "company": "Uruky",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "FindnexBot",
+            "name": "FindnexBot",
+            "company": "Findnex",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "dksearch-bot",
+            "name": "dksearch-bot",
+            "company": "Ordbogen",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "YioopBot",
+            "name": "YioopBot",
+            "company": "Yioop",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "rawweb-bot",
+            "name": "rawweb-bot",
+            "company": "RawWeb",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "SextantBot",
+            "name": "SextantBot",
+            "company": "Sextant",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "Jambot/",
+            "name": "Jambot",
+            "company": "Jambot",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "mwmbl",
+            "name": "Mwmbl",
+            "company": "Mwmbl",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "Yeti/",
+            "name": "Yeti",
+            "company": "Naver",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "Nutch",
+            "name": "Apache Nutch",
+            "company": "Apache",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "(Gort)",
+            "name": "Gort",
+            "company": "unknown",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "SunriseTranscriptionReach",
+            "name": "SunriseTranscriptionReach",
+            "company": "Sunrise Transcription",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "MomentLeadsBot",
+            "name": "Moment Leads",
+            "company": "Moment Leads",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "Moment Leads",
+            "name": "Moment Leads",
+            "company": "Moment Leads",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "LeadFinderBot",
+            "name": "LeadFinderBot",
+            "company": "unknown",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "Dataprovider.com",
+            "name": "Dataprovider.com",
+            "company": "Dataprovider",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "Pandalytics",
+            "name": "Pandalytics",
+            "company": "DomainsBot",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "HubSpot Crawler",
+            "name": "HubSpot Crawler",
+            "company": "HubSpot",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "mentions-app",
+            "name": "mentions-app",
+            "company": "Mentions",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "CheckMarkNetwork",
+            "name": "CheckMark Network",
+            "company": "CheckMark Network",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "NetcraftSurveyAgent",
+            "name": "Netcraft Survey",
+            "company": "Netcraft",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "serpstatbot",
+            "name": "serpstatbot",
+            "company": "Serpstat",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "AgentFitBot",
+            "name": "AgentFitBot",
+            "company": "agentfit.dev",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "SEOlvl",
+            "name": "SEOlvl",
+            "company": "SEOlvl",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "KakaoBot",
+            "name": "KakaoBot",
+            "company": "Kakao",
+            "category": "social-preview"
+        },
+        {
+            "pattern": "WebexTeams",
+            "name": "Webex Teams",
+            "company": "Cisco",
+            "category": "social-preview"
+        },
+        {
+            "pattern": "BriskBot",
+            "name": "BriskBot",
+            "company": "brisk.news",
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "DaypopBot",
+            "name": "DaypopBot",
+            "company": "Daypop",
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "Downread/",
+            "name": "Downread",
+            "company": "Downread",
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "Caterpillar/",
+            "name": "Caterpillar",
+            "company": "masukomi",
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "km-radar",
+            "name": "km-radar",
+            "company": "km-radar",
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "ai-news-aggregator",
+            "name": "ai-news-aggregator",
+            "company": "grove-platform",
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "(RSS digest)",
+            "name": "RSS digest",
+            "company": "unknown",
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "Instapaper",
+            "name": "Instapaper",
+            "company": "Instapaper",
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "RSSAmplifierBot",
+            "name": "RSS Amplifier",
+            "company": "RSS Amplifier",
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "rssamplifier",
+            "name": "RSS Amplifier",
+            "company": "RSS Amplifier",
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "FreshDiscovery",
+            "name": "FreshDiscovery",
+            "company": "FreshRSS",
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "READAR/",
+            "name": "READAR",
+            "company": "Metcalfe Creative Labs",
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "Keryx/",
+            "name": "Keryx",
+            "company": "Keryx",
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "Wagging/",
+            "name": "Wagging",
+            "company": "Wagging",
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "NetsurferBot",
+            "name": "NetsurferBot",
+            "company": "Netsurfer",
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "zgrab",
+            "name": "zgrab",
+            "company": "ZMap Project",
+            "category": "scanner"
+        },
+        {
+            "pattern": "masscan",
+            "name": "masscan",
+            "company": "Robert Graham",
+            "category": "scanner"
+        },
+        {
+            "pattern": "Nuclei",
+            "name": "Nuclei",
+            "company": "ProjectDiscovery",
+            "category": "scanner"
+        },
+        {
+            "pattern": "Nikto",
+            "name": "Nikto",
+            "company": "CIRT.net",
+            "category": "scanner"
+        },
+        {
+            "pattern": "sqlmap",
+            "name": "sqlmap",
+            "company": "sqlmap",
+            "category": "scanner"
+        },
+        {
+            "pattern": "WPScan",
+            "name": "WPScan",
+            "company": "WPScan",
+            "category": "scanner"
+        },
+        {
+            "pattern": "Nmap Scripting Engine",
+            "name": "Nmap",
+            "company": "Nmap Project",
+            "category": "scanner"
+        },
+        {
+            "pattern": "CensysInspect",
+            "name": "CensysInspect",
+            "company": "Censys",
+            "category": "scanner"
+        },
+        {
+            "pattern": "Expanse, a Palo Alto Networks company",
+            "name": "Expanse",
+            "company": "Palo Alto Networks",
+            "category": "scanner"
+        },
+        {
+            "pattern": "l9explore",
+            "name": "LeakIX",
+            "company": "LeakIX",
+            "category": "scanner"
+        },
+        {
+            "pattern": "l9tcpid",
+            "name": "LeakIX",
+            "company": "LeakIX",
+            "category": "scanner"
+        },
+        {
+            "pattern": "leakix.net",
+            "name": "LeakIX",
+            "company": "LeakIX",
+            "category": "scanner"
+        },
+        {
+            "pattern": "gobuster",
+            "name": "gobuster",
+            "company": "OJ Reeves",
+            "category": "scanner"
+        },
+        {
+            "pattern": "dirbuster",
+            "name": "DirBuster",
+            "company": "OWASP",
+            "category": "scanner"
+        },
+        {
+            "pattern": "Fuzz Faster U Fool",
+            "name": "ffuf",
+            "company": "ffuf",
+            "category": "scanner"
+        },
+        {
+            "pattern": "feroxbuster",
+            "name": "feroxbuster",
+            "company": "epi052",
+            "category": "scanner"
+        },
+        {
+            "pattern": "crusader-worker",
+            "name": "crusader-worker",
+            "company": "unknown",
+            "category": "scanner"
+        },
+        {
+            "pattern": "sppb-rce-poc",
+            "name": "SP Page Builder RCE probe",
+            "company": "unknown",
+            "category": "scanner"
+        },
+        {
+            "pattern": "NetSystemsResearch",
+            "name": "NetSystemsResearch",
+            "company": "Net Systems Research",
+            "category": "scanner"
+        },
+        {
+            "pattern": "InternetMeasurement",
+            "name": "InternetMeasurement",
+            "company": "driftnet.io",
+            "category": "scanner"
+        },
+        {
+            "pattern": "Odin; https://docs.getodin.com",
+            "name": "Odin",
+            "company": "Odin",
+            "category": "scanner"
+        },
+        {
+            "pattern": "GenomeCrawlerd",
+            "name": "GenomeCrawlerd",
+            "company": "Genome",
+            "category": "scanner"
+        },
+        {
+            "pattern": "CMS-Security-Auditor",
+            "name": "CMS-Security-Auditor",
+            "company": "unknown",
+            "category": "scanner"
+        },
+        {
+            "pattern": "cve-",
+            "name": "CVE probe",
+            "company": "unknown",
+            "category": "scanner"
+        },
+        {
+            "pattern": "wp2shell",
+            "name": "wp2shell",
+            "company": "unknown",
+            "category": "scanner"
+        },
+        {
+            "pattern": "PageBuilderCK-Scanner",
+            "name": "PageBuilderCK scanner",
+            "company": "unknown",
+            "category": "scanner"
+        },
+        {
+            "pattern": "HxC-Endpoint-Discovery",
+            "name": "HxC Endpoint Discovery",
+            "company": "unknown",
+            "category": "scanner"
+        },
+        {
+            "pattern": "redirect-scanner",
+            "name": "redirect-scanner",
+            "company": "unknown",
+            "category": "scanner"
+        },
+        {
+            "pattern": "/wp-admin/install.php",
+            "name": "WordPress install probe",
+            "company": "unknown",
+            "category": "scanner"
+        },
+        {
+            "pattern": "wildcat-threat-mcp",
+            "name": "wildcat-threat-mcp",
+            "company": "unknown",
+            "category": "scanner"
+        },
+        {
+            "pattern": "AgenstryBot",
+            "name": "Agenstry",
+            "company": "Agenstry",
+            "category": "ai-search"
+        },
+        {
+            "pattern": "agentcensus-crawler",
+            "name": "agentcensus",
+            "company": "agentcensus",
+            "category": "ai-search"
+        },
+        {
+            "pattern": "AnySearchUser",
+            "name": "AnySearchUser",
+            "company": "AnySearch",
+            "category": "ai-assistant"
+        },
+        {
+            "pattern": "RiverBot",
+            "name": "RiverBot",
+            "company": "River AI",
+            "category": "ai-crawler"
+        },
+        {
+            "pattern": "KosoBot",
+            "name": "KosoBot",
+            "company": "Koso",
+            "category": "ai-crawler"
+        },
+        {
+            "pattern": "CorpusBot",
+            "name": "CorpusBot",
+            "company": "corpus.blog",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "ev-crawler",
+            "name": "Headline crawler",
+            "company": "Headline",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "TechLeadsBot",
+            "name": "TechLeadsBot",
+            "company": "TechLeads",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "T2Bot",
+            "name": "T2Bot",
+            "company": "T2 Industries",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "AskRobotsBot",
+            "name": "AskRobotsBot",
+            "company": "AskRobots",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "IBEROBot",
+            "name": "IBEROBot",
+            "company": "IBERO",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "ForestEngine",
+            "name": "ForestEngine",
+            "company": "ForestEngine",
+            "category": "scanner"
+        },
+        {
+            "pattern": "InternetData.io",
+            "name": "InternetData.io",
+            "company": "InternetData",
+            "category": "scanner"
+        },
+        {
+            "pattern": "SERankingBacklinksBot",
+            "name": "SE Ranking Backlinks Bot",
+            "company": "SE Ranking",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "panscient",
+            "name": "Panscient",
+            "company": "Panscient",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "KamataBot",
+            "name": "KamataBot",
+            "company": "Kamata",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "MapTheNetBot",
+            "name": "MapTheNetBot",
+            "company": "MapTheNet",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "DomainMetaDataBot",
+            "name": "DomainMetaDataBot",
+            "company": "DomainMetaData",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "Kaupr/",
+            "name": "Kaupr",
+            "company": "Kaupr",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "Vercatus/",
+            "name": "Vercatus",
+            "company": "Vercatus",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "GrowthXBot",
+            "name": "GrowthXBot",
+            "company": "GrowthX",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "CitationTrackerBot",
+            "name": "CitationTrackerBot",
+            "company": "CitationTracker",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "DocumentationAI-AgentScore",
+            "name": "Documentation.AI Agent Score",
+            "company": "Documentation.AI",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "agent-readiness-index",
+            "name": "agent-readiness-index",
+            "company": null,
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "INETDEX-BOT",
+            "name": "INETDEX-BOT",
+            "company": "INETDEX",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "image-meta.com",
+            "name": "ImageMetaBot",
+            "company": "image-meta.com",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "IsonSearchBot",
+            "name": "IsonSearchBot",
+            "company": "IsonAI",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "HiraxSearchBot",
+            "name": "HiraxSearchBot",
+            "company": "Hirax",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "YepBot",
+            "name": "YepBot",
+            "company": "Ahrefs",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "SearchBot/0.1 (independent search engine",
+            "name": "SearchBot (independent search engine)",
+            "company": null,
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "FontScanBot",
+            "name": "FontScanBot",
+            "company": "Fontscan",
+            "category": "scanner"
+        },
+        {
+            "pattern": "Assetnote",
+            "name": "Assetnote",
+            "company": "Assetnote",
+            "category": "scanner"
+        },
+        {
+            "pattern": "(personal certificate monitor)",
+            "name": "certificate monitor",
+            "company": null,
+            "category": "monitoring"
+        },
+        {
+            "pattern": "HTML Proofer",
+            "name": "HTML Proofer",
+            "company": null,
+            "category": "monitoring"
+        },
+        {
+            "pattern": "Miravi-Reachability",
+            "name": "Miravi",
+            "company": "Miravi",
+            "category": "monitoring"
+        },
+        {
+            "pattern": "PubSub-revival",
+            "name": "PubSub",
+            "company": "PubSub",
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "TANKbot",
+            "name": "TANKbot",
+            "company": "TANK",
+            "category": "ai-crawler"
+        },
+        {
+            "pattern": "Defuddle/",
+            "name": "Defuddle",
+            "company": null,
+            "category": "agent"
+        },
+        {
+            "pattern": "KagiTranslatePreview",
+            "name": "Kagi Translate",
+            "company": "Kagi",
+            "category": "ai-assistant"
+        },
+        {
+            "pattern": "firecrawl-search",
+            "name": "Firecrawl Search",
+            "company": "Firecrawl",
+            "category": "ai-assistant"
+        },
+        {
+            "pattern": "(contact@keenable.ai)",
+            "name": "Keenable needle",
+            "company": "Keenable",
+            "category": "ai-search"
+        },
+        {
+            "pattern": "SeltzSitemapFetcher",
+            "name": "SeltzSitemapFetcher",
+            "company": "Seltz",
+            "category": "ai-search"
+        },
+        {
+            "pattern": "AIWebIndex-Agent",
+            "name": "AIWebIndex-Agent",
+            "company": "Lyrenth",
+            "category": "ai-assistant"
+        },
+        {
+            "pattern": "AIWebIndex/",
+            "name": "AIWebIndex",
+            "company": "Lyrenth",
+            "category": "ai-search"
+        },
+        {
+            "pattern": "TrainingDataFoundationBot",
+            "name": "TrainingDataFoundationBot",
+            "company": null,
+            "category": "ai-crawler"
+        },
+        {
+            "pattern": "IrisBot/",
+            "name": "IrisBot",
+            "company": "Iris",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "NoahBot",
+            "name": "NoahBot",
+            "company": "Noah Wire",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "CarpathianBot",
+            "name": "CarpathianBot",
+            "company": "Carpathian",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "BlogSearchBot",
+            "name": "BlogSearchBot",
+            "company": "blogsearch.io",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "Wrenni_Spider",
+            "name": "Wrenni_Spider",
+            "company": "Wrenni",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "SEOkicks",
+            "name": "SEOkicks",
+            "company": "SEOkicks",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "RankCitedBot",
+            "name": "RankCitedBot",
+            "company": "RankCited",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "SaaSBrowserBot",
+            "name": "SaaSBrowserBot",
+            "company": "SaaS Browser",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "DataInsideBot",
+            "name": "DataInsideBot",
+            "company": "DataInside",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "AgentDataBot",
+            "name": "AgentDataBot",
+            "company": "AgentData",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "BoehmBot",
+            "name": "BoehmBot",
+            "company": "böhm systems",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "NetAPI/",
+            "name": "NetAPI Bot",
+            "company": "NetAPI",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "OusanBot",
+            "name": "OusanBot",
+            "company": "Ousan",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "FindFiles.net-LinkChecker",
+            "name": "FindFiles.net LinkChecker",
+            "company": "FindFiles.net",
+            "category": "monitoring"
+        },
+        {
+            "pattern": "sitewatch/1.0; contract-address monitor",
+            "name": "sitewatch",
+            "company": null,
+            "category": "monitoring"
+        },
+        {
+            "pattern": "tphotobot",
+            "name": "tphotobot",
+            "company": "estidraft",
+            "category": "scanner"
+        },
+        {
+            "pattern": "wpbot/",
+            "name": "wpbot",
+            "company": null,
+            "category": "scanner"
+        },
+        {
+            "pattern": "FeedbagelBot",
+            "name": "FeedBagel",
+            "company": "FeedBagel",
+            "category": "feed-reader"
+        },
+        {
+            "pattern": "WOXABot",
+            "name": "WOXABot",
+            "company": "WOXA",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "SofyaBot",
+            "name": "SofyaBot",
+            "company": "Sofya",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "AprycoBot",
+            "name": "AprycoBot",
+            "company": "Apryco",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "Wanderwhim-FeedBot",
+            "name": "Wanderwhim",
+            "company": "Wanderwhim",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "BingPreview",
+            "name": "BingPreview",
+            "company": "Microsoft",
+            "category": "search-crawler"
+        },
+        {
+            "pattern": "dulenobot",
+            "name": "dulenobot",
+            "company": "duleno",
+            "category": "ai-search"
+        },
+        {
+            "pattern": "mirendil-ore",
+            "name": "mirendil-ore",
+            "company": "Mirendil",
+            "category": "ai-crawler"
+        },
+        {
+            "pattern": "+https://ora.ai/bot",
+            "name": "OraBot",
+            "company": "Ora",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "TrustedByPeople.com Bot",
+            "name": "TrustedByPeople.com Bot",
+            "company": "TrustedByPeople",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "VelenPublicWebCrawler",
+            "name": "Velen",
+            "company": "Hunter",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "webatlabot",
+            "name": "webatlabot",
+            "company": "webatla",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "InReachBot",
+            "name": "InReachBot",
+            "company": "InReach Ventures",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "FossickBot",
+            "name": "FossickBot",
+            "company": "FirstSited",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "CrawlCove-Crawler",
+            "name": "Crawl Cove",
+            "company": "Crawl Cove",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "+https://devrelyard.com",
+            "name": "YardBot",
+            "company": "Yard",
+            "category": "seo-bot"
+        },
+        {
+            "pattern": "AcumonDomainAssurance",
+            "name": "Acumon Domain Assurance",
+            "company": "Acumon",
+            "category": "monitoring"
+        },
+        {
+            "pattern": "Stripebot",
+            "name": "Stripebot",
+            "company": "Stripe",
+            "category": "monitoring"
+        },
+        {
+            "pattern": "mcpsee-observatory",
+            "name": "mcpsee",
+            "company": "mcpsee",
+            "category": "scanner"
+        },
+        {
+            "pattern": "WP-Safe-Scanner",
+            "name": "WP-Safe-Scanner",
+            "company": "unknown",
+            "category": "scanner"
+        }
+    ]
+}
+;

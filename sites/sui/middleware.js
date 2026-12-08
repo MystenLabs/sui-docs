@@ -7,6 +7,9 @@
 // See:
 // https://developers.cloudflare.com/fundamentals/reference/markdown-for-agents/
 
+import { createClassifier } from './vendor/agent-traffic-classifier/classify.js';
+import { createSignalClassifier } from './vendor/agent-traffic-classifier/signals.js';
+
 export const config = {
   // Doc pages, plus the markdown, llms.txt, robots.txt and sitemap files that
   // agents fetch, so those requests are counted. Not static assets or API routes.
@@ -84,9 +87,64 @@ export function pathFormat(path) {
 export const SUBREQUEST_HEADER = 'x-agent-subrequest';
 
 export function logAgentHit(request, hit, format) {
+  logAgentShadow(request, hit, format);
   if (!hit || !format || request.headers.get(SUBREQUEST_HEADER)) return;
   const path = new URL(request.url).pathname;
   console.log(`agent-hit ${JSON.stringify({ agent: hit.agent, purpose: hit.purpose, format, path: path.slice(0, 300) })}`);
+}
+// -----------------------------------------------------------------------------
+
+// --- Second opinion (agent-shadow) ------------------------------------------
+// agent-traffic-classifier (vendor/agent-traffic-classifier, 0.10.0) also reads
+// the request headers, so it can name coding agents that send a browser user
+// agent, which the list above can't. For now it only logs: one `agent-shadow`
+// line wherever either classifier sees an agent, with both verdicts, so the
+// dashboard can measure what the list misses before anything changes. It logs
+// verdicts only, never headers or IP addresses.
+
+const classifyUa = createClassifier();
+const { classifySignalEntry } = createSignalClassifier();
+
+// The library reads headers by their usual spelling ("User-Agent",
+// "X-Conversation-Id"); the edge runtime gives them lowercased.
+const titleCase = (name) => name.replace(/(^|-)([a-z])/g, (_, dash, c) => dash + c.toUpperCase());
+
+/** The library's verdict on one request: its user-agent category and its header-based agent check. */
+export function shadowVerdict(request) {
+  const headers = {};
+  for (const [name, value] of request.headers) headers[titleCase(name)] = value;
+  const ua = classifyUa(headers['User-Agent'] || '');
+  const signal = classifySignalEntry({
+    ip: '',
+    timestamp: Math.floor(Date.now() / 1000),
+    domain: new URL(request.url).hostname,
+    headers,
+    trigger: (headers.Accept || '').includes('text/markdown') ? 'content-negotiation' : 'page',
+  });
+  return {
+    category: ua.category,
+    name: ua.botName,
+    company: ua.botCompany,
+    // The header check's agent, if it found one. A non-agent label such as
+    // spoofed-browser is kept apart: real browsers can draw it, so it must not
+    // decide whether a line is logged.
+    signal: signal.isAgent ? (signal.name || 'unnamed agent') : null,
+    signalLabel: signal.isAgent ? null : (signal.category || null),
+  };
+}
+
+const isAgentVerdict = (v) => v.signal !== null || v.category === 'agent' || v.category.startsWith('ai-');
+
+export function logAgentShadow(request, hit, format) {
+  if (!format || request.headers.get(SUBREQUEST_HEADER)) return;
+  try {
+    const atc = shadowVerdict(request);
+    if (!hit && !isAgentVerdict(atc)) return;
+    const path = new URL(request.url).pathname;
+    console.log(`agent-shadow ${JSON.stringify({ list: hit ? { agent: hit.agent, purpose: hit.purpose } : null, atc, format, path: path.slice(0, 300) })}`);
+  } catch {
+    // A second opinion must never break a page.
+  }
 }
 // -----------------------------------------------------------------------------
 
