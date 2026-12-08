@@ -62,7 +62,7 @@ verified_against: '@mysten/deepbook-v3 2.7.0 (ts-sdks 26f6fdfa) and 2.8.0 (ts-sd
 
 The account functions create a trader's shared `AccountWrapper`, move USDC in and out of it, and attach a builder code, and the `/account` subpath exposes the account primitive underneath for transactions you compose yourself. [Accounts and Custody](/onchain-finance/deepbook/deepbook-predict/contract-information/predict-manager) explains the custody mechanism: the wrapper, the `Auth` hot potato, settlement, and the account events.
 
-The `client.predict` calls assume the client from [DeepBook Predict SDK](/onchain-finance/deepbook/deepbook-predict-sdk#client).
+The `client.predict` calls assume the client from [DeepBook Predict SDK](/onchain-finance/deepbook/deepbook-predict-sdk).
 
 ## How do I derive the wrapper ID? {#wrapper-id}
 
@@ -104,7 +104,7 @@ To derive the ID from the account package IDs alone, without a Predict configura
 
 ## Account functions {#account-functions}
 
-Each account builder returns a new, unsigned `Transaction` that holds only that builder's commands, so you sign and execute each one separately. To combine account commands with others in a single programmable transaction block (PTB), use the [`/account` subpath](#account-subpath) or the composition helpers in [DeepBook Predict SDK](/onchain-finance/deepbook/deepbook-predict-sdk#compose).
+Each account builder returns a new, unsigned `Transaction` that holds only that builder's commands, so you sign and execute each one separately. To combine account commands with others in a single programmable transaction block (PTB), use the [`/account` subpath](#account-subpath) or the composition helpers in [DeepBook Predict SDK](/onchain-finance/deepbook/deepbook-predict-sdk).
 
 `tx.deposit` and `tx.withdraw` mint an `Auth` bound to the transaction sender: a hot potato value that proves owner authority and that the next account-loading call in the same transaction must consume. The contract aborts with `EInvalidOwner` unless the sender owns the account, so the owner must sign them. [The `Auth` hot potato](/onchain-finance/deepbook/deepbook-predict/contract-information/predict-manager) describes that check.
 
@@ -217,7 +217,7 @@ Decode either result with [`decode.builderCode`](#decode-builder-code).
 
 ## How do I create a builder code and claim its fees? {#operate-builder-code}
 
-The functions above are for the account that carries a code. On Mainnet, create codes with version 2.13.0 or later, as [DeepBook Predict SDK](/onchain-finance/deepbook/deepbook-predict-sdk#client) explains. The setters and the fee claim have no version gate, so they also work through an older release. Nothing in `client.predict` serves the code's owner: no facade builder creates a code or claims its fees. Compose both from the generated bindings that the `/predict` subpath exports, `registryMoveCalls` and `builderCodeMoveCalls`, with `toGeneratedConfig` supplying the shared objects:
+The functions above are for the account that carries a code. On Mainnet, create codes with version 2.13.0 or later, as [DeepBook Predict SDK](/onchain-finance/deepbook/deepbook-predict-sdk) explains. The setters and the fee claim have no version gate, so they also work through an older release. Nothing in `client.predict` serves the code's owner: no facade builder creates a code or claims its fees. Compose both from the generated bindings that the `/predict` subpath exports, `registryMoveCalls` and `builderCodeMoveCalls`, with `toGeneratedConfig` supplying the shared objects:
 
 ```ts
 import {
@@ -447,7 +447,7 @@ It takes these parameters:
 - `coin`: The received coin's object ID, or a `Receiving` input.
 - `coinType`: The fully qualified type of that coin.
 
-Both throw when the configuration has no `accountPackageIdLatest`, the account version 2 call target. Versions 2.10.0 and 2.11.0 record it for Testnet only, so on Mainnet use version 2.13.0 or later. [Deposit and withdraw](/onchain-finance/deepbook/deepbook-predict/contract-information/predict-manager#deposit-and-withdraw) covers the Move calls.
+Both methods call the account version 2 call target, which the configuration records as `accountPackageIdLatest`, separate from the base `accountPackageId` that the other `AccountContract` builders use. Both throw when the configuration has no `accountPackageIdLatest`, so that field tells you whether your SDK version can reach account version 2 on a network. Versions 2.10.0 and 2.11.0 record it for Testnet only, so on Mainnet use version 2.13.0 or later. [Deposit and withdraw](/onchain-finance/deepbook/deepbook-predict/contract-information/predict-manager#deposit-and-withdraw) covers the Move calls.
 
 ### `AccountContract.withdrawFunds` {#account-contract-withdraw-funds}
 
