@@ -13,6 +13,14 @@ keywords:
   - transaction blocks
   - transactions as arguments
   - passing transactions
+  - sui client ptb
+  - cli ptb
+  - gas configuration
+  - offline build
+  - build transaction
+  - coin transfer
+  - tx.balance
+  - tx.coin
 goal:
   description: >-
     Reader can build programmable transaction blocks with the TypeScript SDK and
@@ -41,9 +49,6 @@ builder_paths:
     step: Construct payment PTB
     stage: Money Movement
     eval: covered
-builder_paths_source:
-  dashboard: 'https://docs-analytics-dashboard.vercel.app/evals'
-  snapshot: '2026-07-10'
 questions:
   - How do I build a PTB with the TypeScript SDK?
   - How do I pass the result of one command into the next?
@@ -261,7 +266,7 @@ By default, the SDK automatically derives the gas budget by executing a dry-run 
 
 :::info
 
-Set the gas budget in MIST, not SUI. 1 SUI is 1,000,000,000 MIST, so `tx.setGasBudget(50_000_000)` caps the transaction at 0.05 SUI. Take the gas price of the PTB into account when choosing a value.
+Set the gas budget in MIST, not SUI. 1 SUI is 1,000,000,000 MIST, so `tx.setGasBudget(50_000_000)` caps the transaction at 0.05 SUI. If the budget is too low for the computation, the transaction fails with `InsufficientGas`, so use a dry run to estimate a value before you override the default.
 
 :::
 
@@ -383,7 +388,7 @@ tx.moveCall({
 | Error | Cause | Fix |
 |-------|-------|-----|
 | HTTP 504 (Gateway Timeout) | RPC node overloaded or unresponsive. | Retry with a different RPC endpoint or after a delay. |
-| `MoveAbort` in effects | Onchain logic failed (assertion, type mismatch). | Check the abort code against the Move module source. |
+| `MoveAbort` in effects | Onchain logic failed (assertion, type mismatch). | Fetch the transaction effects with `getTransaction`, as shown in [`waitForTransaction`](#waitfortransaction), then check the abort code against the Move module source. |
 | `InsufficientGas` | Gas budget too low for the computation. | Increase `setGasBudget()` or use dry-run to estimate. |
 
 ### `waitForTransaction`

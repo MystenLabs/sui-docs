@@ -12,6 +12,10 @@ keywords:
   - regulated coins
   - coin registry
   - currency registry
+  - TreasuryCap
+  - CoinMetadata
+  - address balances
+  - gas smashing
 goal:
   description: Reader can create a coin using the Coin standard, mint an initial supply, and understand the difference between address balances and coin objects for holding fungible assets on Sui.
   requires:
@@ -35,9 +39,6 @@ builder_paths:
     step: Custom coin creation
     stage: Move Contract
     eval: covered
-builder_paths_source:
-  dashboard: 'https://docs-analytics-dashboard.vercel.app/evals'
-  snapshot: '2026-07-10'
 questions:
   - 'How do I create fungible tokens: coin standard?'
   - How do I use the coin standard?
@@ -107,7 +108,7 @@ Sui supports two ways to hold fungible assets: address balances and coin objects
 
 ## What are address balances?
 
-Address balances provide a canonical balance for each coin type tied directly to a Sui address. Funds sent through `send_funds` merge automatically into a single balance per coin type, with no object management required.
+Address balances provide a canonical balance for each coin type tied directly to a Sui address. Funds sent through `coin::send_funds` or `balance::send_funds` merge automatically into a single balance per coin type, with no object management required.
 
 Key advantages of address balances:
 
@@ -142,11 +143,11 @@ You can convert coin objects into an address balance at any time by calling `coi
 
 ## What is gas smashing?
 
-When executing a transaction, you can provide multiple coins as gas payment rather than a single coin. This feature, known as gas smashing, automatically merges the provided coins into the first coin you list in the payment vector, so the order in which you supply the coins determines which coin remains. That merged coin, minus the gas budget, is then available inside the transaction for use in any command. If unused, it returns to the sender.
+When executing a transaction, you can provide multiple coins as gas payment rather than a single coin. This feature, known as gas smashing, applies when the transaction executes: Sui smashes all of the provided coins into the first coin you list and deducts the gas fee from it, whether or not execution succeeds, so the order in which you supply the coins determines which coin remains. That merged coin, minus the gas budget, is then available inside the transaction for use in any command. If unused, it returns to the sender.
 
-Gas smashing applies only to `Coin<SUI>` objects, because SUI is the only coin type accepted for gas payment.
+Gas smashing applies only to `Coin<SUI>` objects, because SUI is the only coin type accepted for gas payment. After execution completes, Sui credits any storage rebate from the deleted coins and the remaining balance after gas deduction to the first coin.
 
-You can provide as many coins as you want (up to a maximum defined in the protocol configuration). Gas smashing is a useful tool when you need to consolidate SUI coins as part of a transaction.
+You can smash at most 256 coins in a single PTB. Transactions with more than 256 gas coins fail. Gas smashing is a useful tool when you need to consolidate SUI coins as part of a transaction.
 
 :::tip
 

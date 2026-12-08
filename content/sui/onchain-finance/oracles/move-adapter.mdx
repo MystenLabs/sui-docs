@@ -56,7 +56,7 @@ builder_paths:
 
 Reading a provider feed directly scatters two concerns across every call site: the provider's data shape, and the safety checks. An adapter collapses both into one module. Consumers call the adapter, never the provider, so the price shape and every guard live in one place, and swapping or adding a provider never touches a consumer.
 
-The reference module lives in `examples/oracle-adapter/move`. It builds and its tests pass against the real Pyth Testnet package with `sui move test`.
+The reference module lives in `examples/oracle-adapter/move`, with the adapter in `sources/price_adapter.move` and its tests in `tests/price_adapter_tests.move`. It builds and its tests pass against the real Pyth Testnet package with `sui move test`.
 
 ## What price type does the adapter return?
 
@@ -86,13 +86,13 @@ Pyth reports a price with a confidence interval. A wide interval means the sourc
 
 ## How do I fall back to a second feed without aborting?
 
-Move cannot catch an abort, so a fallback cannot wrap the checked reader in a try. Instead, `price_or_fallback` works in three steps:
+Move module code cannot catch an abort, so a fallback inside the module cannot wrap the checked reader in a try. Instead, `price_or_fallback` works in three steps:
 
 1. Read the primary with the unchecked `get_price_unsafe`.
 2. Test the primary's freshness without aborting; if it is fresh, use it.
 3. If the primary is stale, call the checked reader on the fallback, which aborts if the fallback is stale too.
 
-A consumer gets a fresh price or a clear abort, never a silently stale one, and the defined behavior when both feeds are stale is to pause, not guess.
+A consumer gets a fresh price or a clear abort (a stale checked read aborts with `pyth::check_price_is_fresh` error code `3`), never a silently stale one, and the defined behavior when both feeds are stale is to pause, not guess.
 
 `price_or_fallback` implements these three steps:
 
@@ -102,7 +102,7 @@ A consumer gets a fresh price or a clear abort, never a silently stale one, and 
 
 A Move test cannot mint a `PriceInfoObject`, so Testnet execution verifies the reads that touch one. Unit tests cover the guard logic and normalization on constructed prices, one test per branch: fresh and stale, confidence within and over the bound, deviation within and over, and a rejected negative and zero price.
 
-The test below covers the branch where confidence is over the bound:
+The `confidence_blowout_aborts` test in `tests/price_adapter_tests.move` covers the branch where confidence is over the bound:
 
 <ImportContent source="examples/oracle-adapter/move/tests/price_adapter_tests.move" mode="code" fun="confidence_blowout_aborts" />
 
@@ -115,6 +115,6 @@ sui move test
 
 ## How do I add a second provider?
 
-The `Price` type and the guards name no provider, so a Switchboard reader is an additive `price_from_switchboard` that returns the same `Price` and reuses the same guards. Consumers never change. The one difference to absorb in the reader: Switchboard's `current_result` does not gate on age, so a Switchboard reader applies `assert_fresh` itself where the Pyth reader relies on `get_price_no_older_than`.
+The `Price` type and the guards name no provider, so a second provider's reader is an additive function, such as `price_from_<provider>`, that returns the same `Price` and reuses the same guards. Consumers never change. If the provider's read function does not reject stale prices, the reader applies `assert_fresh` itself where the Pyth reader relies on `get_price_no_older_than`.
 
 With the read behind a safe interface, the remaining work is deciding what each consumer additionally requires, and how to keep push feeds fresh: [Oracle safety for high-stakes consumers](/onchain-finance/oracles/oracle-safety).

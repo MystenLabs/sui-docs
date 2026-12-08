@@ -503,7 +503,7 @@ Self-host the proving service when you need full control over proof generation, 
 
 :::info Prover resource requirements
 
-The backend service (`mysten/zklogin:prover-stable`) is compute-heavy. Use at least **16 cores and 16 GB RAM**. Weaker instances can cause timeout errors (`Call to rapidsnark service took longer than 15s`). Adjust with `PROVER_TIMEOUT=30` for a 30-second timeout.
+The backend service (`mysten/zklogin:prover-stable`) is compute-heavy. Use at least **16 cores and 16GB RAM**. Weaker instances can cause timeout errors (`Call to rapidsnark service took longer than 15s`). Adjust with `PROVER_TIMEOUT=30` for a 30-second timeout.
 
 Set `DEBUG=zkLogin:info,jwks` in production. Using `DEBUG=*` turns on all logs, some of which contain personally identifiable information (PII).
 
@@ -630,7 +630,7 @@ Do not try to renew by requesting a fresh JWT with a refresh token. A JWT from a
 
 ## How much prover capacity do I need?
 
-zkLogin proofs take longer to generate than traditional signatures. The Mysten Labs prover typically returns a proof in about 3 seconds on a machine with 16 vCPUs and 64 GB RAM.
+zkLogin proofs take longer to generate than traditional signatures. The Mysten Labs prover typically returns a proof in about 3 seconds on a machine with 16 vCPUs and 64GB RAM.
 
 The right capacity metric is **active user sessions**, not individual signatures, because you cache and reuse each proof across a session. For example, 1 million daily active sessions with evenly distributed traffic requires roughly 1–2 requests per second (RPS) from the prover.
 
@@ -643,7 +643,7 @@ The Mysten Labs prover auto-scales for traffic surges. If you expect a spike in 
 | CORS error when calling prover | Frontend calling prover directly | Proxy prover calls through your backend |
 | `InvalidSignature` from network | Ephemeral key expired (epoch > `maxEpoch`) | Generate a new key pair, re-authenticate, get a new zero-knowledge proof |
 | `InvalidSignature` from network | Nonce mismatch between JWT and signing key | Ensure you sign with the same ephemeral key pair used to compute the nonce |
-| Prover timeout (`took longer than 15s`) | Prover machine is underpowered | Use at least 16 cores and 16 GB RAM, or increase `PROVER_TIMEOUT` |
+| Prover timeout (`took longer than 15s`) | Prover machine is underpowered | Use at least 16 cores and 16GB RAM, or increase `PROVER_TIMEOUT` |
 | Salt service returns different address | `aud` or `iss` changed | The address depends on `sub` + `iss` + `aud` + `salt`. Any change produces a different address. |
 | User locked out of address | Salt lost | Salt loss is permanent. Ensure your salt service has backups and recovery procedures. |
 

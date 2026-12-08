@@ -1,33 +1,91 @@
 ---
 title: RPC and Data Providers
 description: >-
-  Third-party providers offering Sui gRPC, GraphQL RPC, and Archival Store and
-  Service endpoints.
+  Choose an RPC provider for a production Sui app. Compare the Sui Foundation
+  public endpoints with third-party gRPC, GraphQL RPC, and Archival providers,
+  and set up failover between them.
 keywords:
-  - rpc
+  - rpc providers
+  - production rpc
   - grpc
   - graphql
-  - archival
-  - providers
-  - data access
-  - endpoints
+  - failover
+  - mainnet
+  - testnet
+  - devnet
+  - node providers
+goal:
+  description: >-
+    Reader can choose RPC providers for a production Sui app, knowing which
+    interfaces and networks each serves, and can fail over between endpoints
+  requires:
+    - has_frontmatter:
+        - title
+        - description
+        - keywords
+      label: Has required frontmatter fields
+    - links_to:
+        - /references/sui-api/rpc-best-practices
+        - /develop/accessing-data/grpc
+        - /develop/accessing-data/graphql
+      label: Links to best practices and interface overviews
+    - pattern: '```'
+      min: 1
+      label: Has a failover code example
+    - has_questions: true
+      label: Needs questions for AI search visibility
+    - has_answer: true
+      label: Needs answer summary for AI citation
 questions:
-  - Which providers offer Sui RPC endpoints?
-  - Where can I get a hosted Sui gRPC or GraphQL endpoint?
+  - Which RPC provider should I use for a production Sui app?
+  - Can I use the public Sui full nodes in production?
+  - Which providers offer Sui gRPC and GraphQL endpoints?
+  - Which Sui providers offer dedicated nodes?
+  - How do I fail over between Sui RPC providers?
 answer: >-
-  Third-party providers offering Sui gRPC, GraphQL RPC, and Archival Store and
-  Service endpoints.
+  For a production Sui app, use a third-party RPC provider or your own full
+  node, and configure at least 2 endpoints so you can fail over. The Sui
+  Foundation public endpoints are rate limited and meant for development and
+  testing. Many providers serve Sui gRPC on Mainnet and Testnet, and several
+  also serve GraphQL RPC and Archival endpoints. Sui full nodes no longer
+  serve JSON-RPC.
 ---
 
-Third-party infrastructure providers operate Sui [gRPC](/develop/accessing-data/grpc), [GraphQL RPC](/develop/accessing-data/graphql/graphql-rpc), and [Archival Store and Service](/develop/accessing-data/archival-store) endpoints that you can use instead of running your own nodes. Each provider offers different network coverage, rate limits, and pricing plans.
+For a production Sui app, use a third-party RPC provider or run your own full node, and configure at least 2 endpoints so your app keeps working when one fails. The Sui Foundation public endpoints are rate limited and meant for development and testing.
 
-:::info Sui Foundation public endpoints
+Sui serves data through 2 interfaces, and a provider can offer either or both:
 
-The Sui Foundation operates public-good gRPC, GraphQL, and Archival endpoints on Mainnet, Testnet, and Devnet (gRPC only) with strict rate limits. These endpoints are suitable for development and testing but **not for production workloads**. Use a third-party provider or run your own infrastructure for production.
+- **[gRPC](/develop/accessing-data/grpc):** The full node API. Use it for low-latency reads, transaction execution and simulation, and streaming checkpoints, transactions, and events through `SubscriptionService`.
+- **[GraphQL RPC](/develop/accessing-data/graphql):** An indexed API for flexible, filtered, and historical queries that combine objects, transactions, events, and balances in 1 request.
 
-:::
+Full nodes keep a limited history. For older data, use an [Archival Store and Service](/develop/accessing-data/archival-store) endpoint. Sui full nodes no longer serve JSON-RPC. If your app still uses it, see the [JSON-RPC migration guide](/develop/accessing-data/json-rpc-migration).
 
-## Which providers offer Sui RPC endpoints?
+## Can I use the public Sui full nodes in production? {#public-endpoints}
+
+No. The Sui Foundation operates public endpoints that need no account or API key:
+
+| Interface | Mainnet | Testnet | Devnet |
+| --- | --- | --- | --- |
+| gRPC | `https://fullnode.mainnet.sui.io:443` | `https://fullnode.testnet.sui.io:443` | `https://fullnode.devnet.sui.io:443` |
+| GraphQL RPC | `https://graphql.mainnet.sui.io/graphql` | `https://graphql.testnet.sui.io/graphql` | `https://graphql.devnet.sui.io/graphql` |
+| Archival Service | `archive.mainnet.sui.io:443` | `archive.testnet.sui.io:443` | N/A |
+
+These endpoints have strict rate limits and no uptime commitment. Use them to learn, prototype, and test. For a first project that uses only these endpoints, see [Build and Publish a Package](/getting-started/onboarding/hello-world). For production workloads, use a provider from the following sections or [run your own full node](/operators/full-node/sui-full-node).
+
+## Which RPC provider should I use for a production Sui app? {#choose-a-provider}
+
+No single provider fits every app. Narrow the list with the following questions, then confirm pricing, limits, and support terms on each provider's own pages:
+
+1. **Which interfaces do you need?** Backends, bots, and indexers usually need gRPC, including `SubscriptionService` for streaming. Frontends and analytics tools often need GraphQL RPC. Not every provider serves both.
+1. **Which networks?** Some providers serve only Mainnet. Choose one that also serves Testnet so your staging environment matches production.
+1. **Shared or dedicated?** Shared endpoints are cheaper and quick to start. Dedicated nodes give you isolated capacity and predictable latency under load.
+1. **Where are your users and servers?** Choose a provider with nodes in, or routing to, the regions where your backend runs.
+1. **Do you need history?** If you query data older than a full node keeps, choose a provider with an Archival endpoint, or use GraphQL RPC.
+1. **Which provider is your backup?** Pick 2 providers that do not share infrastructure, and [fail over](#failover) between them.
+
+For capacity planning, traffic estimates, and support expectations, see [RPC Best Practices](/references/sui-api/rpc-best-practices).
+
+## Which providers offer Sui RPC endpoints? {#providers}
 
 The following table lists providers that have enabled one or more of the current Sui data access interfaces. Check each provider's documentation for pricing, rate limits, and SLA details.
 
@@ -35,15 +93,88 @@ The following table lists providers that have enabled one or more of the current
 | --- | --- | --- | --- | --- |
 | [QuickNode](https://www.quicknode.com/docs/sui/api-overview) | Testnet, Mainnet | Mainnet | Mainnet | [Docs](https://www.quicknode.com/docs/sui/api-overview) |
 | [BlockPi](https://blockpi.io/chain/sui) | Testnet, Mainnet | Mainnet | Mainnet | [Docs](https://blockpi.io/chain/sui) |
-| [Ankr](https://www.ankr.com/docs/rpc-service/chains/chains-api/sui-grpc/) | Testnet, Mainnet | Mainnet | Mainnet | [Docs](https://www.ankr.com/docs/rpc-service/chains/chains-api/sui-grpc/) |
+| [Ankr](https://www.ankr.com/docs/rpc-service/chains/chains-api/sui/) | Testnet, Mainnet | Mainnet | Mainnet | [Docs](https://www.ankr.com/docs/rpc-service/chains/chains-api/sui/) |
 | [ZAN](https://zan.top/home/sui-data) | Testnet, Mainnet | Testnet, Mainnet | Testnet, Mainnet | [Docs](https://zan.top/home/sui-data) |
 | [Inodra](https://docs.inodra.com/gateways) | Testnet, Mainnet | Mainnet | Mainnet | [Docs](https://docs.inodra.com/gateways) |
 | [NodeInfra](https://docs.nodeinfra.com/) | Testnet, Mainnet | Mainnet | N/A | [Docs](https://docs.nodeinfra.com/) |
 | [Chainstack](https://chainstack.com/build-better-with-sui/) | Testnet, Mainnet | Mainnet | N/A | [Docs](https://docs.chainstack.com/docs/sui-tooling) |
 | [01.ro](https://01.ro/docs#rpc-sui) | Mainnet | Mainnet | N/A | [Docs](https://01.ro/docs#rpc-sui) |
-| [Triton One](https://triton.one/chains/sui) | Testnet, Mainnet | Mainnet | Mainnet | [Docs](https://triton.one/chains/sui) |
-| [Alchemy](https://www.alchemy.com/rpc/sui) | Mainnet | N/A | N/A | [Docs](https://www.alchemy.com/rpc/sui) |
-| [Dwellir](https://www.dwellir.com/networks/sui) | Mainnet | N/A | N/A | [Docs](https://www.dwellir.com/networks/sui) |
-| [Blockvision](https://docs.blockvision.org/reference/grpc-for-sui) | Testnet, Mainnet | N/A | N/A | [Docs](https://docs.blockvision.org/reference/grpc-for-sui) |
+| [Triton One](https://docs.triton.one/sui) | Testnet, Mainnet | Mainnet | Mainnet | [Docs](https://docs.triton.one/sui) |
+| [Alchemy](https://www.alchemy.com/rpc/sui) | Testnet, Mainnet | N/A | N/A | [Docs](https://www.alchemy.com/docs/reference/sui-grpc-quickstart) |
+| [Dwellir](https://www.dwellir.com/networks/sui) | Mainnet | N/A | N/A | [Docs](https://www.dwellir.com/docs/sui) |
+| [BlockVision](https://docs.blockvision.org/reference/grpc-for-sui) | Testnet, Mainnet | N/A | N/A | [Docs](https://docs.blockvision.org/reference/grpc-for-sui) |
 | [Natsai](https://natsai.xyz/product/sui-grpc/) | Mainnet | N/A | N/A | [Docs](https://natsai.xyz/product/sui-grpc/) |
-| [GetBlock](https://docs.getblock.io/api-reference/sui-sui) | Mainnet | N/A | N/A | [Docs](https://docs.getblock.io/api-reference/sui-sui) |
+| [Spectrum Nodes](https://spectrumnodes.com/networks/sui-rpc) | Mainnet | N/A | N/A | [Docs](https://spectrumnodes.com/docs/) |
+| [GetBlock](https://docs.getblock.io/api-reference/sui-sui) | Mainnet | N/A | Mainnet | [Docs](https://docs.getblock.io/api-reference/sui-sui) |
+| [dRPC](https://drpc.org/chainlist/sui-mainnet-rpc) | Mainnet | N/A | N/A | [Docs](https://drpc.org/docs/sui-api) |
+| [SwiftNodes](https://swiftnodes.io/sui-rpc) | Mainnet | Mainnet | N/A | [Docs](https://swiftnodes.io/sui-rpc) |
+
+## Which providers offer dedicated nodes, streaming, and regional endpoints? {#production-features}
+
+The following table summarizes what each provider's Sui documentation states about production features. A blank cell means the provider's Sui page does not say, not that the feature is missing. Ask the provider directly before you rely on it.
+
+| Provider | Shared or dedicated | gRPC streaming | Regions |
+| --- | --- | --- | --- |
+| [QuickNode](https://www.quicknode.com/docs/sui/api-overview) | | | gRPC Mainnet: EU, US. gRPC Testnet: EU. GraphQL: EU, US. Archive requests on Mainnet route automatically to archive nodes. |
+| [Ankr](https://www.ankr.com/docs/rpc-service/chains/chains-api/sui/) | Public endpoints without authentication, and Premium endpoints with a token. GraphQL and the gRPC Archive are Premium only. | Server-side streaming | EU, Americas, and APAC, with requests routed to the closest healthy region |
+| [Chainstack](https://chainstack.com/build-better-with-sui/) | Shared Global Node, and Dedicated Nodes on isolated resources | `SubscribeCheckpoints` | Global Node routes to the nearest available region |
+| [Alchemy](https://www.alchemy.com/docs/reference/sui-grpc-overview) | | `SubscriptionService` (checkpoints, transactions, events) | |
+| [BlockVision](https://docs.blockvision.org/reference/grpc-for-sui) | | `SubscribeCheckpoints` | |
+| [GetBlock](https://docs.getblock.io/api-reference/sui-sui) | Shared endpoints | `SubscribeCheckpoints` | Frankfurt and New York |
+| [01.ro](https://01.ro/docs#rpc-sui) | Public tier with no signup and no transaction execution, and a Premium tier with dedicated capacity | `SubscriptionService` | |
+| [Natsai](https://natsai.xyz/product/sui-grpc/) | API key required. Dedicated capacity on the Enterprise tier. | Streaming for events and checkpoints | |
+| [Inodra](https://docs.inodra.com/gateways) | Inodra-managed Sui nodes | Streaming through the gRPC gateway | |
+
+## How do I fail over between providers? {#failover}
+
+The TypeScript SDK does not switch endpoints for you. Create 1 client per endpoint and route each call through a helper that moves to the next endpoint when the current one is unavailable, too slow, or rate limiting you:
+
+```ts
+import { RpcError, SuiGrpcClient } from '@mysten/sui/grpc';
+
+// List endpoints in order of preference, with your primary provider first.
+const ENDPOINTS = [
+	'https://PRIMARY_PROVIDER_ENDPOINT',
+	'https://SECONDARY_PROVIDER_ENDPOINT',
+	'https://fullnode.mainnet.sui.io:443',
+];
+
+const clients = ENDPOINTS.map((baseUrl) => new SuiGrpcClient({ network: 'mainnet', baseUrl }));
+
+// Status codes that mean the endpoint is down, slow, or rate limiting you.
+const RETRYABLE = new Set(['UNAVAILABLE', 'DEADLINE_EXCEEDED', 'RESOURCE_EXHAUSTED']);
+
+export async function withFailover<T>(
+	call: (client: SuiGrpcClient, signal: AbortSignal) => Promise<T>,
+	timeoutMs = 3_000,
+): Promise<T> {
+	let lastError: unknown;
+	for (const client of clients) {
+		try {
+			return await call(client, AbortSignal.timeout(timeoutMs));
+		} catch (error) {
+			if (!(error instanceof RpcError) || !RETRYABLE.has(error.code)) throw error;
+			lastError = error;
+		}
+	}
+	throw lastError;
+}
+
+const { balance } = await withFailover((client, signal) =>
+	client.getBalance({ owner: '0x5', signal }),
+);
+console.log(balance.balance);
+```
+
+`SuiGrpcClient` reports a network failure as `UNAVAILABLE` and a call ended by `AbortSignal.timeout` as `DEADLINE_EXCEEDED`, so the helper moves on in both cases. Errors that mean the request itself is wrong, such as `NOT_FOUND` or `INVALID_ARGUMENT`, are thrown immediately, because another endpoint returns the same answer. Most providers require an API key or token header, so pass their transport options when you create each client.
+
+Apply the same pattern to each kind of call:
+
+- **Reads:** Retry on the next endpoint, as in the example.
+- **Transactions:** Sign the transaction once, then send the same signed bytes to the next endpoint with `executeTransaction`. Do not rebuild or re-sign it, because a new transaction can execute in addition to the first. Resending the same signed transaction is safe because Sui executes a transaction at most once. See [How do I resend or verify a pending transaction?](/develop/transactions/transaction-lifecycle#how-do-i-resend-or-verify-a-pending-transaction)
+- **Streams:** Store the sequence number of the last checkpoint you processed. If a stream fails, restart it on the next endpoint with `start: { checkpoint: LAST_CHECKPOINT + 1 }` so you do not miss or repeat checkpoints. See [Resumable ledger streams](https://sdk.mystenlabs.com/sui/clients/streaming) in the SDK docs.
+- **Read-after-write:** Different endpoints index new transactions at slightly different times. After you execute a transaction, read its results from the same endpoint, or call `waitForTransaction` on the endpoint you read from.
+
+Also check that every endpoint you list serves the same network. `getChainIdentifier` returns a different value for Mainnet, Testnet, and Devnet.
+
+For latency-sensitive apps such as trading bots, see [Latency-sensitive DeFi and trading bots](/references/sui-api/rpc-best-practices#latency-sensitive-apps).

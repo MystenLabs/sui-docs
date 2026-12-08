@@ -1,0 +1,254 @@
+---
+title: Deploy Your First Contract for Free
+description: >-
+  Publish a first Move package to Sui Testnet and call it from TypeScript, using
+  the free public full nodes and the CLI faucet. No signup or API key needed.
+keywords:
+  - first smart contract
+  - deploy for free
+  - sui client faucet
+  - SuiGrpcClient
+  - quickstart
+goal:
+  description: >-
+    Reader can fund a Testnet address, publish a Move package, and call it from
+    TypeScript without creating any third-party account or API key
+  requires:
+    - has_frontmatter:
+        - title
+        - description
+        - keywords
+      label: Has required frontmatter fields
+    - pattern: '```'
+      min: 5
+      label: Has command and code examples
+    - links_to:
+        - /getting-started/onboarding/get-coins
+        - /develop/accessing-data/rpc-providers
+      label: Links to the faucet and provider pages
+    - min_words: 500
+      label: Needs walkthrough depth
+    - has_questions: true
+      label: Needs questions for AI search visibility
+    - has_answer: true
+      label: Needs answer summary for AI citation
+questions:
+  - What is the cheapest way to deploy my first smart contract on Sui?
+  - Do I need an API key or RPC provider account to build on Sui Testnet?
+  - How do I get Testnet SUI from the command line?
+  - How do I call a Move function from TypeScript?
+  - When should I switch from the public full nodes to an RPC provider?
+answer: >-
+  Deploying your first contract on Sui costs nothing. Request Testnet SUI with
+  `sui client faucet`, publish your package with `sui client publish`, and call
+  it from TypeScript with `SuiGrpcClient` pointed at the public full node
+  `https://fullnode.testnet.sui.io:443`. None of these steps needs a signup,
+  an account with an RPC provider, or an API key.
+---
+
+Deploying your first contract on Sui costs nothing. You request free Testnet SUI from the faucet with the Sui CLI, publish a Move package, and call it from a TypeScript script. The faucet and the public Testnet full node need no signup, no account with an RPC provider, and no API key.
+
+The path on this page takes about 15 minutes:
+
+1. [Install Sui and create an address](#install).
+1. [Get Testnet SUI from the CLI faucet](#faucet).
+1. [Create and publish a Move package](#publish).
+1. [Call the package from TypeScript](#typescript).
+
+Each step links to a longer page if you want more detail. For a walkthrough that explains the Move concepts behind the package, see [Hello, World!](/getting-started/onboarding/hello-world).
+
+## Do I need an API key or an RPC provider account? {#api-key}
+
+No. Mysten Labs runs public full nodes and faucets for Testnet and Devnet that anyone can use without an account:
+
+| Network | Full node (gRPC) | Faucet |
+| --- | --- | --- |
+| Testnet | `https://fullnode.testnet.sui.io:443` | `sui client faucet`, or [faucet.sui.io](https://faucet.sui.io/) |
+| Devnet | `https://fullnode.devnet.sui.io:443` | `sui client faucet` |
+
+The Sui CLI connects to these full nodes by default, and the TypeScript SDK connects to whichever URL you pass it. Testnet and Devnet SUI have no monetary value, so every step on this page is free.
+
+## How do I install Sui and create an address? {#install}
+
+1. Install the Sui CLI. Follow [Install Sui](/getting-started/onboarding/sui-install), then confirm the install:
+
+    ```sh
+    $ sui --version
+    ```
+
+1. Run `sui client` once to create a configuration. Press <kbd>Enter</kbd> to accept the defaults. The CLI creates an address, saves its key pair to your local keystore, and sets Testnet as the active network:
+
+    ```sh
+    $ sui client
+    ```
+
+1. Confirm that Testnet is the active network and print your address:
+
+    ```sh
+    $ sui client active-env
+    $ sui client active-address
+    ```
+
+If `active-env` does not print `testnet`, see [Configure a Sui Client](/getting-started/onboarding/configure-sui-client) to switch networks.
+
+## How do I get Testnet SUI from the CLI faucet? {#faucet}
+
+Request SUI for your active address on the active network:
+
+```sh
+$ sui client faucet
+```
+
+The CLI solves a short proof-of-work challenge that the faucet requires, which can take up to a minute, then prints the result:
+
+```
+Finding the solution to the proof of work required by the faucet, please wait.
+Request successful. The faucet sent 1 SUI to the address balance of 0xb2c4...50d2 in transaction 99Sw...Z77k.
+```
+
+Each request sends 1 SUI. Publishing a package can cost more than 1 SUI in gas on Testnet, so run `sui client faucet` a second time before you publish. Check your balance with:
+
+```sh
+$ sui client balance
+```
+
+For the web faucet, Devnet, and other ways to get SUI, see [Get SUI from Faucet](/getting-started/onboarding/get-coins).
+
+## How do I create and publish a Move package? {#publish}
+
+1. Create a new Move package called `hello_world`:
+
+    ```sh
+    $ sui move new hello_world
+    $ cd hello_world
+    ```
+
+1. Create a file called `sources/greeting.move` and paste in the following module. It defines a shared `Greeting` object that anyone can create with `new` and change with `update_text`:
+
+    <ImportContent source="/move/hello-world/sources/greeting.move" mode="code" org="MystenLabs" repo="sui-stack-hello-world" />
+
+    The module name `hello_world::greeting` matches the package name, so the package needs no extra configuration. [Hello, World!](/getting-started/onboarding/hello-world#view-the-smart-contract-code) explains this code line by line.
+
+1. Build the package to check that it compiles:
+
+    ```sh
+    $ sui move build
+    ```
+
+1. Publish the package to Testnet:
+
+    ```sh
+    $ sui client publish
+    ```
+
+The CLI prints the transaction effects. Find the package ID under **Published Objects** as `PackageID`. The CLI also writes the ID to a new `Published.toml` file in the package directory as `published-at`:
+
+```toml
+[published.testnet]
+published-at = "0x6c4704928815d4dedd01a0559a52f8e05382aa095284d0e424ad200a8a20a248"
+```
+
+Copy your package ID. You need it in the next step.
+
+## How do I call the package from TypeScript? {#typescript}
+
+Use the [Sui TypeScript SDK](https://sdk.mystenlabs.com/typescript) (`@mysten/sui`) and its `SuiGrpcClient`, which connects to a full node over [gRPC](/develop/accessing-data/grpc). Use Node.js 22 or later.
+
+:::caution
+
+Older tutorials use `SuiClient` and `getFullnodeUrl('testnet')`. Current versions of `@mysten/sui` no longer export them, and their replacements `SuiJsonRpcClient` and `getJsonRpcFullnodeUrl` throw an error in version 3 because the public full nodes no longer serve JSON-RPC. Use `SuiGrpcClient` as shown on this page.
+
+:::
+
+1. Outside the Move package directory, create a TypeScript project and install the SDK:
+
+    ```sh
+    $ mkdir greeting-client
+    $ cd greeting-client
+    $ npm init -y
+    $ npm pkg set type=module
+    $ npm install @mysten/sui
+    $ npm install --save-dev tsx
+    ```
+
+1. Export the private key of your CLI address. The command prints a table, and the key is the `exportedPrivateKey` value that starts with `suiprivkey`:
+
+    ```sh
+    $ sui keytool export --key-identity $(sui client active-address)
+    ```
+
+    Keep this key private. Use this address only for testing, and never commit the key to source control.
+
+1. Create a file called `call-greeting.ts` with the following code. It calls `greeting::new`, waits for the full node to index the transaction, finds the `Greeting` object the call created, and reads its text:
+
+    ```ts title="call-greeting.ts"
+    import { SuiGrpcClient } from '@mysten/sui/grpc';
+    import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
+    import { Transaction } from '@mysten/sui/transactions';
+
+    const PACKAGE_ID = process.env.PACKAGE_ID!;
+    const keypair = Ed25519Keypair.fromSecretKey(process.env.SUI_PRIVATE_KEY!);
+
+    // Public Testnet full node. No API key or account needed.
+    const client = new SuiGrpcClient({
+    	network: 'testnet',
+    	baseUrl: 'https://fullnode.testnet.sui.io:443',
+    });
+
+    // Build a transaction that calls greeting::new.
+    const tx = new Transaction();
+    tx.moveCall({ target: `${PACKAGE_ID}::greeting::new` });
+
+    const result = await client.signAndExecuteTransaction({
+    	transaction: tx,
+    	signer: keypair,
+    	include: { effects: true, objectTypes: true },
+    });
+
+    if (result.FailedTransaction) {
+    	throw new Error(`Transaction failed: ${JSON.stringify(result.FailedTransaction.status)}`);
+    }
+    const { digest, effects, objectTypes } = result.Transaction;
+    console.log('Transaction digest:', digest);
+
+    // Wait until the full node has indexed the transaction before reading its objects.
+    await client.waitForTransaction({ result });
+
+    // Find the Greeting object that the call created.
+    const greetingId = effects.changedObjects.find(
+    	(change) =>
+    		change.idOperation === 'Created' &&
+    		objectTypes[change.objectId] === `${PACKAGE_ID}::greeting::Greeting`,
+    )?.objectId;
+    if (!greetingId) throw new Error('No Greeting object created');
+
+    const { object } = await client.getObject({ objectId: greetingId, include: { json: true } });
+    console.log('Greeting object:', greetingId);
+    console.log('Greeting text:', object.json?.text);
+    ```
+
+1. Run the script. Replace `YOUR_PACKAGE_ID` with the package ID from the previous step and `YOUR_PRIVATE_KEY` with the `suiprivkey` value:
+
+    ```sh
+    $ PACKAGE_ID=YOUR_PACKAGE_ID SUI_PRIVATE_KEY=YOUR_PRIVATE_KEY npx tsx call-greeting.ts
+    ```
+
+    The script prints the transaction digest, the new object's ID, and its text:
+
+    ```
+    Transaction digest: 5FFVWVBjD5HdCZXLXH2GtqRBDLz9NVQnZJKSwG14bCYf
+    Greeting object: 0xdce023f028a31a4fec4444a6af3aa0397822fa7e06c1d3145491d80f6b1ccc6f
+    Greeting text: Hello world!
+    ```
+
+Paste the transaction digest into a block explorer such as [SuiVision](https://testnet.suivision.xyz/) or [Suiscan](https://suiscan.xyz/testnet/home) to see the transaction onchain. To learn how `signAndExecuteTransaction` reports success and failure, see [Signing and execution](https://sdk.mystenlabs.com/sui/transactions/signing-and-execution) in the SDK docs. To call the same package from a React app with a browser wallet, continue with [Create a Full Stack App](/getting-started/onboarding/app-frontends).
+
+## When should I move off the public full nodes? {#outgrow-public-endpoints}
+
+The public full nodes are rate limited and meant for development and testing. Move to a dedicated endpoint when you:
+
+- Deploy to Mainnet, where you pay for gas with real SUI that you buy.
+- Serve production traffic or more requests than the public rate limit allows.
+- Need an uptime commitment, support, or archival history.
+
+At that point, choose a provider from [RPC and Data Providers](/develop/accessing-data/rpc-providers), or [run your own full node](/operators/full-node/sui-full-node). Your code does not change beyond the `baseUrl` you pass to `SuiGrpcClient`, plus any API key or header the provider requires. For how to configure endpoints for production, see [RPC Best Practices](/references/sui-api/rpc-best-practices).

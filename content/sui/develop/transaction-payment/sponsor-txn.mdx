@@ -41,9 +41,6 @@ builder_paths:
     step: Sponsored gas
     stage: Authorization
     eval: partial
-builder_paths_source:
-  dashboard: 'https://docs-analytics-dashboard.vercel.app/evals'
-  snapshot: '2026-07-10'
 questions:
   - How do I pay gas on behalf of my users?
   - What is the difference between a user-proposed and a sponsor-proposed transaction?
@@ -105,7 +102,7 @@ A few details of note for the preceding code:
 
 - `GasData` allows a list of gas objects, but the same address must own them, namely the `owner` in `GasData` (the sponsor). When `owner` is equal to `sender`, then it is a regular or non-sponsored transaction.
 
-- `tx_signatures` in `SenderSignedTransaction` is a list of signatures. For a sponsored transaction, the list needs to contain both signatures of the user and the sponsor in some order. The signatures are signed over the entire `TransactionData`, including `GasData`.
+- `tx_signatures` in `SenderSignedTransaction` is a list of signatures. For a sponsored transaction, the list needs to contain both signatures of the user and the sponsor in some order. The signatures are signed over the entire `TransactionData`, including `GasData`. Both signatures count toward the 128KB transaction size limit, which matters when either party uses [ML-DSA-65](/develop/transactions/transaction-auth/post-quantum-signatures) or a large multisig.
 
 To construct a correct sponsored transaction, you must first build a `TransactionData` object. If you are neither the user or the sponsor, you pass the transaction to both parties to sign. If you're the sponsor, you sign the transaction and then pass it and the signature to the other party (in the form of `SenderSignedTransaction`) for them to sign. In practice, the latter is the more common scenario. 
 

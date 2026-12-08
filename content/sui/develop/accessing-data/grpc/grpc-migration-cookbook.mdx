@@ -374,7 +374,7 @@ The List APIs differ from JSON-RPC pagination in the following ways:
   - `ITEM_LIMIT`: returned the requested number of items. Use the cursor to fetch the next page.
   - `SCAN_LIMIT`: the server exhausted its internal scan budget before finding enough matches. Resume from the cursor to continue scanning.
   - `LEDGER_TIP`: reached the current tip of the chain (the request specified no `end_checkpoint`).
-  - `CHECKPOINT_BOUND`: reached the specified `end_checkpoint`.
+  - `CHECKPOINT_BOUND`: reached the specified `end_checkpoint`, or the request's starting cursor (`options.after` when ascending, `options.before` when descending) already lies past the requested checkpoint range. In the second case, the closing cursor resumes where the request's cursor does.
   - `CURSOR_BOUND`: reached a cursor-derived boundary (for example, the `options.before` cursor used during backfill).
 
 `ListCheckpoints` and `ListEvents` follow the same streaming pattern with the same watermark and `QueryEnd` semantics. `ListCheckpoints` accepts a `TransactionFilter` (filtering checkpoints that contain matching transactions), while `ListEvents` accepts an `EventFilter`.
@@ -445,7 +445,7 @@ ws.onmessage = (msg) => console.log(JSON.parse(msg.data));
 </TabItem>
 <TabItem value="grpc-proto" label="gRPC (proto client)">
 
-The `@mysten/sui` TypeScript SDK (v2.23.1+) exposes `SubscribeEvents` through the proto client at `client.subscriptionService.subscribeEvents()`. The gRPC (Buf CLI) tab shows the raw protobuf JSON request shape.
+The `@mysten/sui` TypeScript SDK (v2.23.1+) exposes `SubscribeEvents` through the proto client at `client.subscriptionService.subscribeEvents()`. The gRPC (Buf CLI) tab shows the raw protobuf JSON request shape. From version 3.0, `client.streamEvents()` wraps this subscription with history replay from a starting checkpoint, automatic reconnection, and resume tokens. See [Resumable Ledger Streams](https://sdk.mystenlabs.com/sui/clients/streaming).
 
 ```ts
 // Use the generated proto client directly
@@ -580,6 +580,8 @@ while (true) {
 </TabItem>
 <TabItem value="grpc-sdk" label="gRPC (TypeScript SDK)">
 
+From `@mysten/sui` 3.0, `client.streamCheckpoints()` replays checkpoints from a starting point, follows new ones, reconnects automatically, and returns a resume token with each checkpoint. See [Resumable Ledger Streams](https://sdk.mystenlabs.com/sui/clients/streaming). The following example uses the lower-level proto client:
+
 ```ts
 const { responses } = client.subscriptionService.subscribeCheckpoints({
   readMask: {
@@ -619,7 +621,7 @@ The gRPC stream differs from the JSON-RPC polling pattern in the following ways:
 
 Use `SubscriptionService.SubscribeTransactions` for a real-time, filtered stream of transactions. This replaces both JSON-RPC WebSocket subscriptions and polling patterns.
 
-The `@mysten/sui` TypeScript SDK (v2.23.1+) exposes `SubscribeTransactions` through the proto client at `client.subscriptionService.subscribeTransactions()`. The gRPC (Buf CLI) tab shows the raw protobuf JSON request shape.
+The `@mysten/sui` TypeScript SDK (v2.23.1+) exposes `SubscribeTransactions` through the proto client at `client.subscriptionService.subscribeTransactions()`. The gRPC (Buf CLI) tab shows the raw protobuf JSON request shape. From version 3.0, `client.streamTransactions()` wraps this subscription with history replay from a starting checkpoint, automatic reconnection, and resume tokens. See [Resumable Ledger Streams](https://sdk.mystenlabs.com/sui/clients/streaming).
 
 <Tabs groupId="transport">
 <TabItem value="buf-cli" label="gRPC (Buf CLI)">

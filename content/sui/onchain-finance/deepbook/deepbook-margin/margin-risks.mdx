@@ -55,7 +55,7 @@ The most significant risk in margin trading is **liquidation**: the forced closu
 
 ### How does liquidation work?
 
-When you borrow funds to trade, you must maintain a minimum [risk ratio](/onchain-finance/deepbook/deepbook-margin/contract-information/risk-ratio) (the ratio of your total assets to total debts). If your position's risk ratio falls to or below the **Liquidation Risk Ratio**, anyone can liquidate your position.
+When you borrow funds to trade, you must maintain a minimum [risk ratio](/onchain-finance/deepbook/deepbook-margin/contract-information/risk-ratio) (the ratio of your total assets to total debts). If your position's risk ratio falls below the **Liquidation Risk Ratio**, anyone can liquidate your position.
 
 :::caution Warning zone
 For SUI/USDC (5x leverage), when your risk ratio falls between 1.1 and 1.2, you are in the **warning zone**. For WAL/USDC and DEEP/USDC (3x leverage), the warning zone is between 1.2 and 1.3. At these levels, even minor price movements can push you into liquidation. Monitor your position carefully and consider adding collateral or reducing your position size.
@@ -94,25 +94,25 @@ The following example uses the SUI/USDC trading pair, which has a **Liquidation 
 | 1.50 | 400 | 500 | 1.25 | Safe (at min borrow ratio) |
 | 1.425 | 380 | 480 | 1.20 | Warning zone |
 | 1.35 | 360 | 460 | 1.15 | Danger zone |
-| 1.275 | 340 | 440 | 1.10 | Liquidatable |
+| 1.275 | 340 | 440 | 1.10 | At the liquidation threshold |
 | 1.20 | 320 | 420 | 1.05 | Underwater |
 
 In this table, **Danger zone** marks the lower part of the warning zone, just above the 1.1 Liquidation Risk Ratio, where a small further drop makes the position liquidatable.
 
-**What happens at 1.275 USDC per SUI:**
-- Your risk ratio hits 1.1 (the liquidation threshold for SUI/USDC)
+**What happens below 1.275 USDC per SUI:**
+- Your risk ratio falls below 1.1 (the liquidation threshold for SUI/USDC)
 - Anyone can now liquidate your position
 - A liquidator partially liquidates your position, repaying enough debt to restore your risk ratio to 1.25
 - You pay liquidation rewards (5% total: 2% to liquidator, 3% to pool)
 - Your remaining position has a 1.25 risk ratio, but with significantly less equity and smaller size
 
-With 5x leverage, a mere 15% adverse price movement can trigger liquidation. Without leverage, you would be down 15% on paper.
+With 5x leverage, an adverse price move of just over 15% can trigger liquidation. Without leverage, you would be down 15% on paper.
 
 ### Is liquidation immediate? {#liquidation-is-immediate}
 
 Unlike traditional margin calls that give you time to add collateral, DeFi liquidations happen instantly:
 - There's no grace period to deposit more funds
-- Once your ratio hits the threshold, any liquidator can execute immediately
+- Once your ratio falls below the threshold, any liquidator can execute immediately
 - You cannot cancel or prevent it once it triggers
 - While partial liquidation preserves some of your position, the equity loss from fees is permanent
 
@@ -127,7 +127,7 @@ Cryptocurrency prices are highly volatile. Leverage amplifies this volatility on
 | 3x | -30% equity | -60% equity | -90% equity |
 | 5x | -50% equity | Liquidated | Liquidated |
 
-In this table, **Liquidated** means the position falls to or below the Liquidation Risk Ratio before the loss reaches 100% of equity. In the SUI/USDC example, a 5x position becomes liquidatable after about a 15% adverse move, and a partial liquidation then restores the risk ratio to the target.
+In this table, **Liquidated** means the position falls below the Liquidation Risk Ratio before the loss reaches 100% of equity. In the SUI/USDC example, a 5x position becomes liquidatable after about a 15% adverse move, and a partial liquidation then restores the risk ratio to the target.
 
 An adverse move means:
 - **Long positions:** Price moves down (you borrowed USDC to buy SUI, and SUI drops)

@@ -50,9 +50,6 @@ builder_paths:
     step: Coin/Balance representation
     stage: Environment
     eval: partial
-builder_paths_source:
-  dashboard: 'https://docs-analytics-dashboard.vercel.app/evals'
-  snapshot: '2026-07-10'
 questions:
   - How do I create a fungible token on Sui?
   - What does the TreasuryCap let me do?
@@ -179,7 +176,7 @@ The signature shows that only the `TreasuryCap` and coin object you want to burn
 The deny list is only applicable to regulated coins. As mentioned previously, when you create a regulated coin you receive a `DenyCapV2` that authorizes the bearer to add and remove addresses from the system-created `DenyList` object. The process works as follows:
 
 1. Create a regulated coin using `coin::create_regulated_currency_v2` to receive the `DenyCapV2`.
-1. Use `coin::deny_list_v2_add` to add an address to the deny list for your coin. Starting immediately after you add it, the address cannot use the coin as an input to transactions, meaning it is unable to send the coin.
+1. Use `coin::deny_list_v2_add` to add an address to the deny list for your coin. Starting immediately after you add it, the address cannot use the coin as an input to transactions, meaning it is unable to send the coin. The address can still receive the coin until the next epoch begins, so the deny list entry takes full effect only by the next epoch.
 1. At the start of the following epoch, the address is still unable to send the coin but is also unable to receive it.
 1. From that point, the address cannot interact with the coin until the `DenyCapV2` bearer expressly removes it from the deny list using `coin::deny_list_v2_remove`.
 
@@ -216,6 +213,8 @@ Use the `coin::supply` function to get the current supply of a given coin.
 ## Update coin metadata
 
 If you did not freeze the `CoinMetadata` object upon creation, you can use the following functions to update its values.
+
+These functions belong to the `sui::coin` module. The signatures that follow describe how to call them.
 
 Each function signature is similar. Replace `<FUNCTION-NAME>` and `<ATTRIBUTE-TYPE>` with the values defined in the table to get the signature of each function:
 

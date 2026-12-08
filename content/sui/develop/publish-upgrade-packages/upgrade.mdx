@@ -13,6 +13,14 @@ keywords:
   - update package
   - update
   - how to update
+  - sui client upgrade
+  - UpgradeCap
+  - UpgradeTicket
+  - UpgradeReceipt
+  - layout compatibility
+  - upgrade policy
+  - compatible changes
+  - move package upgrade
 goal:
   description: >-
     Reader understands sui provides a method of upgrading your packages while
@@ -54,9 +62,6 @@ builder_paths:
     path_name: Walrus Agentic Data Storage
     step: Upgrade storage contracts
     stage: Ship
-builder_paths_source:
-  dashboard: 'https://docs-analytics-dashboard.vercel.app/evals'
-  snapshot: '2026-07-10'
 questions:
   - How do I upgrade a published package?
   - Which changes are compatible with a package upgrade?
@@ -79,7 +84,7 @@ The inability to change packages, however, becomes a problem when considering th
 
 Consider the following details before upgrading your packages.
 
-**Module initializers do not re-run with package upgrades.** When you publish your initial package, Move runs the `init` function you define for the package once (and only once) at the time of the publish event. Any `init` functions you might include in subsequent versions of your package are ignored. See the [module initializer section](https://move-book.com/programmability/module-initializer) in The Move Book for more information.
+**Module initializers do not re-run with package upgrades.** When you publish your initial package, Move runs the `init` function you define for the package once (and only once) at the time of the publish event. An upgrade does not re-run `init` for modules that already exist, and it cannot add an `init` to an existing module. If an upgrade adds a new module that defines `init`, the runtime runs that `init` once, during the upgrade. See the [module initializer section](https://move-book.com/programmability/module-initializer) in The Move Book for more information.
 
 You cannot delete old packages from the network. Nothing prevents other packages from accessing the methods and types defined in the old versions of your upgraded packages. Because a transaction identifies a package version by its package ID, any transaction or package that references an old version's package ID can still call it.
 
@@ -118,7 +123,7 @@ Use the `sui client upgrade` command to upgrade packages that meet the previous 
 <ImportContent source="info-gas-budget" mode="snippet" />
 
 - `--gas-budget`: The maximum number of gas units that can be expended before the network cancels the transaction.
-- `--upgrade-capability` (or `-c`): The ID of the `UpgradeCap`. You receive this ID as a return from the publish command.
+- `--upgrade-capability` (or `-c`): The ID of the `UpgradeCap`. You receive this ID as a return from the publish command. The package system also records the published address and upgrade capability in `Published.toml`. To find the `UpgradeCap` ID and package ID in the publish output, see [Example](#example).
 
 Developers upgrading packages using Move code have access to types and functions to define [custom upgrade policies](/develop/publish-upgrade-packages/custom-policies). For example, a Move developer might want to disallow upgrading a package, regardless of the current package owner. The [`make_immutable` function](https://github.com/MystenLabs/sui/blob/main/crates/sui-framework/docs/sui/package.md#0x2_package_make_immutable) is available to them to create this behavior. More advanced policies using available types like `UpgradeTicket` and `UpgradeReceipt` are also possible. For an example, see this [custom upgrade policy](https://github.com/MystenLabs/sui/issues/2045#:~:text=Implement%20a%20custom%20upgrade%20policy) on GitHub. After you apply a restriction to a package's upgrade policy, you cannot widen it again.
 

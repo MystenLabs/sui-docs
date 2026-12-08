@@ -52,9 +52,6 @@ builder_paths:
     step: Encrypt agent state (Seal)
     stage: Verify & Secure
     eval: covered
-builder_paths_source:
-  dashboard: 'https://docs-analytics-dashboard.vercel.app/evals'
-  snapshot: '2026-07-10'
 questions:
   - How do I encrypt a Walrus blob with Seal?
   - How do I enforce onchain access control over encrypted data?
@@ -70,7 +67,7 @@ Seal is a decentralized secrets management (DSM) service that uses access contro
 
 Seal has 3 core components:
 
-- **Onchain access policies:** Move functions you write that define who can decrypt. [Key servers](/sui-stack/seal/server-overview) evaluate your policy by running a `dry_run_transaction_block` on Sui when a user requests decryption key shares. A dry run evaluates the transaction without executing it onchain. If the policy approves, the servers return the key shares.
+- **Onchain access policies:** Move functions you write that define who can decrypt. [Key servers](/sui-stack/seal/server-overview) evaluate your policy by simulating a transaction on Sui when a user requests decryption key shares. A simulation evaluates the transaction without executing it onchain. If the policy approves, the servers return the key shares.
 - **Key servers:** Offchain services that hold [IBE (identity-based encryption)](/sui-stack/seal/design) master secret keys. IBE encrypts each piece of content to an identity, a byte string that combines your package ID and an `id` you provide. Each server returns derived decryption key shares only when the request satisfies the associated onchain policy. You configure a threshold, so decryption requires at least `t` out of `n` servers to agree.
 - **Client-side encryption:** The user encrypts and decrypts data locally in their environment. Key servers never see plaintext.
 
@@ -102,7 +99,7 @@ sequenceDiagram
     BR->>WAL: fetchFromWalrus(blob_id)
     WAL-->>BR: encrypted bytes
     BR->>KS: fetchKeys(ptbBytes, sessionKey)
-    KS->>SUI: dry_run_transaction_block
+    KS->>SUI: SimulateTransaction
     SUI-->>KS: policy result
     KS-->>BR: key shares
     BR->>BR: SealClient.decrypt()
@@ -167,7 +164,7 @@ OnlyFins uses `SealClient` in standalone mode. The `createSealClient` factory in
 />
 
 :::info
-Some code examples in this guide use older Sui transports: OnlyFins uses `SuiClient` from `@mysten/sui/client`, and the seal-demo standalone script uses `SuiJsonRpcClient` from `@mysten/sui/jsonRpc`, which is deprecated. `SuiGrpcClient` from `@mysten/sui/grpc` is the recommended transport for all new integrations. All `SealClient` constructor, encrypt, and decrypt APIs are identical regardless of which transport you use. See the [Sui SDK v2 migration guide](https://sdk.mystenlabs.com/sui/migrations/sui-2.0) for upgrade instructions.
+Some code examples in this guide use older Sui transports: OnlyFins uses `SuiClient` from `@mysten/sui/client` version 1, and the seal-demo standalone script uses `SuiJsonRpcClient` from `@mysten/sui/jsonRpc`. `@mysten/sui` 3.0 removed the JSON-RPC client, and the current `@mysten/seal` release requires `@mysten/sui` 3.0 as a peer dependency, so use `SuiGrpcClient` from `@mysten/sui/grpc` in new integrations. The `SealClient` constructor, encrypt, and decrypt APIs are the same with any transport. See the [Sui SDK 2.0 migration guide](https://sdk.mystenlabs.com/sui/migrations/sui-2.0) and the [Sui SDK 3.0 migration guide](https://sdk.mystenlabs.com/sui/migrations/sui-3.0) for upgrade instructions.
 :::
 
 The key server object IDs come from `constants.ts`. These IDs point to onchain `KeyServer` objects that always hold the latest URL as the source of truth. See the [Seal documentation](/sui-stack/seal/pricing) for the full list of verified key servers and their modes (open or permissioned).
@@ -183,7 +180,7 @@ The key server object IDs come from `constants.ts`. These IDs point to onchain `
 
 ## How do I enforce onchain access control over encrypted data?
 
-Move functions you write in your app's package define access control in Seal. Your Seal-integrated Move module must expose at least one `entry fun seal_approve*` function. Key servers call this function through `dry_run_transaction_block` to determine whether to issue key shares. If the function aborts, the key servers deny access. If it completes successfully, the key servers grant access.
+Move functions you write in your app's package define access control in Seal. Your Seal-integrated Move module must expose at least one `entry fun seal_approve*` function. Key servers call this function by simulating a transaction to determine whether to issue key shares. If the function aborts, the key servers deny access. If it completes successfully, the key servers grant access.
 
 ### The `seal_approve` convention
 
@@ -400,7 +397,7 @@ The flow has 4 steps:
 
 1. **Fetch the encrypted blob.** `fetchFromWalrus` retrieves the raw encrypted bytes from the Walrus aggregator using the blob ID stored on the `Post` object.
 
-2. **Build the approval transaction.** The hook constructs a PTB that calls `posts::seal_approve_access` with the encryption ID, the `Post` object, and the user's `ViewerToken`. The hook never executes this transaction onchain. It passes the transaction as `txBytes` to `fetchKeys`, where the key server uses `dry_run_transaction_block` to evaluate the policy.
+2. **Build the approval transaction.** The hook constructs a PTB that calls `posts::seal_approve_access` with the encryption ID, the `Post` object, and the user's `ViewerToken`. The hook never executes this transaction onchain. It passes the transaction as `txBytes` to `fetchKeys`, where the key server simulates it to evaluate the policy. If the `seal_approve_access` call aborts, the key server denies the request.
 
 3. **Fetch key shares.** `sealClient.fetchKeys` sends the PTB bytes and the session key to the configured key servers. Each server that validates the policy returns a key share. When the client gathers enough shares to meet the threshold, it can derive the decryption key.
 

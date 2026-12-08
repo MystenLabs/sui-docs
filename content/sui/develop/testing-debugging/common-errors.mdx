@@ -237,6 +237,147 @@ Ensure the resource's value is zero. For coins or tokens, split or burn the valu
 
 ---
 
+#### `` For when T does not belong to the package `Publisher`. ``
+
+`ENotOwner` is abort code `0` in the `sui::display` module. It means the type `T` of the display does not belong to the package of the `Publisher` object you passed. Only the Display V1 creation functions in earlier framework versions raise it. In the current framework, `sui::display` marks `ENotOwner` as unused, and every Display V1 creation function aborts with `ENoLongerSupported` (abort code `2`) instead.
+
+Display V2 runs the same check and reports a mismatch as `display_registry::ENotValidPublisher`, with the message `The publisher is not valid for the supplied type.` A `Publisher` records the package of the One-Time Witness (OTW) that claimed it. A type belongs to a publisher when the original package address of the type matches the package stored in the `Publisher`:
+
+<ImportContent source="crates/sui-framework/packages/sui-framework/sources/package.move" mode="code" fun="from_package" noComments />
+
+##### Solution
+
+To fix the error:
+
+1. Create the display with Display V2, `display_registry::new_with_publisher<T>`, instead of a Display V1 function.
+2. Find the package that defines `T`.
+3. Pass the `Publisher` that package claimed in its `init` function with `package::claim` and its OTW. A `Publisher` from a different package, such as one you published to hold your app logic, does not work for types in another package.
+4. If you do not own the package that defines `T`, you cannot create a display for `T`. Only the holder of that package's `Publisher` can.
+
+**Resources**
+
+- [What is Object Display?](/develop/objects/display/display-overview)
+- [Framework abort codes](/references/errors/framework-abort-codes)
+
+---
+
+#### `Trying to add an extension while not being the owner of the Kiosk.`
+
+The Kiosk extension module aborts with `ENotOwner` (abort code `0`) when the `KioskOwnerCap` you pass does not grant access to the `Kiosk` you are modifying. Only the kiosk owner can install an extension, and the owner proves ownership with the `KioskOwnerCap`.
+
+The `add` function checks the capability before it stores the extension:
+
+<ImportContent source="crates/sui-framework/packages/sui-framework/sources/kiosk/kiosk_extension.move" mode="code" fun="add" noComments />
+
+The same `has_access` check guards `disable`, `enable`, and `remove`, so any of these calls aborts with `ENotOwner` if the capability does not match the kiosk.
+
+##### Solution
+
+To fix the error:
+
+1. Confirm that the transaction sender owns the `KioskOwnerCap` for the target kiosk.
+2. Pass the capability that belongs to that kiosk, not a capability from another kiosk. Call `cap.kiosk()` to read the `for` field of a `KioskOwnerCap` and compare it with the ID of the kiosk you pass.
+3. Install the extension through the app's own `add` function, which creates the app witness and forwards your kiosk and capability.
+
+The `sui::kiosk` module also defines an `ENotOwner` constant with abort code `0`, which means the sender tried to withdraw profits without owning the kiosk. Check the module in the abort location to tell the 2 errors apart.
+
+**Resources**
+
+- [Kiosk Apps](/onchain-finance/kiosk/kiosk-apps)
+
+---
+
+#### `The funds withdrawals reserved from an address in this transaction exceed its settled funds`
+
+`EInsufficientFunds` (abort code 8) means the funds withdrawals you reserved from an address in the current test transaction exceed that address's settled funds. The `withdraw_balance_from_address` helper stands in for a transaction's funds withdrawal input, and it aborts with this code when the total you reserve goes over the available balance:
+
+<ImportContent source="crates/sui-framework/packages/sui-framework/sources/test/test_scenario.move" mode="code" fun="withdraw_balance_from_address" noComments />
+
+The balance it checks against is the `Balance<T>` settled to `owner` as of the end of the previous transaction. Funds you send to `owner` in the same transaction do not count. Each call adds to what the transaction has already reserved from that owner and type, so 2 withdrawals that each fit on their own can still fail together.
+
+##### Solution
+
+To fix the abort:
+
+1. Deposit the funds to the address in an earlier transaction, then end that transaction. Ending a transaction applies its accumulator events to the settled balances and clears the reservations it took.
+2. Withdraw in the next transaction, not the one that made the deposit.
+3. Keep the sum of all withdrawals from the same owner and type in one transaction at or below the settled balance.
+4. Pass a non-zero `value`. A zero amount aborts with `EZeroWithdrawal` instead.
+
+This matches network behavior: the protocol checks a withdrawal limit against the settled balance, and unsettled deposits do not count toward it. A related abort, `EUnbackedWithdrawal` (code 11), means a transaction withdrew more than an owner had through a withdrawal you did not reserve against those funds in that transaction. For example, you create a withdrawal in an earlier transaction and use it in a later one. `EInsufficientFunds` reports reservations in the current transaction that exceed the settled balance, while `EUnbackedWithdrawal` reports a withdrawal that the current transaction did not reserve. Create a fresh withdrawal in the transaction that uses it.
+
+**Resources**
+
+- [Address Balances](/onchain-finance/asset-custody/address-balances)
+
+---
+
+#### `deepbook::math::EUnderflow`
+
+`EUnderflow` is abort code `1` in the `deepbook::math` module of the deprecated DeepBook V2 package (`0xdee9`) in the Sui framework. DeepBookV3 does not define this error. The module uses it for one check: a fixed-point multiplication or division result must be greater than zero. These public functions run that check:
+
+- `mul`
+- `mul_round`
+- `div_round`
+
+Each function computes the result with integer arithmetic that rounds down, then asserts that the result is non-zero. When your inputs are small enough that the result rounds down to `0`, the function aborts with `EUnderflow`. The functions in `deepbook::math` that multiply show the check:
+
+<ImportContent source="crates/sui-framework/packages/deepbook/sources/math.move" mode="code" fun="mul" noComments />
+
+`div_round` runs the same `assert!(result > 0, EUnderflow)` check after it divides `x` by `y`, so a small `x` paired with a large `y` also aborts.
+
+##### Solution
+
+To fix the error:
+
+1. Find the call that passes values into `mul`, `mul_round`, or `div_round`. The abort location in the error names the function.
+2. Check that neither operand is `0`. A zero operand always produces a zero product.
+3. Increase the amounts you pass, for example a larger quantity or price, so the rounded-down result stays above `0`.
+4. Run the transaction again.
+
+**Resources**
+
+- [Framework abort codes](/references/errors/framework-abort-codes)
+
+---
+
+#### `feature is not supported in specified edition`
+
+`EC13001` (legacy code `E13001`) is the `FeatureTooNew` compiler diagnostic. The Move compiler reports it when your code uses a language feature that the edition set for your package does not support. The compiler checks each feature against the edition of the package that contains the code.
+
+The error message tells you which edition you need. It takes one of these forms:
+
+- `not supported by current edition '{edition}'; the '{supporting_edition}' edition supports this feature`: switch to the named edition.
+- `not supported by any current edition '{edition}', the feature is still in development`: remove the feature from your code.
+- `under development and should not be used right now.`: remove the feature from your code.
+
+Most often, the package uses the `legacy` edition, or no edition, and the code uses Move 2024 syntax. The `2024` edition enables features such as the following:
+
+- Enums
+- Macro functions
+- Method syntax (dot calls)
+- Positional fields
+- `let mut`
+- Block labels
+- Nested `use`
+- `public(package)` visibility
+- Clever assertions
+
+##### Solution
+
+To fix the error:
+
+1. Open the `Move.toml` file of the package that the error points to.
+2. In the `[package]` section, set the `edition` field to a supported edition that includes the feature, for example `edition = "2024"`.
+3. Rebuild the package.
+
+The manifest accepts the editions `legacy`, `2024.alpha`, `2024.beta`, and `2024`. Any other value, such as `2025`, fails when the package system parses the manifest. If you invoke the compiler directly instead of through a package, set the edition with the command line flag.
+
+**Resources**
+
+- [Move compiler diagnostics](/references/errors/move-compiler-diagnostics)
+
+---
 
 ## How do I fix system errors?
 
@@ -307,6 +448,41 @@ The network does not receive a response within a certain time period. This error
 ##### Solution 
 
 Retry the request or increase the timeout duration if you control the client. 
+
+---
+
+#### `Cannot upgrade package without having a published id`
+
+`sui client upgrade` needs the address where the package currently lives onchain. The CLI reads the published address from the compiled package and passes it to the upgrade transaction. If the package has no recorded published address, the command stops with `Cannot upgrade package without having a published id` before it builds any transaction.
+
+The package system records publication information in the `Published.toml` file. The file contains one entry for each environment where you published the package. Each entry holds the published address, the original ID (the address of the first version), the version number, and the upgrade capability. If a package records an address in both `Published.toml` and a legacy `published-at` field in `Move.toml`, the `Published.toml` address wins.
+
+An entry for Testnet looks like this:
+
+```toml
+[published.testnet]
+chain-id = "4c78adac"
+published-at = "0x745a39bd6058ed853de1cef41b976266486dd286db48491a20a6e1df4bce8a34"
+original-id = "0x745a39bd6058ed853de1cef41b976266486dd286db48491a20a6e1df4bce8a34"
+version = 1
+toolchain-version = "1.76.0"
+build-config = { flavor = "sui", edition = "2024" }
+upgrade-capability = "0xb1e66de71201747a0e23c4e6183a7f481e07658836b426cc6449113d0e7f4906"
+```
+
+##### Solution
+
+To fix the error:
+
+1. Confirm that you published the package on the network you are upgrading on. If you did not, run `sui client publish` first. An upgrade only applies to a package that already exists onchain.
+2. Open `Published.toml` and check that it has a `[published.ENV]` entry for your active environment, with a `published-at` address. A successful `sui client publish` or `sui client upgrade` writes this entry for you.
+3. If you published the package with `sui client test-publish`, the CLI did not write to `Published.toml`. It recorded the publication in the file you passed with `--pubfile-path`, or `Pub.ENV.toml` by default. Upgrade that package with `sui client test-upgrade --pubfile-path PUBFILE_PATH --build-env ENV` instead of `sui client upgrade`.
+
+See [Move Package Management](/develop/manage-packages/move-package-management) for details on publication files.
+
+**Resources**
+
+- [Move Package Management](/develop/manage-packages/move-package-management)
 
 ---
 
@@ -458,6 +634,109 @@ The sender address either has insufficient SUI balance or the gas coin already s
 **Resources**
 
 - [Get SUI from Faucet](/getting-started/onboarding/get-coins)
+
+---
+
+#### `The argument specified cannot be used as a reference argument in the Move call. Either the argument is a mutable reference and it conflicts with another argument to the call, or the argument is mutable and another reference extends it and will be used in a later command.`
+
+A programmable transaction block (PTB) fails with `InvalidReferenceArgument` when the runtime cannot borrow an argument as a reference for a Move call. The error has 2 causes:
+
+- **Conflicting mutable reference:** The argument is passed as a mutable reference, and it conflicts with another argument to the same call.
+- **Extended mutable reference:** The argument is mutable, and another reference extends it and a later command still uses that reference.
+
+How the runtime borrows an argument depends on the function signature. If the signature expects an `&mut T`, the runtime checks that the argument has type `T` and then mutably borrows it. If the signature expects an `&T`, the runtime immutably borrows it. Mutably borrowed values require unique usage, and immutably borrowed values cannot be borrowed mutably.
+
+##### Solution
+
+To fix the first cause:
+
+1. Check the `arguments` of the failing `MoveCall` command for the same `Input`, `Result`, or `NestedResult` index appearing more than once, or the `GasCoin` appearing alongside another use of it.
+2. Make sure any argument in an `&mut` position does not also appear in another position of the same call.
+3. If the function needs to operate on the value more than once, split the work into separate commands so each call borrows the value only once.
+
+To fix the second cause, look for a Move call that returns a reference derived from the mutable argument. For mutable references, the runtime treats the mutable reference arguments as the parents of the returned reference. While a later command still uses that returned reference, you cannot pass the parent argument mutably. Reorder the commands so the PTB finishes using the returned reference before it passes the parent argument mutably again, or drop the later use of the returned reference. The runtime infers unused results and drops them, which allows reuse of parent references.
+
+A related error, `CannotWriteToExtendedReference`, occurs when a command writes to an argument location that is still borrowed by such an extended reference. The same reordering fixes it.
+
+**Resources**
+
+- [What is a PTB?](/develop/transactions/ptbs/prog-txn-blocks)
+
+---
+
+#### `The type of the value does not match the expected type`
+
+A `TypeMismatch` means the type of a value you pass does not match the type that the receiving function or command expects. Sui checks types while it types a [programmable transaction block](/develop/transactions/ptbs/prog-txn-blocks), then checks them again as an invariant during execution. For each argument, the type checker compares the type of the value against the parameter type and reports `argument type mismatch. Expected {param:?}, got {ty:?}` when they differ.
+
+##### Solution
+
+To fix the error, compare the expected and actual types in the message and check the following:
+
+1. **Struct identity:** For a struct type, the address, module, and struct name of your value must all match the parameter. A struct with the same name from a different package or module is a different type.
+2. **Type arguments:** The number of type arguments must match, and Sui compares each type argument recursively. For example, a vector argument only matches when its element type matches.
+3. **Reference mutability:** When a parameter takes a reference, the mutability of the borrow must match the parameter. A mismatch reports `borrowed location mutability mismatch`.
+4. **Copy usage:** If you reuse a value by copy, the expected type must have the `copy` ability. Otherwise the check reports `expected type does not have copy`.
+5. **Pure literals:** When you simulate a transaction through the gRPC API, Sui resolves each literal against the parameter type. A `bool` parameter accepts `true`, `false`, or the strings `"true"` and `"false"`, but it rejects a number, a null, a list, or any other string. Pass literals in the form the parameter type expects. If Sui cannot infer the type of a literal, it returns `unable to determine type of literal`.
+
+Dynamic fields have a related check. When you call `borrow`, `borrow_mut`, or `remove` with a `Value` type that differs from the stored type, the transaction aborts with `EFieldTypeMismatch` (abort code 2). Pass the same type parameters you used when you added the field. To check the value type before access, use `exists_with_type`.
+
+**Resources**
+
+- [Dynamic Fields](/develop/objects/dynamic-fields)
+
+---
+
+#### `Invalid command argument at {...}. {...}`
+
+A `CommandArgumentError` means one argument to a command in your [programmable transaction block](/develop/transactions/ptbs/prog-txn-blocks) is not valid for that command. The error message starts with `Invalid command argument at`, followed by the position of the failing argument within the command and a kind that names the problem. Find the argument at that position, then fix it based on the kind:
+
+- `TypeMismatch`: The type of the value does not match the type the command expects. Pass a value of the parameter type.
+- `InvalidBCSBytes`: The runtime cannot deserialize the pure argument into the specified type. Serialize the value with the exact type of the parameter.
+- `InvalidUsageOfPureArg`: You passed a `Pure` argument for a non-primitive parameter type. Pass objects as object inputs, not raw bytes.
+- `IndexOutOfBounds` or `SecondaryIndexOutOfBounds`: The argument points to an input or result that does not exist. Reference only existing inputs and results of earlier commands.
+- `InvalidResultArity` or `InvalidArgumentArity`: A result returns no values or multiple values where the command expects 1. Select a single nested result instead.
+- `InvalidGasCoinUsage`: You can take the gas coin by value only with `TransferObjects`.
+- `InvalidValueUsage`: You used a value after the runtime moved it, or you borrowed a value in a conflicting way. The transaction fails if you use an argument in any form after the runtime moves it.
+- `InvalidObjectByValue` or `InvalidObjectByMutRef`: You cannot pass immutable objects by value or by mutable reference. Pass them by `&T`.
+- `SharedObjectOperationNotAllowed`: You cannot wrap, freeze, or convert a shared object to owned.
+- `InvalidTransferObject`: The object passed to `TransferObjects` lacks the `store` ability.
+- `InvalidArgumentToPrivateEntryFunction`: Private entry functions cannot take arguments from other Move functions. Pass a transaction input instead of a command result.
+- `InvalidTxContext`: Use `TxContext` only by reference, and never return it from a Move call.
+
+If an argument has `copy` and does not have `drop`, the runtime infers its last usage as a move, so the last usage must be by value.
+
+**Resources**
+
+- [What is a PTB?](/develop/transactions/ptbs/prog-txn-blocks)
+
+---
+
+#### `Could not find the referenced object {...} at version {...}`
+
+`ObjectNotFound` is a user input error with the message `Could not find the referenced object {} at version {:?}`. The version in the message is optional, and whether it is present tells you what went wrong.
+
+Transactions specify object inputs through [object references](/develop/sui-architecture/object-model), which are (ID, version, object digest) triples. Sui raises `ObjectNotFound` in these cases:
+
+- **Version is `Some(...)`:** You passed an owned or immutable object at a fixed version, and Sui cannot find the object at that version. A past-object lookup also returns this form when the object exists but not at the version you asked for.
+- **Version is `None`:** Sui cannot find the object at all. This happens when the object does not exist, or when a shared object input cannot be found. Shared object inputs carry no version because consensus assigns their version at scheduling time.
+
+##### Solution
+
+To fix the error:
+
+1. Read the object ID in the error message and confirm it is the object you intended to pass.
+2. If the message shows a version, fetch the current object reference and rebuild the transaction with it. For owned inputs, the caller supplies the version, so a stale version from an earlier read causes this error.
+3. If the message shows `None`, confirm the object exists. For a shared object, check that you pass the correct ID.
+4. If the input is a package rather than an object, expect `DependentPackageNotFound` instead, and confirm the package ID.
+
+Two related errors point to the same root cause, a reference that does not match the object's current state:
+
+- **`ObjectSequenceNumberTooHigh`:** The version you asked for is higher than the latest version of the object.
+- **`ObjectDeleted`:** The object was deleted at the reference in the message.
+
+**Resources**
+
+- [Object Model](/develop/sui-architecture/object-model)
 
 ---
 

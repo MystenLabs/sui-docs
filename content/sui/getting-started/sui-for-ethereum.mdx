@@ -48,11 +48,13 @@ answer: >-
 
 If you have worked with Ethereum Virtual Machine (EVM) before, the biggest difference when developing on Sui is the programming language. Sui uses **Move** and EVM uses **Solidity**.
 
+For a contract-by-contract mapping of OpenZeppelin contracts, such as `ERC20`, `Ownable`, and `ReentrancyGuard`, to Sui framework modules, see [Coming from OpenZeppelin and Solidity](/develop/write-move/coming-from-openzeppelin).
+
 | Topic | Solidity | Move |
 |------|------|---------|
 | Account vs object-centric models | Custom ownership logic written within contracts typically using mappings. Only Ethereum coins are first class citizens with global APIs. All ownership APIs are contract specific. | Object ownership inherent to Sui, objects are first class citizens and encompass everything owned on Sui. |
 | Data storage | The smart contract stores data. | Move objects store data. |
-| Inheritance | Supports multiple inheritance, including polymorphism. | No interfaces, no polymorphism. However, Move has generics, like `Type<T>`. |
+| Inheritance | Supports multiple inheritance, including polymorphism. | No inheritance and no interfaces. Move supports parametric polymorphism through generics, like `Type<T>`. |
 | Dynamic dispatch | Allowed | Not allowed |
 | Asset or token accessibility | Bound to smart contract. | Anyone can access shared objects. Only the object owner can access owned objects. |
 | Access control | Identity or role-based access control through `Ownable` and `AccessControl` contract. | Mostly [capability based access control](https://move-book.com/programmability/capability) through owned objects. Identity or role-based access control is possible. |
@@ -114,7 +116,7 @@ To mutate the data, the owner of the objects calls the contract functions using 
 
 In Solidity, if you want to chain together the results of multiple contract calls or calls across different contracts, you need a function in the smart contract that composes other function calls. The client side does not support chaining function calls with atomicity guarantees.
 
-In Move, PTBs solve this problem. PTBs give builders the ability to chain contract calls together with atomicity guarantees during runtime. A Sui PTB can have up to 1,024 different contract calls in it, or other actions. PTBs effectively provide a limited scripting language that is straightforward yet expressive, powerful, and secure.
+In Move, PTBs solve this problem. PTBs give builders the ability to chain contract calls together with atomicity guarantees during runtime. A Sui PTB can have up to 1,023 different contract calls in it, or other actions. PTBs effectively provide a limited scripting language that is straightforward yet expressive, powerful, and secure.
 
 Builders on Sui leverage PTBs to provide experiences that would otherwise be intractable. A good example is a DeFi aggregator that routes token swaps across multiple DeFi protocols with the best price. On Sui, the aggregator uses a single PTB with the guarantee that the transaction executes at the displayed price or reverts completely. The PTB is one of the most powerful Sui features. Experience shows builders who are most successful on Sui are the ones who learn to leverage this feature early and often, leaning into it rather than treating it just as a way to batch transactions.
 
@@ -126,7 +128,7 @@ See [Building Transactions](/develop/transactions/ptbs/building-ptb) for the ful
 
 | Topic | Sui | Ethereum |
 |-------|-----|----------|
-| Digital signature algorithm | `Ed25519`, `secp256k1`, `secp256r1` | `secp256k1` |
+| Digital signature algorithm | `Ed25519`, `secp256k1`, `secp256r1`, `ML-DSA-65` | `secp256k1` |
 | Consensus mechanism | DPoS | PoS |
 | VM and its languages | MoveVM, Move Lang | EVM, Solidity, Vyper |
 | Chain data structure | Directed acyclic graph (DAG) | Blocks |
@@ -151,7 +153,7 @@ See [Building Transactions](/develop/transactions/ptbs/building-ptb) for the ful
 | Storage fees, storage rebates, storage accounts to pay for fees over time | Low, rebates on destroying objects. | High, no rebates. |
 | Contract immutability | Native mutable and immutable support using upgrade capabilities. | Not native, requires auditing the Solidity code deployed. You can discern it from some operation codes. |
 | Contract upgrading | Native, upgrade capability mediated. | Achieved using proxy pattern to delegate calls. Upgrades change where the proxy directs calls. |
-| Composability | Call any number of functions within a single transaction using PTBs. Compose by taking the output of one contract call and passing it into another. Ensures atomic execution. | Each call is its own transaction that the chain must process individually and serialize. Requires careful publishing to ensure execution. Not atomic. |
+| Composability | Call many functions within a single transaction using PTBs, which hold up to 1,023 commands. Compose by taking the output of one contract call and passing it into another. Ensures atomic execution. | Each call is its own transaction that the chain must process individually and serialize. Requires careful publishing to ensure execution. Not atomic. |
 | Token royalties | The chain enforces them. | Only enforceable by marketplaces. |
 
 ## How do I pay for gas on Sui?

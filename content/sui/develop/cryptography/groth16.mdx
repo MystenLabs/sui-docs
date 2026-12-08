@@ -58,7 +58,7 @@ Groth16 requires a trusted setup for each circuit to generate the verification k
 
 :::danger
 
-The randomly generated proving and verifying keys used in the following example (through `generate_random_parameters_with_reduction` with a fixed seed) are for testing only and are **not secure**. In production, proving and verifying keys must come from a proper trusted setup ceremony. Because the Sui API does not pin any verification key, your contract must pin or verifiably identify the expected verifying key it accepts; otherwise your contract could accept a proof generated against an attacker-chosen key as valid.
+The proving and verifying keys used in the following example are for testing only and are **not secure**. The example produces them with `generate_random_parameters_with_reduction` from an RNG created with `SeedableRng::from_seed([0; 32])`. Despite the function name, the fixed seed makes the result deterministic and reproducible rather than genuinely random. In production, proving and verifying keys must come from a proper trusted setup ceremony. Because the Sui API does not pin any verification key, your contract must pin or verifiably identify the expected verifying key it accepts; otherwise your contract could accept a proof generated against an attacker-chosen key as valid.
 
 :::
 
@@ -198,6 +198,6 @@ public fun groth16_bn254_test() {
 The native verifier behind `verify_groth16_proof` can abort with `EInvalidCurve`, `ETooManyPublicInputs`, or `EInvalidVerifyingKey`:
 
 - `EInvalidCurve`: the curve ID is not BLS12-381 or BN254. The public API only builds valid curves with `bls12381()` and `bn254()`, so this does not occur in normal use.
-- `EInvalidVerifyingKey`: the prepared verifying key is malformed. From protocol version 141, this includes a `vk_gamma_abc` that does not hold exactly `n + 1` G1 elements for `n` public inputs. On earlier protocol versions, such a key makes `verify_groth16_proof` return `false`.
+- `EInvalidVerifyingKey`: the prepared verifying key is malformed. From protocol version 142, this includes a `vk_gamma_abc` that does not hold exactly `n + 1` G1 elements for `n` public inputs. On earlier protocol versions, such a key makes `verify_groth16_proof` return `false`.
 
 `prepare_verifying_key` can also abort with `EInvalidVerifyingKey`, `EInvalidCurve`, or `ETooManyPublicInputs` (when the key is for more than 8 public inputs).

@@ -451,7 +451,7 @@ query WrappedDynamicField($id: SuiAddress!, $r: UInt53!) {
 }
 ```
 
-While nested within a scope that has a root object bound, you can reset or override the bound using the `objectAt` or `addressAt` queries. These fields query the same entity but at a different position in its history. If you do not provide any parameters to these fields, they fetch the state of the object at the latest known checkpoint to the GraphQL service. The following query fetches the latest version of an object that the query previously fetched at version `$v`:
+While nested within a scope that has a root object bound, you can reset or override the bound by selecting the `objectAt` or `addressAt` fields inside an object or address fetch. These fields query the same entity but at a different position in its history. If you do not provide any parameters to these fields, they fetch the state of the object at the latest known checkpoint to the GraphQL service. The following query fetches the latest version of an object that the query previously fetched at version `$v`:
 
 ```graphql
 query LatestDynamicField($id: SuiAddress!, $v: UInt53!) {
@@ -702,7 +702,7 @@ query {
 
 ### Find all transactions that touched a given object
 
-Find all the transactions that touched (modified, transferred, or deleted) a given object. This might be useful when you want to trace the flow of a `Coin`, `StakeSui`, `NFT`, or similar object.
+Find all the transactions that touched (modified, transferred, or deleted) a given object. This might be useful when you want to trace the flow of a `Coin`, `StakedSui`, `NFT`, or similar object.
 
 This example uses GraphQL [variables](#variables) and [pagination](#pagination).
 
@@ -974,7 +974,7 @@ query ($after: String) {
 
 ### Paginate checkpoints backward
 
-Set up a paginated query starting at the latest indexed checkpoint, reading 5 checkpoints at a time in decreasing order of sequence number. The value of `pageInfo.hasPreviousPage` determines whether there is another page to read. Use the value of `pageInfo.startCursor` as the cursor to read `$before`.
+Set up a paginated query starting at the latest indexed checkpoint, reading 5 checkpoints at a time in decreasing order of sequence number. The value of `pageInfo.hasPreviousPage` determines whether there is another page to read. Omit `$before` on the first call. On each later call, pass the `pageInfo.startCursor` value from the previous response as `$before`.
 
 This example uses GraphQL [variables](#variables) and [pagination](#pagination).
 

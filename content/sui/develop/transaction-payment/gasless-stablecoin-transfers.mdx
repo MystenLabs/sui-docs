@@ -112,7 +112,7 @@ You can monitor transactions for gasless stablecoin transfers through SuiVision,
 
 Sui gasless stablecoin transfers are an extension of the [Address Balances](/onchain-finance/asset-custody/address-balances/using-address-balances) feature. You enable them by calling the Address Balances Move API `send_funds()` with `gas=0` and `gas_budget=0`.
 
-The TypeScript SDK automatically detects gasless stablecoin transfers when using the gRPC or GraphQL transports. [Learn more in the TypeScript SDK documentation](https://sdk.mystenlabs.com/sui/transactions/coins-and-balances#sdk-support-grpc-and-graphql). With the JSON-RPC transport, the SDK cannot detect eligibility, so you set the gas price and payment yourself. See [JSON-RPC fallback](#json-rpc-fallback).
+The TypeScript SDK automatically detects gasless stablecoin transfers when using the gRPC or GraphQL transports. [Learn more in the TypeScript SDK documentation](https://sdk.mystenlabs.com/sui/transactions/coins-and-balances#sdk-support-grpc-and-graphql). `@mysten/sui` 3.0 removed the JSON-RPC transport, so build these transfers with `SuiGrpcClient` or `SuiGraphQLClient`.
 
 Gasless stablecoin transfers are limited to the allowlisted Move functions in [What gasless stablecoin transfers don't cover](#what-gasless-stablecoin-transfers-dont-cover). You cannot use gasless stablecoin transfers to write any object.
 
@@ -163,28 +163,6 @@ const bytes = await tx.build({ client: grpcClient });
 
 `SuiGraphQLClient` works the same way as gRPC for this flow.
 
-### JSON-RPC fallback
-
-If you must use `SuiJsonRpcClient`, the SDK cannot detect eligibility for you. Set the price and payment yourself, but only after confirming the coin type is on the allowlist:
-
-```tsx
-const tx = new Transaction();
-tx.setSender(senderAddress);
-
-// Manually set gas price to 0.  Only do this when you know the coin type is on the allow list
-tx.setGasPrice(0);
-tx.setGasPayment([]);
-tx.setGasBudget(0);
-
-tx.moveCall({
-	target: '0x2::balance::send_funds',
-	typeArguments: [USDC],
-	arguments: [tx.balance({ type: USDC, balance: 1_000_000n }), tx.pure.address(recipient)],
-});
-```
-
-If the coin type isn't allowlisted or the PTB shape isn't eligible, the transaction fails at validation.
-
 ## Compliance considerations
 
 When you integrate stablecoins into your app, be aware of issuer-specific compliance requirements:
@@ -198,10 +176,10 @@ When you integrate stablecoins into your app, be aware of issuer-specific compli
 The `baseUrl` for Mainnet is the public full node endpoint `https://fullnode.mainnet.sui.io:443`. The port suffix is part of the standard Sui full node URLs. Testnet uses `https://fullnode.testnet.sui.io:443` and Devnet uses `https://fullnode.devnet.sui.io:443`. Pass `network` and `baseUrl` together, as the Sui examples do:
 
 ```ts
-return new SuiGrpcClient({
-		network: 'testnet',
-		baseUrl: 'https://fullnode.testnet.sui.io:443',
-	}).$extend(deepbook({ address, balanceManagers }));
+const client = new SuiGrpcClient({
+	network: 'testnet',
+	baseUrl: 'https://fullnode.testnet.sui.io:443',
+});
 ```
 
 ## Minimum transfer amount in base units
