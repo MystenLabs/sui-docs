@@ -410,3 +410,9 @@ const txn = await client.getTransaction({
 ```
 
 For end-to-end recipes covering sponsored transactions, kiosk operations, coin selection, and multi-recipient transfers, see the [PTB Cookbook](/develop/transactions/ptbs/ptb-cookbook).
+
+## Party objects in offline builds
+
+A party object is an object that `party_transfer` assigns to a `Party` value. Like an address-owned object, only the members of the party can use it as a transaction input. Like a shared object, consensus assigns the object's version when a transaction uses it, so an offline build references it by `initialSharedVersion` instead of an exact version and digest.
+
+The sender's permissions in the `Party` decide how the object can appear as an input. With the `READ` permission, the transaction can take the object as an immutable input. With the `WRITE`, `DELETE`, or `TRANSFER` permission, the transaction can take it as a mutable input. Set the `mutable` flag in `tx.sharedObjectRef` to match.
