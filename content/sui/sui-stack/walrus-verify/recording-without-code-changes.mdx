@@ -94,11 +94,7 @@ $ wallog hooks install claude-code --agent my-laptop
 
 Source: [Python SDK README](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/sdks/python/README.md). Both receipts carry the label `source: "claude-code"`. Add `--disclose` to send each tool's input to the server instead of its digest.
 
-A hook receipt is what Claude Code told the hook. It does not show that the tool did what it should ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/docs/THREAT_MODEL.md), [source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/sdks/python/README.md)):
-
-- A policy that denies an action, or that asks for an approval, does not stop Claude Code. The tool runs, and an `after` follows.
-- A `before` can exist for a call that never ran, because a permission rule denied it, another hook blocked it, or it was interrupted.
-- The tool calls of a subagent look like the main agent's.
+A hook receipt is what Claude Code told the hook. It does not show that the tool did what it should, and a policy that denies an action, or that asks for an approval, does not stop Claude Code: the tool runs, and an `after` follows ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/docs/THREAT_MODEL.md), [source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/sdks/python/README.md)).
 
 ### When the hooks cannot reach the Walrus Verify server
 
@@ -177,9 +173,7 @@ If the `before` of a run fails, the handler still records the run's `after` when
 $ pip install -e sdks/python -e 'integrations/openai-agents[agents]'
 ```
 
-Register the processor once, with `add_trace_processor()`, before you run agents.
-
-{/* TODO: Import code from MystenLabs/wallog: an example file that registers WallogTraceProcessor with add_trace_processor(). The only sample is inline in integrations/openai-agents/README.md, section Usage. */}
+Register the processor with `add_trace_processor()` from the `agents` package ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/integrations/openai-agents/README.md)).
 
 The `span_types` option chooses the kinds of span to record. It defaults to `("function",)`. `blocking=True`, the default, records inside the span callback, so the `before` is signed ahead of the tool body. `blocking=False` records on 1 background thread, in order ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/integrations/openai-agents/README.md)).
 

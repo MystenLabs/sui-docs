@@ -63,11 +63,11 @@ A signature shows who wrote a log entry, but not when. A log that its owner keep
 | Was anything removed or reordered? | The receipts of each agent form a hash chain, and every batch manifest records the latest receipt of each agent that has receipts in the batch. |
 | Can the operator withhold the proof? | Batch manifests are stored on [Walrus](/sui-stack/walrus), so a proof can be rebuilt without the operator. |
 | Who can check a receipt? | Anyone, with the open verifiers. A light client proves checkpoints instead of trusting a Sui full node, and the whole log can be audited. |
-| What does it cost? | 1 Sui transaction per batch, whatever the number of receipts, and 1 Walrus blob per hour or per about 1MB of manifests, whichever comes first. |
+| What does it cost? | 1 Sui transaction per batch, whatever the number of receipts, and 1 Walrus blob per hour or per 1 MiB of manifests, whichever comes first ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/crates/wallog-server/README.md)). |
 
 ## How a receipt moves through the system
 
-An agent records an action through an SDK, a framework integration, or a plugin. The SDKs hold no signing keys. The Walrus Verify server holds the agents' signing keys, signs every receipt, and chains it to the agent's previous receipt ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/README.md), [source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/crates/wallog-server/README.md)). The server then does the following:
+An agent records an action through an SDK, a framework integration, or a plugin. The SDKs do not sign receipts. The Walrus Verify server holds the agents' signing keys, signs every receipt, and chains it to the agent's previous receipt ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/README.md), [source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/crates/wallog-server/README.md)). The server then does the following:
 
 1. Signs the receipt and returns it with the status `signed`.
 1. Closes a batch every 30 seconds and writes its Merkle root to the Walrus Verify log object on Sui. The receipt status becomes `on_sui`.
@@ -92,12 +92,12 @@ The Walrus Verify repository contains the following packages ([source](https://g
 
 | **Package** | **What it is** |
 |---|---|
-| `wallog` (Python) | The Python client, the `wallog` command with the Claude Code hooks, a verifier for proof bundles, and webhook helpers. |
+| `wallog` (Python) | The Python client, the `wallog` command with the Claude Code hooks, a verifier for receipts and proof bundles, and webhook helpers. |
 | `@wallog/sdk` | The TypeScript `Agent` and `Client` classes and webhook helpers. |
 | `@wallog/verify` | The TypeScript receipt format and a verifier for evidence and proof bundles. It reads no network. |
 | `@wallog/mcp` | `wallog-mcp`, a Model Context Protocol (MCP) server, and `wallog-gateway`, a proxy that records the tool calls of another MCP server. |
 | `wallog-langchain`, `wallog-openai-agents` | A LangChain callback handler and an OpenAI Agents trace processor, built on the Python SDK. |
-| `wallog-verify` | The reference verifier, a Rust command-line tool. It is the only verifier that reads Sui and Walrus. |
+| `wallog-verify` | The reference verifier, a Rust command-line tool. It is the only one of the 3 verifiers that reads Sui and Walrus. |
 | `wallog-server` | The service that signs, chains, batches, and anchors receipts. |
 
 The server reads and writes Sui through [gRPC](/develop/accessing-data/grpc) ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/CONTRIBUTING.md)), and `wallog-verify` takes a gRPC endpoint for the Sui network it checks against ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/crates/wallog-verify/src/main.rs)).

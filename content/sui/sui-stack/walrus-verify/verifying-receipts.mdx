@@ -52,7 +52,7 @@ answer: >-
   light client instead of trusting the full node.
 ---
 
-The status that [Walrus Verify](/sui-stack/walrus-verify) reports, such as `on_sui` or `on_walrus`, is what the server says. The proof is the verdict of a verifier. `wallog-verify`, the reference verifier, reads Sui and [Walrus](/sui-stack/walrus) itself and is the only Walrus Verify verifier that reads the network. The Python and TypeScript verifiers check evidence or a proof bundle that you give them ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/docs/guides/verifying.md)).
+The status that [Walrus Verify](/sui-stack/walrus-verify) reports, such as `on_sui` or `on_walrus`, is what the server says. The proof is the verdict of a verifier. `wallog-verify`, the reference verifier, reads Sui and [Walrus](/sui-stack/walrus) itself and is the only one of the 3 Walrus Verify verifiers that reads the network. The Python and TypeScript verifiers check evidence or a proof bundle that you give them ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/docs/guides/verifying.md)).
 
 <Tabs className="tabsHeadingCentered--small">
 <TabItem value="prereq" label="Prerequisites">
@@ -141,7 +141,7 @@ The files hold the input and output as JSON. Member order and number spelling do
 `chain` checks every receipt of an agent and every link between them, and lists the gaps. `log` audits the log itself: its roots, its links, the agents' chains, and its silences. Give the credential for `chain` in `WALLOG_API_KEY` rather than with `--api-key`, which other people on the machine can see in the list of processes. The agent's own token is enough ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/docs/guides/verifying.md)):
 
 ```sh
-$ wallog-verify chain --agent billing-bot --server SERVER_URL --api-key YOUR_API_KEY --to LAST_INDEX
+$ WALLOG_API_KEY=wla_YOUR_AGENT_TOKEN wallog-verify chain --agent billing-bot --server SERVER_URL --to LAST_INDEX
 $ wallog-verify log --server SERVER_URL --trust-committee committee.json
 ```
 
@@ -161,23 +161,23 @@ A proof bundle is a zip file that holds the following ([source](https://github.c
 Build a bundle from a real deployment, then verify it offline or online:
 
 ```sh
-$ wallog-verify bundle build --agent billing-bot --server SERVER_URL --api-key YOUR_API_KEY --out billing.zip
+$ WALLOG_API_KEY=wla_YOUR_AGENT_TOKEN wallog-verify bundle build --agent billing-bot --server SERVER_URL --out billing.zip
 $ wallog-verify bundle verify billing.zip
 $ wallog-verify bundle verify billing.zip --online --network testnet \
     --package PACKAGE_ID --log LOG_ID --registry REGISTRY_ID
 ```
 
-The exit status is 0 only when every receipt meets `--require`, which accepts `proven`, `on_sui`, or `signed` and defaults to `proven` ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/docs/guides/verifying.md)).
+The exit status is 0 only when every receipt meets `--require`, which accepts `proven`, `on_sui`, or `signed` and defaults to `proven` ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/docs/guides/verifying.md), [source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/crates/wallog-verify/README.md)).
 
 :::danger
 
-Offline, a bundle proves nothing about the onchain facts. The keys, manifests, segments, and roots are only claims by the maker of the bundle, and all 3 Walrus Verify verifiers answer `PROVEN` for a bundle whose maker invented them. For a bundle from someone you do not trust, run `bundle verify` with `--online` and the 4 IDs from a source you trust, or with `--server` and the operator's URL, and add `--trust-committee` ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/docs/guides/verifying.md), [source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/docs/THREAT_MODEL.md)). `--online` reads the facts for the log that you name, never the log that the bundle names.
+Offline, a bundle proves nothing about the onchain facts. Offline, the roots, checkpoints, and keys are the ones recorded in the bundle, and every report says so. For a bundle from someone you do not trust, run `bundle verify` with `--online` and the 4 IDs from a source you trust, or with `--server` and the operator's URL, and add `--trust-committee` ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/docs/guides/verifying.md), [source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/docs/THREAT_MODEL.md)). `--online` reads the facts for the log that you name, never the log that the bundle names.
 
 :::
 
-A bundle checks that its receipts are the range that `bundle.json` states, with none missing inside it. Nobody signs `bundle.json`, so a bundle cut at the start or at the end still verifies as `PROVEN` for the receipts it holds. Use `chain --to` to learn where a chain should end ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/docs/FORMAT.md)).
+A bundle checks that its receipts are the range that `bundle.json` states, with none missing inside it. Nobody signs `bundle.json`, so a bundle cut at the start or at the end still verifies as `PROVEN` for the receipts it holds. To check that a chain reaches the index you expect, run `chain` with `--to` ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/docs/FORMAT.md)).
 
-Verify a bundle only with a Walrus Verify verifier. The Walrus Verify verifiers read the zip's central directory and refuse a zip that repeats a name, encrypts an entry, or uses ZIP64, so all of them read the same files from a bundle. Another zip tool, such as a streaming extractor, can read entries that the verifiers never read, so do not extract a bundle with it to read its receipts ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/docs/FORMAT.md), [source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/crates/wallog-verify/src/bundle.rs)).
+The Walrus Verify verifiers refuse a zip that repeats a name, encrypts an entry, or uses ZIP64, so every verifier reads the same files from a bundle ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/docs/FORMAT.md), [source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/crates/wallog-verify/src/bundle.rs)).
 
 ### Verify a bundle in your own code
 

@@ -93,15 +93,15 @@ A receipt that was never recorded leaves no gap in the agent's chain, because ea
 `@wallog/mcp` provides 2 programs for Model Context Protocol (MCP) hosts, and they record different things ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/sdks/typescript/packages/mcp/README.md)):
 
 - `wallog-gateway`: A proxy in front of an MCP tool server. It records a `before` and an `after` for every `tools/call` that passes through it. The model does not know the gateway is there.
-- `wallog-mcp`: An MCP server whose tools, `record_action` and `record_ruling`, the model can call. It records only what the model asks it to record.
+- `wallog-mcp`: An MCP server with tools that the model can call. Its recording tools are `record_action` and `record_ruling`. It records only what the model asks it to record.
 
-`wallog-mcp` is not a way to record every tool call. When the model records, and what it records, depends on the system prompt and the host's policy. To record every call, put `wallog-gateway` in front of the tool server.
+`wallog-mcp` is not a way to record every tool call. When the model records, and what it records, depends on the model and its system prompt. To record every call, put `wallog-gateway` in front of the tool server.
 
-`record_action` also has a `disclose` argument that no host setting turns off. The model, or a prompt injected into it, can send an input in plain text even when `WALLOG_DISCLOSE` is off. If you must guarantee that only digests leave the host, use the gateway or the SDK, not `wallog-mcp` ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/sdks/typescript/packages/mcp/README.md)).
+`record_action` also has a `disclose` argument that no host setting turns off. The model, or a prompt injected into it, can send an input in plain text even when `WALLOG_DISCLOSE` is off. If you must guarantee that only digests leave the host, use the gateway or the SDK, not `wallog-mcp` ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/sdks/typescript/packages/mcp/src/server.ts)).
 
 ## Choose between the Python and TypeScript SDKs
 
-Both SDKs call the same HTTP API, hold no signing keys, and hash inputs the same way for JSON values ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/README.md), [source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/sdks/typescript/packages/sdk/README.md)). Pick the one that matches the language of your agent:
+Both SDKs call the same HTTP API, do not sign receipts, and hash inputs the same way for JSON values ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/README.md), [source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/sdks/typescript/packages/sdk/README.md)). Pick the one that matches the language of your agent:
 
 - **Python:** The `wallog` package. It also provides the `wallog` command, the Claude Code hooks, and the base for the LangChain and OpenAI Agents integrations. See the [Python SDK README](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/sdks/python/README.md).
 - **TypeScript:** `@wallog/sdk`. It requires Node.js 18 or later and is an ES module. CommonJS can `require()` it on Node.js 20.19 or later, or 22.12 or later. See the [TypeScript SDK README](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/sdks/typescript/packages/sdk/README.md).

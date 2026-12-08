@@ -82,7 +82,7 @@ The receipts of 1 action share `action.run`. `agent.step()` and `agent.traced()`
 
 The quickstart records a note:
 
-<ImportContent source="examples/python/quickstart.py" mode="code" org="MystenLabs" repo="wallog" branch="eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef" lines="9-13" />
+<ImportContent source="examples/python/quickstart.py" mode="code" org="MystenLabs" repo="wallog" branch="eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef" lines="7-13" />
 
 `agent.record()` raises when the receipt cannot be recorded. Catch the error and decide whether the action goes on ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/sdks/python/README.md)).
 
@@ -95,9 +95,7 @@ A step is 1 action. Its `before`, its ruling, and its `after` share 1 `run` ([so
 1. Run the action.
 1. Call `step.after()` with the output. The SDK sends only the digest of the output.
 
-{/* TODO: Import code from MystenLabs/wallog: a Python and a TypeScript example of agent.step() that proceeds only when the ruling is absent or allow, refuses on deny, and waits on needs_approval. No such example exists in the repository yet. examples/python/quickstart.py ignores the ruling, and examples/typescript/quickstart.ts and examples/demo/guarded_delete.py each handle only 1 of the 2 outcomes. */}
-
-In Python, a step is a `with` block. If the block raises, the step records an `after` with `labels.error.type` set to the exception class name, and the exception goes on ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/sdks/python/README.md)). In TypeScript, call `step.failed(error)` when the action throws ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/sdks/typescript/packages/sdk/README.md)).
+In Python, a step is a `with` block. If the block raises after `step.before()` and ahead of `step.after()`, the step records an `after` whose `labels.error` holds the exception class name in `type` and its message in `message`, and the exception goes on ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/sdks/python/README.md)). In TypeScript, call `step.failed(error)` when the action throws ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/sdks/typescript/packages/sdk/README.md)).
 
 A step does not stop you from calling `before()` or `after()` more than once. Each call records a new receipt with a new idempotency key, so if a call raised after the server already recorded it, calling it again records a second receipt ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/sdks/python/wallog/client.py), [source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/sdks/typescript/packages/sdk/src/agent.ts)).
 
@@ -119,11 +117,10 @@ When you use a step, read the ruling from the `before` receipt and handle every 
 | `allow` | Run the action. |
 | `deny` | Do not run the action. Do not record an `after`. |
 | `needs_approval` | Wait for a person to approve, then run the action and pass the approvals' receipt hashes in `approved_by` (TypeScript: `approvedBy`) on the `after`. If nobody approves in time, do not run the action. |
-| Any other outcome | Do not run the action. A newer server might add an outcome. |
 
 Sources: [Integration guide](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/docs/guides/integrating.md) and [Python SDK README](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/sdks/python/README.md).
 
-`ruling.needs_approval` (TypeScript: `ruling.needsApproval`) is true for a ruling that waits, and `ruling.wait_approved()` (TypeScript: `ruling.waitApproved()`) returns the approvals once a person approves. It waits 600 seconds by default ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/sdks/python/README.md), [source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/sdks/typescript/packages/sdk/src/issued.ts)). The outcome itself is in the ruling's body, at `ruling.body["ruling"]["outcome"]` in Python and `before.ruling?.body.ruling?.outcome` in TypeScript ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/examples/demo/guarded_delete.py)).
+`ruling.needs_approval` (TypeScript: `ruling.needsApproval`) is true for a ruling that waits, and `ruling.wait_approved()` (TypeScript: `ruling.waitApproved()`) returns the approvals once a person approves. It waits 600 seconds by default ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/sdks/python/README.md), [source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/sdks/typescript/packages/sdk/src/issued.ts)). The outcome itself is in the ruling's body, at `ruling.body["ruling"]["outcome"]` in Python and `before.ruling?.body.ruling?.outcome` in TypeScript ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/examples/demo/guarded_delete.py), [source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/examples/typescript/quickstart.ts)).
 
 ### `traced` does not act on the ruling
 
