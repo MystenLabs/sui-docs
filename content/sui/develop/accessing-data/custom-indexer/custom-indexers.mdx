@@ -136,3 +136,9 @@ The failure arrives as a deserialization error at ingestion rather than as a com
 ## Building custom indexers
 
 To build your own pipelines for application-specific data, see [Building Your First Custom Indexer](/develop/accessing-data/custom-indexer/build). You can also reach out to a [data indexer operator](/references/awesome-sui) that might already have set one up for your needs.
+
+## Choosing between sequential and concurrent pipelines
+
+Choose a sequential pipeline when your pipeline modifies data in place: an update changes an existing row instead of inserting a new one, so the order of updates matters. A sequential pipeline commits checkpoints in order, sometimes several at a time, and performs each commit and its watermark update in one transaction. This ordering costs throughput. The framework does not chunk the data it passes to `Handler::commit` in a sequential pipeline, so your handler splits large batches itself if necessary. Sequential pipelines also do not support pipeline tasks, because they guarantee that the pipeline commits each checkpoint exactly once and in order.
+
+Choose a concurrent pipeline for higher throughput when ordering between writes does not matter. A concurrent pipeline writes checkpoints out of order and tracks a watermark below which the pipeline has committed all data.
