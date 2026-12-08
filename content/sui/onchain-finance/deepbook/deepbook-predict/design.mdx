@@ -1,11 +1,11 @@
 ---
 title: Design
 description: >-
-  DeepBook Predict architecture: the Registry, ProtocolConfig, PoolVault, and
-  ExpiryMarket shared objects, account custody, propbook oracle feeds, the
-  absolute tick grid, queued orders from protocol version 4, builder fees named
-  on each order and fee bands from protocol version 5, settlement, the no-trade
-  window, and the staged PLP flush.
+  DeepBook Predict architecture: how state is split across the Registry,
+  ProtocolConfig, PoolVault, and ExpiryMarket shared objects, how the account
+  layer custodies user funds, how propbook oracle feeds supply prices, the
+  queued-order trade model introduced in protocol version 4, builder codes and
+  fee bands, settlement, the no-trade window, and the staged PLP pool flush.
 keywords:
   - deepbook predict design
   - predict architecture
@@ -120,7 +120,7 @@ Reading a balance settles nothing. `account::balance<T>` takes an immutable `&Ac
 
 ## Oracle feeds {#oracle-feeds}
 
-Oracle data is not Predict state. It lives in 3 shared objects in the separate `propbook` package, and Predict reads them without ever writing to them:
+Oracle data is not Predict state. It lives in `propbook`, a separate onchain package that stores Pyth Lazer and Block Scholes data and publishes an `OracleRegistry` plus one shared object per feed, and Predict reads the feed objects below by reference at call time without ever writing to them:
 
 - `PythFeed`: One source-native Pyth Lazer spot payload per feed ID, plus exact timestamp history. Predict reads the normalized spot and the timestamp of the observation behind it.
 - `BlockScholesValueStore`: The 10 most recent Block Scholes spots and the latest per-expiry forward, plus exact minute-boundary spot history.
@@ -305,7 +305,7 @@ A session key names a builder only within the approval the account owner gave th
 
 ### What the builder earns {#builder-fee}
 
-On each fill of an order that names a code, the protocol charges:
+On each fill of an order that names a code, the protocol charges the following builder fee. `builder_fee_per_contract` and `builder_fee_cap` are in billionths of a contract's 1 USDC payout, which is the 1e9 scaling the formula divides by:
 
 ```text
 builder_fee = floor(quantity * min(builder_fee_per_contract, builder_fee_cap) / 1e9)
@@ -367,7 +367,7 @@ Supply and withdrawal are asynchronous, so nobody mints or burns PLP against a l
 
 A flush values the whole pool once and fills eligible queue heads at that single frozen mark. It runs in 3 stages, and only the first must fit in one transaction:
 
-1. **Snapshot, in one transaction:** `registry::generate_pool_valuation_proof` turns an allowlisted `PoolValuationCap` into a proof that `start_pool_valuation` consumes. Starting sets the valuation lock, bumps `flush_seq`, records the active market set, the 2 drain budgets, and each queue's request cutoff, and returns a `SnapshotStage` value with no abilities. `snapshot_expiry_pricer` then runs once per active market, taking the propbook `OracleRegistry` and the 3 feed objects: it freezes a live market's pricer into a `FrozenPricer` and stamps the market's cash, escrow, and payout tree, while it sweeps an already settled market and records it as contributing zero. `seal_valuation_snapshot` consumes the stage, aborts unless every expected market has a snapshot, and freezes the vault's idle balance and profit accounting. The 2 hot potatoes, the proof and the stage, which the same transaction must consume, force all of this into a single transaction, and the snapshot refuses an oracle observation written in that same transaction.
+1. **Snapshot, in one transaction:** `registry::generate_pool_valuation_proof` turns an allowlisted `PoolValuationCap` into a proof that `start_pool_valuation` consumes. Starting sets the valuation lock, bumps `flush_seq`, records the active market set, the 2 drain budgets that bound the supply and withdrawal passes when `finish_flush` drains the queues, and each queue's request cutoff, and returns a `SnapshotStage` value with no abilities. `snapshot_expiry_pricer` then runs once per active market, taking the propbook `OracleRegistry` and the 3 feed objects: it freezes a live market's pricer into a `FrozenPricer` and stamps the market's cash, escrow, and payout tree, while it sweeps an already settled market and records it as contributing zero. `seal_valuation_snapshot` consumes the stage, aborts unless every expected market has a snapshot, and freezes the vault's idle balance and profit accounting. The 2 hot potatoes, the proof and the stage, which the same transaction must consume, force all of this into a single transaction, and the snapshot refuses an oracle observation written in that same transaction.
 1. **Valuation, across any number of transactions:** `value_expiry(vault, market, config)` folds one market's frozen mark into the running total: the stamped cash rows plus the payout liability the frozen pricer implies. It is permissionless, takes no oracle or clock, moves no cash, and returns without effect on a market that is not in the snapshot or that an earlier call already valued, so a keeper list that is stale or a retry that repeats is harmless.
 1. **Finish, in any later transaction:** `finish_flush` accepts only an address on the admin-managed flush-operator allowlist, because liquidity fills move the idle cash that funds markets for queued orders. It aborts unless `value_expiry` has run for every snapshotted market, computes the pool's net asset value from the frozen figures, drains the queues at that one mark for every request queued before the cutoff, releases the lock, and emits `FlushExecuted`.
 
