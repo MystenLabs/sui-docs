@@ -57,7 +57,7 @@ When the condition depends on data from outside Sui, such as a web API, a [Nauti
 
 A programmable transaction block (PTB) is the format of every user transaction on Sui. A PTB is an ordered list of commands, such as Move calls, coin splits and merges, and object transfers. A later command can use the result of an earlier one, and the whole block is atomic: if any command fails, none of the effects apply.
 
-PTBs matter for automation because a keeper can compose several steps into 1 transaction without publishing a new package. For example, a keeper can refresh an oracle price, check a position, and liquidate it in 1 PTB, and the liquidation never runs on a price the transaction did not refresh. PTBs are part of the Sui protocol, not an external service.
+PTBs matter for automation because a keeper can compose several steps into 1 transaction without publishing a new package. For example, a keeper can refresh an oracle price, check a position, and liquidate it in 1 PTB, so the liquidation reads the price that the same transaction refreshed. PTBs are part of the Sui protocol, not an external service.
 
 For the full model, see [Programmable Transaction Blocks](/develop/transactions/ptbs/prog-txn-blocks). To build one in TypeScript, see [Building Programmable Transaction Blocks](/develop/transactions/ptbs/building-ptb).
 
@@ -166,7 +166,7 @@ while (!(await tryRelease())) {
 }
 ```
 
-`KEEPER_SECRET_KEY` is a Bech32-encoded private key (starting with `suiprivkey`). A production keeper also handles network errors, keeps its gas balance funded, and runs on more than 1 machine, because the onchain checks make a duplicate submission abort harmlessly.
+`KEEPER_SECRET_KEY` is a Bech32-encoded private key (starting with `suiprivkey`). A production keeper also handles network errors, keeps its gas balance funded, and can run on more than 1 machine. The onchain checks make a duplicate submission abort without moving funds, although the aborted transaction still costs gas.
 
 The same shape works for other conditional actions:
 
