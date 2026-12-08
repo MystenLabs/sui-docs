@@ -181,3 +181,7 @@ When you pass `--no-sign-request`, `sui-tool download-formal-snapshot` reads the
 - `testnet`: `https://formal-snapshot.testnet.sui.io`
 
 These are the same URLs as the [formal snapshot HTTPS endpoints](#formal-https). `--no-sign-request` conflicts with `--snapshot-bucket` and `--snapshot-bucket-type`, so do not set those flags in the same command. Use `--epoch` to choose a specific epoch, or `--latest` to download the latest available snapshot.
+
+## How `--no-sign-request` reaches the free snapshots
+
+With `--no-sign-request`, `sui-tool download-formal-snapshot` treats the snapshot store as an S3-compatible object store. It uses the formal snapshot URL for the selected network as the endpoint and sends unsigned requests. No separate bucket name applies, because `--no-sign-request` conflicts with `--snapshot-bucket`. To point the command at a different S3-compatible endpoint, set the `AWS_SNAPSHOT_ENDPOINT` environment variable, which takes precedence over the network default. With `--no-sign-request`, the command uses virtual hosted-style requests unless you set `AWS_SNAPSHOT_VIRTUAL_HOSTED_REQUESTS`.
