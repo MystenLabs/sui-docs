@@ -153,10 +153,14 @@ The `sui::allowance` module in the Sui framework defines the calls for each step
 
 ## Which errors can creating or revoking an allowance abort with?
 
-Creating an allowance whose limits break the rules above, or revoking one with the wrong cap, aborts with one of these errors:
+Creating an allowance with invalid settings, or revoking one with the wrong cap, aborts with one of these errors:
 
 | **Error** | **Cause** | **Fix** |
 | --- | --- | --- |
 | `ENoLimit` | The limits include neither a lifetime cap nor a rate limit. | Set a lifetime cap, a rate limit, or both. |
 | `ENoExpiration` | The limits include neither an expiration nor a rate limit. | Set an expiration, a rate limit, or both. |
+| `EZeroLifetimeCap` | The lifetime cap is zero. | Set a lifetime cap greater than zero, or omit it and set a rate limit. |
+| `EBadTimeWindow` | The expiration is at or before the start time. | Set an expiration later than the start time. |
+| `EBadRateLimit` | The rate limit has a zero period or a zero limit. Building the `RateLimit` aborts, before the allowance exists. | Pass a positive period and limit. |
+| `ENameTooLong` | The name is longer than 128 bytes. | Use a name of 128 bytes or fewer. |
 | `EWrongCap` | The `AllowanceCap` you pass to `revoke<T>` belongs to a different allowance. | Pass the `AllowanceCap` you received when you granted that allowance. |
