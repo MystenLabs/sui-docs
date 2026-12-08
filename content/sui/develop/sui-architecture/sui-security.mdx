@@ -117,3 +117,11 @@ The recommendations on this page, collected in one place:
 ## How validator rewards reflect reliability
 
 Validators assess each other's reliability. Any validator can report another validator it considers unreliable by calling `report_validator`. At the end of each epoch, the system first divides staking rewards in proportion to voting power. It then adjusts that division using these reports. This adjustment is the tallying rule: when validators that together hold enough stake report a validator, the system reduces that validator's computation and storage fund rewards by the reward slashing rate. It shares the slashed amount among the unslashed validators. Staking rewards are shared with the validator's stakers, so a slashed validator's delegators also receive less reward. Their staked principal stays intact.
+
+## How do transactions reach validators?
+
+A full node is not the only path to the validators. A validator accepts requests from a direct client as well as from a proxy client, such as a full node that drives requests from many clients, so your client can also submit a transaction to a validator itself. If the validator is outside the transaction's staggered-submission proposer set, it rejects the submission with `StaggeredSubmissionNotProposer`, and you submit to one of the transaction's proposers instead.
+
+## How does reward slashing work?
+
+Only active validators can report or undo a report against another validator, using `report_validator` and `undo_report_validator`. The `reward_slashing_rate` protocol configuration parameter sets how much of a slashed validator's rewards the network withholds, in basis points. Protocol version 4, the version Mainnet starts with, sets it to `10000`, which is 100%. The network computes a slashed validator's staking reward adjustment as its unadjusted staking reward multiplied by `reward_slashing_rate` and divided by `BASIS_POINT_DENOMINATOR`.
