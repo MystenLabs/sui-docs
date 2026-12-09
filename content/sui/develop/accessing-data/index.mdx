@@ -175,11 +175,8 @@ import DocCardList from '@theme/DocCardList';
 
 <DocCardList />
 
-## How cursors work in descending reads
+## How do cursors work in descending reads? {#cursors}
 
-A cursor names a position in the list and carries no direction. The argument you pass it as sets which side of that position the next page reads:
+A cursor names a position in the ledger and carries no direction. `after` returns items strictly after the cursor and `before` returns items strictly before it, whatever the `order`. `order` sets only the order of the returned page. It defaults to `descending` when you pass only `before`, and to `ascending` otherwise.
 
-- `after` starts an ascending scan at the first position after the cursor.
-- `before` starts a descending scan below the cursor's position.
-
-To continue a walk, send the cursor for the end of the current page back as `after` for an ascending read, or as `before` for a descending read. In a descending read, the end of the page is its oldest transaction, so `before` returns the older transactions that come next.
+To continue a walk, pass the page's `endCursor` back as `after` for an ascending read, or as `before` for a descending read. `endCursor` is the server's scan position, which can be past the last returned item, so a page can hold fewer items than `limit` while `hasNextPage` is still `true`. After a descending read of the most recent items, pass `startCursor` as `after` to poll for newer items.
