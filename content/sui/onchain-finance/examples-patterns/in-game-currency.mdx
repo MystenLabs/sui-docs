@@ -76,14 +76,14 @@ To deploy the King Credits currency:
    $ sui move build
    ```
 2. Publish the currency package first, then publish the council rule package (which depends on the currency package).
-3. After publishing, the `init` function runs automatically and creates the `TreasuryCap`, the `TokenPolicy` and its `TokenPolicyCap`, and initial token configuration. You need the `TokenPolicyCap` to allow or disallow actions and to add or remove rules. The `TokenPolicy` is a shared object, which you share using the `token::share_policy` function.
+3. After publishing, the `init` function runs automatically. It creates the `TreasuryCap`, the `TokenPolicy` and its `TokenPolicyCap`, and the initial token configuration. It then shares the `TokenPolicy` with `token::share_policy` and sends the `TreasuryCap` and `TokenPolicyCap` to the publishing address. You need the `TokenPolicyCap` to allow or disallow actions and to add or remove rules.
 4. Add council members by calling `add_council_member` with the shared `TokenPolicy` and the `TokenPolicyCap`.
 5. Test a transfer by minting tokens to a user, then having a council member call `prove` to approve the transfer.
 
 ## Implementation considerations
 
 - **Protect the `TreasuryCap`.** The holder can mint unlimited tokens, disrupting the game economy. Store it in a multisig address or dedicated custody ([Security Best Practices](/develop/security/best-practices)).
-- **Council member management.** The `add_council_member` and `remove_council_member` functions should be gated by the `TreasuryCap` holder. Log all membership changes as events for auditability.
+- **Council member management.** The `add_council_member` and `remove_council_member` functions are gated by the `TokenPolicyCap`, so protect that capability. Log all membership changes as events for auditability.
 - **Supply management.** Decide your supply model early. If you mint tokens on demand (for example, as player rewards), monitor the total supply to prevent inflation that undermines your game economy.
 
 ## When to use this pattern
