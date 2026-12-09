@@ -299,6 +299,6 @@ If you withdraw a stake whose activation epoch is later than the current epoch, 
 
 ## How do you read a validator's exchange rate?
 
-Each validator has a `StakingPool` embedded in the validator struct in the system state object. The pool records its exchange rate history in the `exchange_rates` field, a `Table<u64, PoolTokenExchangeRate>` keyed by epoch number. Entries start from the pool's `activation_epoch` and hold the rate at the beginning of each epoch, right after the pool receives the previous epoch's rewards. Each `PoolTokenExchangeRate` holds a `sui_amount` and a `pool_token_amount`, both in MIST.
+Each validator has a `StakingPool` embedded in the validator struct in the system state object. The pool records its exchange rate history in the `exchange_rates` field, a `Table<u64, PoolTokenExchangeRate>` keyed by epoch number. Entries start from the pool's `activation_epoch` and hold the rate at the beginning of each epoch, right after the pool receives the previous epoch's rewards. Each `PoolTokenExchangeRate` holds a `sui_amount`, the pool's SUI balance in MIST, and a `pool_token_amount`, the pool's total pool token balance.
 
 To compute the rewards on a stake, read the exchange rate for the epoch when the stake became active and the current exchange rate. The reward is the difference in SUI value between the 2 rates for the stake's pool tokens. Integer division can cause rounding in these conversions.
