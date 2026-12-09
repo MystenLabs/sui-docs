@@ -195,8 +195,6 @@ The SDK pulls the 500 DEEP creation fee from your address unless you pass a `dee
 
 **What happens if the pool already exists?** The transaction aborts with `EPoolAlreadyExists`. Each asset pair maps to at most one pool, and the check covers the reversed pair too: if SUI/USDC exists, creating USDC/SUI fails as well. Check the DeepBook registry before calling `create_permissionless_pool()` to confirm neither direction is already listed: the `PoolRegistry` shared object is used only during pool creation, and it makes sure that duplicate pools are not created (see [DeepBookV3 Design](/onchain-finance/deepbook/deepbookv3/design)).
 
-**Is a pool permanent once created?** While the pool is registered, the `PoolRegistry` makes sure that duplicate pools are not created, so no one can create the same pair in either direction.
-
 **Do I need to run a price oracle for my pool?** Only if you want traders to pay fees in DEEP. There is no fallback to input token fees: without price points, any order with `pay_with_deep = true` aborts with `ENoDataPoints`, and traders have to pass `pay_with_deep = false` explicitly. Call `add_deep_price_point()` regularly to keep DEEP fees available.
 
 **What reference pool address should I use for DEEP price points?** Use the `DEEP/USDC` pool at `0xf948981b806057580f91622417534f491da5f61aeaf33d0ed8e69fd5691c95ce` for pools that include USDC. Use the `DEEP/SUI` pool at `0xb663828d6217467c8a1838a03793da896cbe745b150ebd57d82f814ca579fc22` for pools that include SUI.
