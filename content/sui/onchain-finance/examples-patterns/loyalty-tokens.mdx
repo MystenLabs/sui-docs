@@ -112,7 +112,7 @@ In the loyalty example, `add_rule_for_action` enables `spend` and requires the `
 
 ## When does `token::spend` consume the token?
 
-`token::spend` destroys the `Token` object as soon as you call it. The function unwraps the token, deletes its ID, and moves the balance into the `spent_balance` field of the `ActionRequest` it returns. The spent balance stays in the request until `confirm_request_mut` joins it with the `spent_balance` of the `TokenPolicy`. An `ActionRequest` has no abilities, so `confirm_request` or `confirm_request_mut` must consume it in the same transaction. If confirmation aborts, the whole transaction aborts.
+`token::spend` destroys the `Token` object as soon as you call it. The function unwraps the token, deletes its ID, and moves the balance into the `spent_balance` field of the `ActionRequest` it returns. The spent balance stays in the request until `confirm_request_mut` joins it with the `spent_balance` of the `TokenPolicy`. An `ActionRequest` has no abilities, so a confirm function must consume it in the same transaction. For a `spend` request, use `confirm_request_mut`, or `confirm_with_treasury_cap`, which burns the spent balance instead. `confirm_request` aborts with `ECantConsumeBalance` on a `spend` request. If confirmation aborts, the whole transaction aborts.
 
 ## How does the `GiftShop` rule get registered?
 
