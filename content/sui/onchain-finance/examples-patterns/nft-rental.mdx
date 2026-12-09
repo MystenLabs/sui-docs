@@ -97,7 +97,7 @@ To add rental support to an existing NFT type, follow these steps:
 3. **List for renting.** The lender calls `list` to make their NFT available for rent. The listing specifies the rental duration and fee (denominated in SUI or another coin type).
 4. **Rent the NFT.** The borrower calls `rent`, paying the rental fee. The NFT remains in the lender's kiosk but the borrower gains access through the extension.
 5. **Use the rented NFT.** The borrower accesses the NFT in one of two ways. Use `borrow` (an immutable reference) when read-only access is enough. Use `borrow_val` (the item itself, which arrives with a `Promise` the caller must resolve in the same transaction) for use cases where the NFT state changes during rental.
-6. **Reclaim after expiry.** After the rental period ends, the lender calls `reclaim` to regain full control of the NFT. The NFT can then be sold, rented again, or transferred normally. You can only remove a kiosk extension if the app storage is empty (you have removed all items), so reclaim outstanding rentals first.
+6. **Reclaim after expiry.** After the rental period ends, the lender calls `reclaim` to regain full control of the NFT. The NFT can then be sold, rented again, or transferred normally. To uninstall the extension with `remove`, the extension storage in that kiosk must be empty. A lender empties it by calling `delist` on items that are listed but not rented. Items rented into a borrower's kiosk stay in that kiosk's extension storage until the lender calls `reclaim` after the rental period ends.
 
 
 [View the full example on GitHub](https://github.com/MystenLabs/sui/tree/main/examples/move/nft-rental/sources/nft_rental.move).
