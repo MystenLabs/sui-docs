@@ -93,7 +93,7 @@ The same pattern with `make_regulated`, which also returns a `DenyCapV2` for the
 
 :::info
 
-The `init` function is marked `#[allow(deprecated_usage)]` because the `main` branch of the Sui framework deprecates `make_regulated` in favor of `make_compliance_regulated`, which is on Devnet and Testnet but not yet on Mainnet. Until it reaches Mainnet, `make_regulated` is the function to use. Tell your assistant not to add `#[allow(deprecated_usage)]` anywhere else in your package.
+The `init` function is marked `#[allow(deprecated_usage)]` because the Sui framework on Devnet and Testnet deprecates `make_regulated` in favor of `make_compliance_regulated`, which is not yet on Mainnet. Until it reaches Mainnet, `make_regulated` is the function to use. Tell your assistant not to add `#[allow(deprecated_usage)]` anywhere else in your package.
 
 :::
 
@@ -174,7 +174,7 @@ An AI assistant does not replace a security review. Treat generated code as a dr
 
 :::
 
-`make_regulated` creates a `DenyCapV2` object and a deny list entry for the currency. `make_compliance_regulated` takes the same arguments but places the currency under the `coin_regulation` module and returns a `ComplianceCap` instead. It aborts if the currency is already regulated or if coin regulation is not enabled on the network. With a `ComplianceCap`, the issuer uses the shared `FreezeList` object to freeze addresses, enable the global pause, and issue seize authorizations for frozen addresses.
+`make_regulated` returns a `DenyCapV2` for the currency and records the currency as regulated. `make_compliance_regulated` takes the same arguments but places the currency under the `coin_regulation` module and returns a `ComplianceCap` instead. It aborts if the currency is already regulated or if coin regulation is not enabled on the network. With a `ComplianceCap`, the issuer uses the shared `FreezeList` object to freeze addresses, enable the global pause, and issue seize authorizations for frozen addresses.
 
 To move an existing regulated currency to the new model, follow the steps that the framework deprecation notice names:
 
