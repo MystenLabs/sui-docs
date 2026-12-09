@@ -485,6 +485,8 @@ tx.moveCall({
 
 When someone purchases an item, Sui stores the proceeds from the sale in the kiosk. As the kiosk owner, you can withdraw the proceeds at any time by calling the `kiosk::withdraw` function. The function is straightforward, but because it is PTB friendly the Sui CLI does not currently support it.
 
+`kiosk::withdraw` is not generic, so omit `typeArguments` when you call it. Pass the kiosk, its `KioskOwnerCap`, and an `Option<u64>` amount. If you pass an amount larger than the kiosk's profits, the call aborts with `ENotEnough`. If you pass `none`, the function withdraws all profits. The function returns the withdrawn amount as a `Coin<SUI>`.
+
 ### Withdraw proceeds using programmable transaction blocks
 
 ```javascript
@@ -509,25 +511,9 @@ let withdrawAllArg = tx.moveCall({
 let coin = tx.moveCall({
 	target: '0x2::kiosk::withdraw',
 	arguments: [kioskArg, capArg, amountArg],
-	typeArguments: ['u64'],
 });
 ```
 
 ### Withdraw proceeds using the Sui CLI
 
 The CLI environment does not currently support this action.
-
-## Withdraw profits from a kiosk
-
-The `kiosk::withdraw` function takes no type arguments, so omit the `typeArguments` field when you call it. Its signature is:
-
-```move
-public fun withdraw(
-    self: &mut Kiosk,
-    cap: &KioskOwnerCap,
-    amount: Option<u64>,
-    ctx: &mut TxContext,
-): Coin<SUI> {
-```
-
-Pass the `Kiosk`, the matching `KioskOwnerCap`, and an optional amount. When you pass an amount, the call aborts with `ENotEnough` if the amount exceeds the kiosk profits. When you pass no amount, the function withdraws all profits. The function always returns the profits as a `Coin<SUI>`.
