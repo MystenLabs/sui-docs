@@ -120,7 +120,7 @@ Reading a balance settles nothing. `account::balance<T>` takes an immutable `&Ac
 
 ## Oracle feeds {#oracle-feeds}
 
-Oracle data is not Predict state. It lives in `propbook`, a separate onchain package that stores Pyth Lazer and Block Scholes data and publishes an `OracleRegistry` plus one shared object per feed, and Predict reads the feed objects below by reference at call time without ever writing to them:
+Oracle data is not Predict state. It lives in 3 kinds of shared object in `propbook`, a separate onchain package that stores Pyth Lazer and Block Scholes data. Predict reads them by reference at call time and never writes to them:
 
 - `PythFeed`: One source-native Pyth Lazer spot payload per feed ID, plus exact timestamp history. Predict reads the normalized spot and the timestamp of the observation behind it.
 - `BlockScholesValueStore`: The 10 most recent Block Scholes spots and the latest per-expiry forward, plus exact minute-boundary spot history.
@@ -305,7 +305,7 @@ A session key names a builder only within the approval the account owner gave th
 
 ### What the builder earns {#builder-fee}
 
-On each fill of an order that names a code, the protocol charges the following builder fee. `builder_fee_per_contract` and `builder_fee_cap` are in billionths of a contract's 1 USDC payout, which is the 1e9 scaling the formula divides by:
+On each fill of an order that names a code, the protocol charges:
 
 ```text
 builder_fee = floor(quantity * min(builder_fee_per_contract, builder_fee_cap) / 1e9)
