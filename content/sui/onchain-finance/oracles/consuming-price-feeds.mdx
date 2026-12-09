@@ -76,6 +76,18 @@ Three clients: a Sui RPC client, the Pyth onchain client (which builds the Wormh
 
 <ImportContent source="examples/oracle-adapter/ts/src/client.ts" mode="code" tag="client" />
 
+### How do I create a gRPC client for the Pyth SDK?
+
+`SuiGrpcClient` comes from the `@mysten/sui/grpc` entry point of `@mysten/sui`. Its constructor takes a `baseUrl` that points at a full node and a `network` name. For example, a Testnet client:
+
+```typescript
+import { SuiGrpcClient } from '@mysten/sui/grpc';
+
+const client = new SuiGrpcClient({ baseUrl: 'https://fullnode.testnet.sui.io:443', network: 'testnet' });
+```
+
+With version 4 of the Pyth Sui SDK, pass this client to `SuiPythClient` in place of the legacy `SuiClient` that the `suiClient` sample function returns.
+
 ## How do I update and read a Pyth price in one transaction?
 
 To update and read a Pyth price in one transaction:
@@ -110,13 +122,3 @@ The preceding sample is the exported `checkStale` function, a separate code path
 **Observe:** with a one-second bound on a feed nobody just updated, the call fails with a `MoveAbort` in `pyth::check_price_is_fresh` (error code `3`, stale price). This is the single most important behavior for a high-stakes consumer to rely on. [Oracle safety](/onchain-finance/oracles/oracle-safety) covers it in depth.
 
 Next, wrap a provider read behind a single internal interface with the safety checks built in: [The Move adapter pattern](/onchain-finance/oracles/move-adapter).
-
-## Create a gRPC client for the Pyth SDK
-
-`SuiGrpcClient` comes from the `@mysten/sui/grpc` entry point of `@mysten/sui`. Its constructor takes a `baseUrl` that points at a full node and a `network` name. The repository examples create a Testnet client this way:
-
-```typescript
-const client = new SuiGrpcClient({ baseUrl: 'https://fullnode.testnet.sui.io:443', network: 'testnet' });
-```
-
-Pass this client to `SuiPythClient` in place of the legacy `SuiClient` that the `suiClient` sample function returns.
