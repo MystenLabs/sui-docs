@@ -48,8 +48,7 @@ answer: >-
   Rate-limit windows are fixed and start at the first spend. A calendar
   window renews on the anchor's day of month at midnight UTC, clamped to the
   last day of shorter months. Revocation deletes the allowance, so later
-  spends are rejected before execution, and the spender pays gas for their
-  own spending transactions.
+  spends fail, and the spender pays gas for their own spending transactions.
 ---
 
 These answers cover the [allowance](/onchain-finance/allowances/allowances-overview) behavior that the module reference does not spell out: windows, timestamps, revocation, and gas. For the API and code samples, see [Using Allowances](/onchain-finance/allowances/using-allowances).
@@ -80,11 +79,11 @@ No. Each window starts with the full limit and anything unused at the end of the
 
 #### What happens to an in-flight spend during revocation?
 
-Revocation deletes the allowance. Sui rejects any spend that reaches the network after that, and a spend that was already in flight fails when it executes. Either way, no funds move after the revoke takes effect.
+Revocation deletes the allowance, so any spend against it fails, whether the spend reaches the network after the revoke or was already in flight. Either way, no funds move after the revoke takes effect.
 
 #### What is the difference between expiration and revocation?
 
-An expired allowance still exists. A spend against it fails during execution, so the spender pays gas, and the object stays onchain until the funder revokes it. Revocation deletes the object, so Sui rejects later spends before execution and returns the storage rebate to the funder. Set an expiration as a backstop, and revoke when you want the allowance gone.
+An expired allowance still exists. A spend against it fails during execution, so the spender pays gas, and the object stays onchain until the funder revokes it. Revocation deletes the object, so later spends fail. Revocation also returns the storage rebate to the funder. Set an expiration as a backstop, and revoke when you want the allowance gone.
 
 ## Spending and gas
 
