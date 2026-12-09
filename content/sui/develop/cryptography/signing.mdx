@@ -316,6 +316,4 @@ The last argument of the Secp256k1 and Secp256r1 verify and ecrecover functions 
 
 Pass the value that matches how the signer hashed the message. For example, Ethereum signatures use the Keccak256 hash of the message, so you pass `0` when you recover an Ethereum signer.
 
-## Valid hash function identifiers
-
-The values `0` and `1` are the only valid hash function identifiers. The `sui::ecdsa_k1` and `sui::ecdsa_r1` modules define them as the constants `KECCAK256` and `SHA256`. An unsupported value never verifies a signature. For example, `secp256r1_verify` returns `false`, and `secp256r1_ecrecover` aborts with `EFailToRecoverPubKey` (error code `0`).
+Any other value is rejected. The `secp256k1_verify` and `secp256r1_verify` functions return `false`, and the `secp256k1_ecrecover` and `secp256r1_ecrecover` functions abort with `EFailToRecoverPubKey` (error code `0`). The `sui::ecdsa_k1` and `sui::ecdsa_r1` modules name these values `KECCAK256` and `SHA256`, but the constants are private, so pass the literal `0` or `1` from your own module.
