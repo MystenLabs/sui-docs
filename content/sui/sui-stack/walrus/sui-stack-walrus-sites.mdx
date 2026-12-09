@@ -77,7 +77,7 @@ Walrus Sites have 4 components that work together.
 
 ### Site files on Walrus
 
-Walrus stores your site's static assets (HTML, CSS, JavaScript, images, fonts, and so on) as blobs. The site-builder groups them into a single quilt, a Walrus storage format that reduces upload cost and improves speed. The quilt assigns each file a `QuiltPatchId` the site object uses to locate it. Because all files share one quilt, every update with `deploy` re-uploads all files, including unchanged ones, as [How do I update a Walrus Site?](#how-do-i-update-a-walrus-site) describes. See [Walrus Sites Components](https://docs.wal.app/docs/sites/introduction/components) for a full breakdown of the architecture.
+Walrus stores your site's static assets (HTML, CSS, JavaScript, images, fonts, and so on) as blobs. The site-builder groups them into a single quilt, a Walrus storage format that reduces upload cost and improves speed. The quilt assigns each file a `QuiltPatchId` the site object uses to locate it. See [Walrus Sites Components](https://docs.wal.app/docs/sites/introduction/components) for a full breakdown of the architecture.
 
 ### The Sui site object
 
@@ -314,7 +314,7 @@ For full field reference, validation rules, and additional examples, see [Site C
 
 ## How do I update a Walrus Site?
 
-When you update a site, the `deploy` command deletes all resources and re-uploads them together as a single quilt, even resources that have not changed. To update the Walrus Snake example, edit `examples/snake/index.html` and run `deploy` again:
+When you update a site, the `deploy` command compares your files with the resources already on the site object. It uploads new and changed files, and files whose blobs have expired, and it reuses unchanged files and extends their storage. To update the Walrus Snake example, edit `examples/snake/index.html` and run `deploy` again:
 
 ```bash
 $ site-builder --context=testnet deploy --epochs 1 examples/snake
