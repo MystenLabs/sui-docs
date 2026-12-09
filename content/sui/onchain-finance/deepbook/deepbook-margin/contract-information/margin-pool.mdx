@@ -298,6 +298,6 @@ Margin traders do not supply a `SupplierCap`. They borrow through a `MarginManag
 
 ## How does the min borrow risk ratio differ from `min_borrow`?
 
-The min borrow risk ratio (`minBorrowRiskRatio` in the SDK) is the lowest risk ratio a `MarginManager` can hold after a borrow. It is a different parameter from `min_borrow`, which sets the smallest borrow amount in the margin pool. The `MarginRegistry` stores this threshold per pool, and the margin admin (the `MarginAdminCap` holder) can change it with `update_risk_params`, so read it onchain with `getMinBorrowRiskRatio(poolKey)` instead of hardcoding it. The thresholds always satisfy `liquidation < minBorrow < minWithdraw`.
+The min borrow risk ratio (`minBorrowRiskRatio` in the SDK) is the lowest risk ratio a `MarginManager` can hold after a borrow. It is a different parameter from `min_borrow`, which sets the smallest borrow amount in the margin pool. The `MarginRegistry` stores this threshold per pool, and the margin admin (the `MarginAdminCap` holder) can change it with `update_risk_params`, so read it onchain with `getMinBorrowRiskRatio(poolKey)` instead of hardcoding it. The thresholds always satisfy `liquidationRiskRatio < minBorrowRiskRatio < minWithdrawRiskRatio`.
 
 `getMarginManagerState` returns your current risk ratio. It values your collateral and debt through the pool's Pyth oracles, so the ratio moves with prices and drifts down as interest accrues on your debt.
