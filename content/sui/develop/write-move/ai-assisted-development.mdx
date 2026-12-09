@@ -117,6 +117,8 @@ Add functions to add and remove addresses from the deny list.
 Write unit tests with sui::test_scenario, including expected failures.
 ```
 
+To adapt this prompt for a plain coin or an NFT, change the task, paste `my_coin_new.move` or `testnet_nft.move` as the example, and list the matching constraints from the [framework table](#framework-baseline), such as Display V2 with `display_registry::new_with_publisher` instead of `display::new` for an NFT.
+
 ## What should I check in generated Move code? {#review}
 
 Build, lint, and test the code before you read it closely, because the compiler catches most invented functions and syntax errors:
@@ -131,6 +133,8 @@ Then review the code for the problems the compiler does not catch:
 - **Edition and syntax:** `Move.toml` sets `edition = "2024"`, and the code uses method syntax such as `ctx.sender()`. Older generated code often uses pre-2024 syntax.
 
 - **Deprecated or disabled APIs:** Resolve every deprecation warning for the network you target. `coin::create_currency` is deprecated in favor of the Coin Registry, and Display V1 creation functions such as `display::new` abort at runtime.
+
+- **Dependencies:** `Move.lock` and the dependency versions of your package match the network you target. Code that an assistant generates against a different version can diverge from what the network runs.
 
 - **Abilities on assets:** Structs without a `UID` that represent value or authority, such as a ticket or voucher stored inside an object, do not have `copy`, and do not have `drop` unless discarding them is safe. Objects with a `UID` field cannot have either ability, so the compiler already checks those.
 
