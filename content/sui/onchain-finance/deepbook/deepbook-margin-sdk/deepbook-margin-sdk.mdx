@@ -380,7 +380,7 @@ export class DeepBookMarginTrader {
 
 ### Example setup
 
-The following example uses the default pools and coins provided, and demonstrates margin trading operations. It imports the `DeepBookMarginTrader` class from the [Pool](#pool) example. That class is the only one you need: it accepts margin managers in its constructor and defines `signAndExecute()`. Each SDK call returns a function that takes the transaction. Use `tx.add()` when you need the call's result for a later call in the same transaction, as the example does with `mintSupplierCap()` to capture its result in `supplierCap`. Otherwise, call the function directly with `tx`. These calls only build the transaction; nothing executes until you call `signAndExecute()` at the end. Before you run the example, set `address` in `marginManagers` to the address of a margin manager you own for the `SUI_DBUSDC` pool. To get that address, read it from your environment as in the existing margin manager example, or create a margin manager with `createMarginManagerAndReinitialize()` as shown in [Margin manager](#margin-manager).
+The following example uses the default pools and coins provided, and demonstrates margin trading operations. It imports the `DeepBookMarginTrader` class from the [Pool](#pool) example. That class is the only one you need: it accepts margin managers in its constructor and defines `signAndExecute()`. Each SDK call returns a function that takes the transaction. Use `tx.add()` when you need the call's result for a later call in the same transaction, as the example does with `mintSupplierCap()` to capture its result in `supplierCap`. Otherwise, call the function directly with `tx`. These calls only build the transaction; nothing executes until you call `signAndExecute()` at the end. Before you run the example, set `address` in `marginManagers` to the address of a margin manager you own for the `SUI_DBUSDC` pool. To get that address, read it from the `MARGIN_MANAGER_ADDRESS` environment variable as `getMarginManagers()` does in [Margin manager](#margin-manager), or create a margin manager with `createMarginManagerAndReinitialize()` from the same section.
 
 ```tsx
 import { Transaction } from '@mysten/sui/transactions';
@@ -428,7 +428,7 @@ import { DeepBookMarginTrader } from './deepbookMarginTrader.js';
 
 ## Margin manager referral functions
 
-The SDK provides functions for managing referrals with margin managers. Referrals are pool-specific. You must first mint them using the core DeepBook SDK before you can associate them with a margin manager. In the `setMarginManagerReferral` call, `referralId` is the ID of a `DeepBookPoolReferral` that you mint with the core DeepBook SDK's `mintReferral` function for the pool the margin manager is associated with.
+The SDK provides functions for managing referrals with margin managers. Referrals are pool-specific. You must first mint them using the core DeepBook SDK before you can associate them with a margin manager. In the `setMarginManagerReferral` call, `referralId` is the object ID of that `DeepBookPoolReferral`.
 
 ```tsx
 // Set a referral for a margin manager (pool-specific)
