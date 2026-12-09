@@ -233,6 +233,8 @@ $ sui client call --package 0x3 --module sui_system --function update_validator_
 $ sui client call --package 0x3 --module sui_system --function update_validator_next_epoch_p2p_address --args 0x5 "/ip4/192.168.1.1/udp/8084" --gas-budget 10000
 ```
 
+The function takes the bytes of the multiaddr string and stores the address onchain as a string. The address must start with `/ip4/`, `/ip6/`, or `/dns/` followed by a `/udp/` port, such as `/dns/validator.example.com/udp/8084`. Any other format aborts the transaction with `EMetadataInvalidP2pAddr`.
+
 See the [full list of metadata update functions](https://github.com/MystenLabs/sui/blob/main/crates/sui-framework/packages/sui-system/sources/sui_system.move#L267-L444).
 
 ### Operation Cap
@@ -298,6 +300,8 @@ After `2f + 1` other validators by voting power report a validator, the network 
 
 To join the validator set, you need to first sign up as a validator candidate by calling `sui_system::request_add_validator_candidate` with your metadata and initial configs:
 
+Run `sui validator make-validator-info` to generate this information for your active address. The command writes a `validator.info` file to the current directory with the protocol key, proof of possession, worker key, network key, and the network, p2p, primary, and worker addresses. The proof of possession is a signature by your protocol key over the protocol public key bytes followed by your Sui address.
+
 ```sh
 $ sui client call --package 0x3 --module sui_system --function request_add_validator_candidate --args 0x5 {protocol_pubkey_bytes} {network_pubkey_bytes} {worker_pubkey_bytes} {proof_of_possession} {name} {description} {image_url} {project_url} {net_address} {p2p_address} {primary_address} {worker_address} {gas_price} {commission_rate} --gas-budget 10000
 ```
@@ -332,11 +336,3 @@ A script is also available that downloads all the necessary signed binaries and 
 You can also download and verify specific binaries that might not be included by the above script using the `download_and_verify_private_binary.sh` script.
 
 - Usage: `./download_and_verify_private_binary.sh <commit-sha> <binary-name>`
-
-## Validator address format
-
-The `update_validator_next_epoch_p2p_address` function takes the address as the bytes of a multiaddr string, such as `/dns/1.1.1.1/udp/8084`, and stores it onchain as a string. Build the argument from the full multiaddr text, including the protocol and port, such as `/ip4/99.99.99.99/udp/80`.
-
-## Generate validator candidate information
-
-Use the `sui validator make-validator-info` command to generate the validator information for your address. The generated information includes the protocol key, proof of possession, worker key, network key, and the network, p2p, consensus, and worker addresses. The proof of possession is a signature by your protocol key over the protocol public key bytes followed by your Sui address. The command generates it for you.
