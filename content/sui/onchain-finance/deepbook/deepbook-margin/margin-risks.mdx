@@ -260,25 +260,6 @@ With these risks in mind, the [Leveraged Position Workflow](/onchain-finance/dee
 
 To build your own alerts, poll your position with the DeepBook SDK (`@mysten/deepbook-v3`). `getMarginManagerState` values your collateral and debt through the pool's Pyth oracles and returns the resulting risk ratio in one call. Compare that ratio with the pool's threshold from `getLiquidationRiskRatio`, and trigger an alert when the gap gets small. The ratio moves whenever the asset price moves, and it drifts down on its own as interest accrues on your debt. Read the threshold onchain rather than hardcoding it: governance sets risk thresholds per pool in the MarginRegistry, and they can change.
 
-## Read your risk ratio with the SDK
+The following function reads the margin manager state and compares its risk ratio with the pool's liquidation threshold:
 
-In the `@mysten/deepbook-v3` SDK, `getMarginManagerState` takes a margin manager key. It values your collateral and debt through the pool's Pyth oracles and returns the state in one call, including `riskRatio`, `baseDebt`, and `quoteDebt`. `getLiquidationRiskRatio` takes a pool key and returns that pool's Liquidation Risk Ratio. Governance sets this value per pool and can change it, so read it onchain instead of hardcoding it. The following function compares the 2 values:
-
-```ts
-export async function readRiskStatus(
-	client: DeepBookMarginClient,
-	marginManagerKey: string,
-	params: RiskParams,
-): Promise<RiskStatus> {
-	const state = await client.deepbook.getMarginManagerState(marginManagerKey);
-	const marginToLiquidation =
-		(state.riskRatio - params.liquidationRiskRatio) / state.riskRatio;
-	return {
-		riskRatio: state.riskRatio,
-		baseDebt: state.baseDebt,
-		quoteDebt: state.quoteDebt,
-		marginToLiquidation,
-		liquidatable: state.riskRatio <= params.liquidationRiskRatio,
-	};
-}
-```
+<ImportContent source="examples/deepbook-margin/src/risk.ts" mode="code" tag="read-risk" />
