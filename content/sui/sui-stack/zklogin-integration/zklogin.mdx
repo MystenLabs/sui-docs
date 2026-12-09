@@ -102,7 +102,7 @@ The claim used to derive the address. zkLogin currently supports only `sub` beca
 | Symbol | Description |
 | --- | --- |
 | `(eph_sk, eph_pk)` | Ephemeral private and public key pair. Same signing mechanism as traditional transactions, but short-lived (one session). The ephemeral public key is used to compute the `nonce`. |
-| `nonce` | `ToBase64URL(Poseidon_BN254([ext_eph_pk_bigint / 2^128, ext_eph_pk_bigint % 2^128, max_epoch, jwt_randomness]).to_bytes()[len - 20..])` where `ext_eph_pk_bigint` is the BigInt representation of `ext_eph_pk`. |
+| `nonce` | `ToBase64URL(Poseidon_BN254([ext_eph_pk_bigint / 2^128, ext_eph_pk_bigint % 2^128, max_epoch, jwt_randomness]).to_bytes()[len - 20..])` where `ext_eph_pk_bigint` is the BigInt representation of `ext_eph_pk`. The first 2 Poseidon inputs split this BigInt into its upper bits (`ext_eph_pk_bigint / 2^128`) and its lower 128 bits (`ext_eph_pk_bigint % 2^128`). |
 | `ext_eph_pk` | Byte representation of the ephemeral public key: `flag \|\| eph_pk`. Size varies by signature scheme (see [Signatures](/develop/transactions/transaction-auth/auth-overview)). |
 | `user_salt` | A value that unlinks the OAuth identifier from the onchain address. |
 | `max_epoch` | The epoch at which the ephemeral key expires (`u64`). |

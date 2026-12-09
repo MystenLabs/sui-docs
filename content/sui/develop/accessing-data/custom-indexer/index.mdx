@@ -48,7 +48,7 @@ The framework exposes the following interfaces that you implement to define your
 
 - `commit()`: Store your processed data to the database with proper transaction handling. The framework calls this with batches of processed data for efficient bulk operations.
 
-- `prune()`: Clean up old data based on your retention policies (optional). Useful for managing database size by removing outdated records while preserving recent data. You enable pruning for pipelines configured with a retention policy, which sets how many of the most recent checkpoints the pipeline keeps.
+- `prune()`: Clean up old data based on your retention policies (optional). Useful for managing database size by removing outdated records while preserving recent data. You enable pruning in the pipeline's configuration rather than inside `prune()` itself: a pipeline configured with a retention policy keeps that many of the most recent checkpoints. Only concurrent pipelines prune; sequential pipelines do not prune.
 
 ## Which pipeline type should you use?
 

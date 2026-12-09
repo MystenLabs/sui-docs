@@ -111,7 +111,7 @@ This is the subgraph mapping function. The handler maps each decoded `OrderFille
 
 <ImportContent source="crates/indexer/src/handlers/order_fill_handler.rs" mode="code" org="MystenLabs" repo="deepbookv3" branch="3b17403df6446c944420bde8f6b4eb122ba3b7e5" />
 
-DeepBook has dozens of event types, so it generates each handler with a `define_handler!` macro. The macro implements the framework's 2 interfaces. `Processor::process` loops over the checkpoint's transactions, skips transactions that do not involve a DeepBook package, and decodes each matching event with `bcs::from_bytes`. `Handler::commit` inserts the batch of rows and ignores duplicates, so reprocessing a checkpoint is safe:
+DeepBook has dozens of event types, so it generates each handler with a `define_handler!` macro. The macro implements the framework's 2 interfaces. `Processor` turns a checkpoint into rows, and `Handler` writes batches of those rows to the database. `Processor::process` loops over the checkpoint's transactions, skips transactions that do not involve a DeepBook package, and decodes each matching event with `bcs::from_bytes`. `Handler::commit` inserts the batch of rows and ignores duplicates, so reprocessing a checkpoint is safe:
 
 <ImportContent source="crates/indexer/src/handlers/mod.rs" mode="code" org="MystenLabs" repo="deepbookv3" branch="3b17403df6446c944420bde8f6b4eb122ba3b7e5" lines="88-157" />
 
