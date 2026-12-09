@@ -51,7 +51,7 @@ answer: >-
 
 Integrating SUI into a cryptocurrency exchange involves infrastructure, API access, balance tracking, transactions, transfers, and staking. Specific requirements and processes vary between exchanges. Before you ship an integration to production, confirm the API and SDK examples you use against the current references linked from each section.
 
-## Requirements to configure a SUI integration
+## What do I need to configure a SUI integration? {#requirements-to-configure-a-sui-integration}
 
 Sui's primary data access APIs are [gRPC](/develop/accessing-data/grpc) and [GraphQL RPC](/develop/accessing-data/graphql/graphql-rpc). Sui has deprecated JSON-RPC. New integrations should use gRPC or GraphQL.
 
@@ -81,7 +81,7 @@ The public endpoints at `https://fullnode.<network>.sui.io` and `https://graphql
 
 :::
 
-## Sui APIs
+## Which Sui APIs should I use? {#sui-apis}
 
 Sui provides gRPC and GraphQL RPC for data access. Sui has deprecated JSON-RPC.
 
@@ -131,7 +131,7 @@ For full details on address derivation, signature formats, and key derivation pa
 
 Sui accepts addresses with or without the `0x` prefix. Always include the `0x` prefix when you display addresses to users and when you pass them to API calls.
 
-## Tracking balances
+## How do I track balances? {#tracking-balances}
 
 Sui supports two ways to hold fungible value at an address:
 
@@ -149,7 +149,7 @@ Exchange ledgers must account for both coin objects and address-balance accumula
 
 Query balances for an address using the `address(address:).balances(...)` connection in GraphQL. The [GraphQL query guide](/develop/accessing-data/graphql/query-with-graphql) shows the pagination pattern and how to scope queries to a specific checkpoint for consistent reads. For a typed client, use `StateService.GetBalance` for a single coin type or `StateService.ListBalances` for all balances over [gRPC](/develop/accessing-data/grpc/using-grpc). Both return the `balance`, `coinBalance`, and `addressBalance` fields.
 
-## Blocks vs checkpoints {#blocks-vs-checkpoints}
+## How do checkpoints differ from blocks? {#blocks-vs-checkpoints}
 
 Sui is a blockchain based on a directed acyclic graph (DAG) and uses checkpoints for node synchronization and global transaction ordering. Checkpoints differ from blocks in the following ways:
 
@@ -167,7 +167,7 @@ Read checkpoints through the current gRPC or GraphQL APIs:
 
 - **GraphQL:** Query the `checkpoint(sequenceNumber:)` field for a specific checkpoint, or paginate `checkpoints` for a range. See [Querying Data with GraphQL RPC](/develop/accessing-data/graphql/query-with-graphql).
 
-## Tracking transactions and events
+## How do I track transactions and events? {#tracking-transactions-and-events}
 
 Use checkpoints as the canonical, ordered stream of finalized activity:
 
@@ -179,7 +179,7 @@ For real-time pipelines, subscribe to the checkpoint stream over [gRPC](/develop
 
 For event consumption patterns, including filtering by sender, package, or event type, see [Using Events](/develop/accessing-data/using-events).
 
-## SUI transfers
+## How do I transfer SUI? {#sui-transfers}
 
 Build transfers as [programmable transaction blocks (PTBs)](/develop/transactions/ptbs/prog-txn-blocks) using the SDK of your choice. PTBs let you split, merge, and transfer coins in a single atomic transaction.
 
@@ -191,7 +191,7 @@ A few points that matter for exchange flows:
 
 - **Sponsored transactions.** For user-facing flows, you can sponsor a user's transaction so they pay no gas. See [Sponsored Transactions](/develop/transaction-payment/sponsor-txn).
 
-## Signing transactions
+## How do I sign transactions? {#signing-transactions}
 
 Sui signs over the Blake2b-256 hash of the BCS serialization of an `IntentMessage` that wraps the transaction data. The supported signature schemes are pure Ed25519, ECDSA Secp256k1, ECDSA Secp256r1, and [ML-DSA-65](/develop/transactions/transaction-auth/post-quantum-signatures), along with multisig, zkLogin, and passkey. A serialized ML-DSA-65 signature is 5,262 bytes: flag `0x07`, a 3,309-byte signature, and a 1,952-byte public key. Size buffers and storage for these values, and use `@mysten/sui` 2.38.0 or later, or `sui-sdk-types` 0.5.0 or later and `sui-crypto` 0.5.0 or later with the `mldsa65` feature, to decode and verify them.
 
@@ -208,7 +208,7 @@ Custody keys and privileged capabilities are the highest-value assets in an exch
 
 :::
 
-## SUI staking
+## How does SUI staking work? {#sui-staking}
 
 The Sui blockchain uses a delegated proof-of-stake (DPoS) mechanism. SUI token holders stake to a validator's staking pool. When a user stakes, the network locks those tokens for the duration of the epoch in which the user adds the stake. New staking requests become active at the start of the next epoch. A user can request a withdrawal at any time. A stake withdrawal returns funds in the same transaction that requests it, so you do not wait for an epoch boundary to receive the funds; see [When do stake withdrawals settle?](#when-do-stake-withdrawals-settle) for the exchange rate and rewards details. The withdrawn stake stops contributing starting the next epoch.
 
@@ -259,7 +259,7 @@ To build staking and unstaking transactions, assemble a PTB that calls one of th
 
 To read stake state for an address, list owned `StakedSui` objects through `StateService.ListOwnedObjects` with a type filter on [gRPC](/develop/accessing-data/grpc/using-grpc), or through the `address.objects(filter: { type: ... })` connection on [GraphQL](/develop/accessing-data/graphql/query-with-graphql). The current schema exposes balance, transaction, and object access; it does not yet expose a first-class staking-state field that returns active stakes, pending stakes, and accrued rewards together. To compute accrued rewards, read the `StakedSui` object's stake activation epoch and principal, then compute the current value against the validator's exchange rate, or use the [TypeScript SDK](https://sdk.mystenlabs.com/typescript) staking helpers if available for your use case.
 
-## Designing deposits and withdrawals
+## How do I design deposits and withdrawals? {#designing-deposits-and-withdrawals}
 
 Treat deposit and withdrawal pipelines as event-driven and idempotent. The following checklist covers the design points that matter most for an exchange:
 
