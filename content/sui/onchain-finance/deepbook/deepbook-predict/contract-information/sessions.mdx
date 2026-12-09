@@ -449,6 +449,6 @@ Error numbers repeat across modules, so resolve an abort against the module name
 
 For the account object these grants attach to, see [Accounts and Custody](/onchain-finance/deepbook/deepbook-predict/contract-information/predict-manager). For the market parameters the Predict wrappers forward, see [Predict](/onchain-finance/deepbook/deepbook-predict/contract-information/predict).
 
-## What is a canonical account?
+## What is a canonical account? {#canonical-account}
 
-A canonical account is a shared `AccountWrapper` that holds an `Account`, and each trader holds one. The wrapper ID derives from the owner address, so you can compute it before the creating transaction lands, with no chain read. Creation derives the wrapper from the transaction sender, so the owner address must sign that transaction. Every sessions builder takes this ID as `wrapperId`.
+A canonical account is the `Account` that `account_registry` creates for 1 owner address, held inside an `AccountWrapper` that `account::share` makes a shared object. The registry derives 2 IDs from its own ID and the owner address: the account ID (`derived_address`), which is the account's identity and the parent of app data such as session grants, and the wrapper ID (`derived_wrapper_address`), which is the object every sessions wrapper takes as `&mut AccountWrapper`. Because both IDs are derived, you can compute them before the account exists, and creation aborts with `EAccountAlreadyExists` if either is already claimed, so each owner address has at most 1 canonical account. `account_registry::new` uses the transaction sender as the owner, so the owner signs. `account_registry::new_self_owned` uses an object's ID as the owner instead, so an object-owned account is also a canonical account.
