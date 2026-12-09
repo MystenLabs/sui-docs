@@ -129,6 +129,14 @@ Because `TestnetNFT` has the `key` ability, the Sui verifier requires its first 
 
 The `store` ability is optional. If you remove `store`, nobody can transfer the NFT unless its module provides a transfer function. The soulbound example struct `TestnetSoulboundNFT` uses this approach and declares only `key`.
 
+## How do I transfer an NFT? {#transfer-nft}
+
+The `transfer` function in `testnet_nft.move` moves ownership of a `TestnetNFT` to another address. It takes the NFT by value and a `recipient` address, then calls `transfer::public_transfer` to deliver the object:
+
+<ImportContent source="examples/move/nft/sources/testnet_nft.move" mode="code" fun="transfer" noComments />
+
+The function adds no access checks of its own, so any caller that can pass the NFT by value can transfer it. Because `TestnetNFT` has the `store` ability, a caller can also use `transfer::public_transfer` directly from outside the module. The Sui framework requires `store` for a transfer outside the defining module. The soulbound example instead uses `transfer::transfer` inside its own module and notes that you can omit its `transfer` function to make the NFT fully soulbound.
+
 ## What should I do next? {#next-steps}
 
 To add a Display, a mint capability, and Kiosk royalties to a collection, see [Launch an NFT Collection or Token](/onchain-finance/tokenized-assets/launch-nft-or-token).
