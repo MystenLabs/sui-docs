@@ -352,16 +352,12 @@ readManagerState = async (managerKey: string) => {
 
 ## Repay a full or partial debt
 
-`repayQuote` takes positional arguments: the manager key, then an optional amount. It does not take a params object. Pass an amount to repay part of the debt, or pass `undefined` to repay the full outstanding balance plus the interest accrued since you borrowed. Repaying raises your risk ratio. Repay before you withdraw collateral or close the position.
+`repayQuote` takes positional arguments: the manager key, then an optional amount. It does not take a params object. Pass an amount to repay that much of the quote debt. Omit the amount to repay as much as the margin manager's quote balance covers: the call repays the smaller of that balance and the outstanding debt.
 
-```ts
-export function repayQuote(
-	client: DeepBookMarginClient,
-	managerKey: string,
-	amount?: number,
-): Transaction {
-	const tx = new Transaction();
-	tx.add(client.deepbook.marginManager.repayQuote(managerKey, amount));
-	return tx;
-}
+```tsx
+// Example: Repay 200 USDC of borrowed quote assets
+repayPartial = (tx: Transaction) => {
+	const managerKey = 'MARGIN_MANAGER_1';
+	tx.add(this.client.deepbook.marginManager.repayQuote(managerKey, 200));
+};
 ```
