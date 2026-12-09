@@ -68,7 +68,7 @@ To set up staking on your validator node:
 
 1. Call `request_add_validator_candidate` to become a candidate. This creates the onchain validator information and initializes a staking pool for delegators to contribute to.
 
-2. Acquire 30M SUI by staking to the validator staking pool you created in the previous step. Call `request_add_stake` with the address of the validator (this is not the same as the staking pool ID).
+2. Stake enough SUI to the validator staking pool you created in the previous step to meet the minimum joining voting power. See [How much stake does a validator need to join?](#min-joining-stake). Call `request_add_stake` with the address of the validator (this is not the same as the staking pool ID).
 
 3. Call `request_add_validator` to have the validator become a pending validator. At the next epoch, it joins the validator set. Before the next epoch, deploy and configure your validator node so that it can participate when the epoch changes. See [Deployment](#deployment), [Configuration](#configuration), and [Connectivity](#connectivity).
 
@@ -192,3 +192,13 @@ To report a validator, run the `report-validator` subcommand with the Sui addres
 Submit your gas price quote with the `update-gas-price` subcommand, passing the gas price in MIST. At the epoch boundary, Sui observes the gas price quotes across the validator set and sets the 2/3 percentile weighted by stake as the reference gas price for the next epoch. If you send the transaction from the validator address that holds the Operation Cap, the Operation Cap ID is optional. Otherwise, provide it. Find the ID with the `display-metadata` subcommand.
 
 The quote you submit applies from the next epoch, when Sui copies the next epoch gas price into the validator's active gas price. The gas price you set must be lower than 100,000 MIST.
+
+## How much stake does a validator need to join? {#min-joining-stake}
+
+[SIP-39](https://github.com/sui-foundation/sips/blob/main/sips/sip-39.md) replaces the fixed minimum SUI stake for joining the validator set with a minimum voting power. `request_add_validator` succeeds only if the candidate's stake gives it enough voting power, which Sui derives from the candidate's stake and the total stake after it joins.
+
+Voting power is measured out of a total of 10,000. The minimum joining voting power drops in phases. Phases 1 and 2 each last 14 epochs, and phase 3 applies from then on:
+
+- Phase 1: 12 voting power (0.12% of total stake)
+- Phase 2: 6 voting power (0.06% of total stake)
+- Phase 3: 3 voting power (0.03% of total stake)
