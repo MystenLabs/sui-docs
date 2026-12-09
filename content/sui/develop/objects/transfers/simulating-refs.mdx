@@ -192,9 +192,9 @@ tx.moveCall({
 ...
 ```
 
-## What happens if you do not return the borrowed object
+## What happens if you do not return the borrowed object?
 
-`Borrow` declares no abilities, so a PTB cannot store, drop, or transfer it. The only way to finish the transaction is to pass it to `return_asset`, which calls `borrow::put_back`. If no command consumes the `Borrow`, the whole PTB aborts, and none of its commands take effect.
+`Borrow` declares no abilities, so a PTB cannot store, drop, or transfer it. The only way to finish the transaction is to pass it to `return_asset`, which calls `borrow::put_back`. If no command consumes the `Borrow`, the transaction fails with an `UnusedValueWithoutDrop` execution error, and none of its commands take effect.
 
 `put_back` also checks what you return. It aborts with `EWrongValue` if the object ID does not match the borrowed object, and with `EWrongBorrow` if the `Borrow` belongs to a different `Referent`:
 
