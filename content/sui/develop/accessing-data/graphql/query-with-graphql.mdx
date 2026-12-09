@@ -360,7 +360,7 @@ query NextBalancesPage($address: SuiAddress!, $after: String!) {
 }
 ```
 
-`AtCheckpoint` returns the last 5 transactions to execute as of the end of the checkpoint with sequence number `$cp`, while `NextBalancesPage` fetches the next 10 balances for `$address` after the page that ended at cursor `$after`. You can also combine both approaches, to ensure that the first page of a live object query comes from a specific checkpoint:
+`AtCheckpoint` returns the last 5 transactions to execute as of the end of the checkpoint with sequence number `$cp`, while `NextBalancesPage` fetches the next 10 balances for `$address` after the page that ended at cursor `$after`. The fields you can select on each balance node depend on the schema version, so confirm them against the `Balance` type in the [GraphQL reference](/references/sui-graphql). You can also combine both approaches, to ensure that the first page of a live object query comes from a specific checkpoint:
 
 ```graphql
 query FirstBalancesPageAtCheckpoint($address: SuiAddress!, $cp: UInt53) {
@@ -407,7 +407,7 @@ This property applies recursively to nested dynamic field queries. It also appli
 
 The `rootVersion` parameter overrides this implicit bound. It fetches the object as if the parameter sets a root version bound on it, which also applies to queries nested underneath it. This is necessary when fetching a dynamic field directly (as an object), because the system does not update an object's version when its children change, unless it is a root object.
 
-In the following query, `$id` is the address of a dynamic field fetched as it existed when its root object was at version `$r`. The nested query fetches a nested dynamic field with name `42u64` owned by a wrapped object stored in field `foo` of the dynamic field. The nested fetch is subject to the same root object version bound, `$r`.
+In the following query, `$id` is the address of a dynamic field fetched as it existed when its root object was at version `$r`. The nested query fetches a nested dynamic field with name `42u64` owned by a wrapped object stored in field `foo` of the dynamic field. The nested fetch is subject to the same root object version bound, `$r`. The path syntax that `extract` accepts might vary by service version, so confirm it in the [GraphQL reference](/references/sui-graphql) before you rely on it.
 
 ```graphql
 query NestedDynamicFields($id: SuiAddress!, $r: UInt53!) {
@@ -1026,7 +1026,7 @@ When using the online IDE, copy the following JSON to the **Variables** window, 
 
 ### How do I simulate a transaction?
 
-Use `simulateTransaction` to preview transaction effects, estimate gas, or test transaction logic without committing the transaction onchain. Simulation accepts a JSON transaction matching the Sui gRPC transaction schema, or a BCS-encoded transaction with `{"bcs": {"value": "<base64>"}}`.
+Use `simulateTransaction` to preview transaction effects, estimate gas, or test transaction logic without committing the transaction onchain. Simulation accepts a JSON transaction matching the Sui gRPC transaction schema, or a BCS-encoded transaction with `{"bcs": {"value": "<base64>"}}`. The accepted JSON format might vary by service version, so confirm it in the [GraphQL reference](/references/sui-graphql) before you rely on it.
 
 ```graphql
 query ($tx: JSON!) {
