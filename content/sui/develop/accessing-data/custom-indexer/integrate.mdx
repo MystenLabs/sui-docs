@@ -289,18 +289,7 @@ The shape stays the same for any custom indexer: define your row type, implement
 
 ## Remote store flags
 
-The `--remote-store-gcs` and `--remote-store-header` flags belong to the framework's ingestion client arguments, so you do not define them yourself. Flatten the framework's `ClientArgs` into your `Args` struct to expose them:
-
-```rust
-#[derive(clap::Parser, Debug, Clone)]
-struct Args {
-    #[clap(flatten)]
-    pub indexer_args: IndexerArgs,
-
-    #[clap(flatten)]
-    pub client_args: ClientArgs,
-}
-```
+The `--remote-store-gcs` and `--remote-store-header` flags belong to the framework's `ClientArgs`, so you do not define them yourself. The `Args` struct from `sui_indexer_alt_framework::cluster` that the example parses already flattens `IndexerArgs`, `ClientArgs`, and `MetricsArgs`, so the example binary accepts both flags without changes. If you parse your own `clap` struct instead, flatten `ClientArgs` into it and pass the parsed value to `IndexerClusterBuilder::with_client_args`.
 
 Pass each header as `<name>:<value>`, and repeat `--remote-store-header` to send more than 1 header, for example `--remote-store-header x-goog-user-project:my-project`. The framework rejects a header with no `:` delimiter, an invalid name, or an invalid value.
 
@@ -319,7 +308,7 @@ The framework calls `batch` once for each processed checkpoint and passes the va
 Override batch limits by setting associated constants in your `Handler` implementation:
 
 - `MAX_BATCH_CHECKPOINTS` (sequential, default `5 * 60`): The maximum number of checkpoints in 1 write batch. A larger value lets the pipeline merge more redundant writes but makes each write transaction longer.
-- `MAX_PENDING_ROWS` (sequential and concurrent, concurrent default `5000`): The pending row limit above which the pipeline applies backpressure. In a sequential pipeline it limits the reorder buffer.
+- `MAX_PENDING_ROWS` (sequential and concurrent, default `5000`): The pending row limit at which the pipeline applies backpressure. In a sequential pipeline, it caps the reorder buffer once the next checkpoint to write has arrived. While that checkpoint is missing, the pipeline keeps receiving checkpoints past the limit.
 - `MAX_WATERMARK_UPDATES` (concurrent, default `10_000`): The maximum number of watermarks in a single batch, for pipelines that produce no data for most checkpoints.
 
 For a sequential pipeline, you can also override the first 2 at runtime through the `max_batch_checkpoints` and `max_pending_rows` fields of `SequentialConfig`.
