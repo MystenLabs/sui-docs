@@ -227,10 +227,10 @@ To update metadata, a validator makes a `MoveCall` transaction that interacts wi
 $ sui client call --package 0x3 --module sui_system --function update_validator_name --args 0x5 \"new_validator_name\" --gas-budget 10000
 ```
 
-2. To update the p2p address starting from next epoch to `/ip4/192.168.1.1`, use the Sui Client CLI to call `sui_system::update_validator_next_epoch_p2p_address`:
+2. To update the p2p address starting from next epoch to `/ip4/192.168.1.1/udp/8084`, use the Sui Client CLI to call `sui_system::update_validator_next_epoch_p2p_address`:
 
 ```sh
-$ sui client call --package 0x3 --module sui_system --function update_validator_next_epoch_p2p_address --args 0x5 "[4, 192, 168, 1, 1]" --gas-budget 10000
+$ sui client call --package 0x3 --module sui_system --function update_validator_next_epoch_p2p_address --args 0x5 "/ip4/192.168.1.1/udp/8084" --gas-budget 10000
 ```
 
 See the [full list of metadata update functions](https://github.com/MystenLabs/sui/blob/main/crates/sui-framework/packages/sui-system/sources/sui_system.move#L267-L444).
@@ -339,4 +339,4 @@ The `update_validator_next_epoch_p2p_address` function takes the address as the 
 
 ## Generate validator candidate information
 
-Use the `sui validator make-validator-info` command to generate the validator information for your address. The generated information includes the protocol key, proof of possession, worker key, network key, and the network, p2p, consensus, and worker addresses. The proof of possession must be a valid signature using your Sui address and the protocol public key bytes.
+Use the `sui validator make-validator-info` command to generate the validator information for your address. The generated information includes the protocol key, proof of possession, worker key, network key, and the network, p2p, consensus, and worker addresses. The proof of possession is a signature by your protocol key over the protocol public key bytes followed by your Sui address. The command generates it for you.
