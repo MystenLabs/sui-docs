@@ -57,7 +57,7 @@ Both SDKs retry a request that got no answer, a `429`, or a `5xx` response up to
 - **Receipts, reads, and idempotent writes:** Retried after connection errors, timeouts, `5xx`, and `429`. A retry of a receipt carries the same idempotency key, so a lost answer cannot create 2 receipts.
 - `create_policy`, `create_api_key`, `revoke_api_key`, `rotate_key`, `revoke_key`, `delete_input`: Retried only after a `429` and when the connection could not open, because the server has not acted on the request then. After a `5xx` or a lost answer they raise, so list what exists before you try again.
 - **Never retried:** Other `4xx` responses. The Python SDK does not follow a redirect. It raises `APIError` for it.
-- `Retry-After`: A valid value replaces the pause. Python raises at once when the value asks for more than 10 seconds, and TypeScript when it asks for more than 30 seconds. The daily budget of `rotate_key` can ask for up to a day.
+- `Retry-After`: A valid value replaces the pause, up to 10 seconds in Python and 30 seconds in TypeScript. On a `429` that asks for more than that, the call raises at once. The daily budget of `rotate_key` can ask for up to a day.
 
 Sources: [Python SDK README](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/sdks/python/README.md), [TypeScript SDK README](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/sdks/typescript/packages/sdk/README.md), and [Python client source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/sdks/python/wallog/client.py).
 
