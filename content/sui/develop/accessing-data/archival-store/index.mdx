@@ -58,6 +58,6 @@ A full node serves ledger history only down to its serving floor. The serving fl
 
 ## How do you detect a serving floor error?
 
-The full node returns the gRPC status code `OutOfRange` with an `ErrorInfo` detail whose reason is `BELOW_EARLIEST_AVAILABLE`. The `ErrorInfo` metadata key `lowestAvailableCheckpoint` holds the lowest checkpoint the full node still serves. The status message reads `requested data below earliest available; lowest available checkpoint is` followed by that checkpoint number. Retrying the same request on the same full node fails the same way, so send it to the Archival Service instead.
+The full node returns the gRPC status code `OutOfRange` with an `ErrorInfo` detail whose reason is `BELOW_EARLIEST_AVAILABLE`. The `ErrorInfo` metadata key `lowestAvailableCheckpoint` holds the lowest checkpoint the full node still serves. The status message also states that checkpoint number. Match on the `ErrorInfo` reason rather than on the message text. Retrying the same request on the same full node fails the same way, so send it to the Archival Service instead.
 
 An `OutOfRange` status with the reason `ABOVE_LATEST_AVAILABLE` means something different. The request reads past the data the server has indexed, for example a cursor from a newer view of the ledger on another replica. That request becomes servable once the server catches up, so you can retry it.
