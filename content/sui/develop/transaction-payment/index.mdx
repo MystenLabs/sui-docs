@@ -275,11 +275,11 @@ Set `gasPrice` (in MIST) to at least the current reference gas price (RGP). Vali
 
 ## `ValidDuring` expiration fields
 
-`ValidDuring` is a variant of a transaction's `TransactionExpiration` setting. It carries these fields:
+`ValidDuring` is a variant of a transaction's `TransactionExpiration` setting. Transactions that pay gas from an address balance use it for replay protection. It carries these fields, shown as the Rust name with the TypeScript name in parentheses:
 
-- `min_epoch` and `max_epoch`: Optional epoch bounds.
-- `min_timestamp` and `max_timestamp`: Optional timestamp bounds.
-- `chain`: The identifier of the chain the transaction targets.
-- `nonce`: A numeric nonce.
+- `min_epoch` (`minEpoch`) and `max_epoch` (`maxEpoch`): Optional epoch bounds.
+- `min_timestamp` (`minTimestamp`) and `max_timestamp` (`maxTimestamp`): Optional time bounds, in Unix seconds, inclusive.
+- `chain`: The chain identifier of the network the transaction targets, which prevents cross-chain replay.
+- `nonce`: A `u32` value that differentiates otherwise identical transactions.
 
-When you build with a connected client, the SDK sets the `ValidDuring` expiration and nonce for you. For fully offline builds, you must supply them yourself.
+When the gas payment is empty (address balance gas) and you have not set an expiration, the SDK sets a `ValidDuring` expiration for you when you build with a connected client. It covers the current and next epoch and uses a random nonce. When you build offline, set it yourself with `tx.setExpiration()`.
