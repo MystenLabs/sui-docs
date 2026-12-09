@@ -258,6 +258,6 @@ FIPS 204 defines a hedged signing mode, which mixes fresh randomness into each s
 - Wallets and explorers need updated SDKs to sign or display ML-DSA-65 signatures. Rust consumers need `sui-sdk-types` 0.5.0 or later, and `sui-crypto` 0.5.0 or later with the `mldsa65` feature. TypeScript consumers need `@mysten/sui` 2.38.0 or later.
 - Sui CLI versions before 1.86 report ML-DSA-65 signatures as invalid in `sui keytool decode-or-verify-tx` and `sui keytool decode-multi-sig`. The network still accepts these signatures.
 
-## Gasless transaction size limit
+## Where is the gasless transaction size limit defined? {#gasless-size-limit}
 
-A gasless transaction has a gas price of 0 and no gas payment objects. The protocol limits gasless transactions to allowed token types, each with a minimum transfer size. The protocol config parameter `gasless_max_tx_size_bytes` sets the gasless size limit. It measures the serialized `SenderSignedData`, which is the transaction data together with all its signatures. If you pay gas in the usual way, the gasless limit does not apply to your transaction.
+A gasless transaction has a gas price of 0 and no gas payment objects. It can only use token types on the protocol's allowlist, each with a minimum transfer amount. The protocol config parameter `gasless_max_tx_size_bytes` limits the serialized `SenderSignedData` of a gasless transaction to 16,384 bytes (16KB). `SenderSignedData` is the transaction data together with all its signatures, so each 5,262-byte ML-DSA-65 signature counts toward the limit. Transactions that pay gas use the general 128KB `max_tx_size_bytes` limit instead.
