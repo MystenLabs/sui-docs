@@ -204,8 +204,8 @@ These examples showcase the importance of the gas budget. The minimum gas budget
 
 Sui does not burn the non-rebateable portion of your storage fees, and validators do not receive it directly. At each epoch change, the storage fund splits this portion out of its pool of object storage rebates and moves it into the storage fund's non-refundable balance. The non-refundable balance also holds storage fund reinvestment and leftover staking rewards, and the protocol never refunds it to users who delete objects. In contrast, the storage fund burns the rebateable portion that it already returned to transaction senders' gas coins at the end of the epoch change.
 
-## How a transaction pays for gas
+## How does a transaction pay for gas?
 
-Each transaction names one or more SUI coin objects as its gas payment. Each gas object must be an owned object. When you provide several coins, gas smashing merges them into a single gas coin that pays the fees. If you leave the gas payment empty, gas selection picks the coins for you, or pays from your SUI address balance when that balance covers the budget.
+A transaction can name one or more SUI coin objects as its gas payment. Each gas object must be address-owned. When you provide several coins, gas smashing merges them into a single gas coin that pays the fees. If you leave the gas payment empty, gas selection picks the coins for you, or pays from your SUI address balance when that balance covers the budget.
 
-If the gas coins hold less than the transaction needs, the transaction fails with `GasBalanceTooLow`. A gas object that cannot cover even the minimal gas spend fails with `InsufficientBalanceToCoverMinimalGas`. When you simulate a transaction with explicit gas coins, the simulation returns an error if their combined balance cannot cover the estimated gas budget.
+If the gas coins and the address balance available for gas together hold less than the gas budget, the transaction fails with `GasBalanceTooLow`. When you simulate a transaction with explicit gas coins, the simulation returns an error if their combined balance cannot cover the estimated gas budget.
