@@ -511,16 +511,3 @@ All blobs stored on Walrus are public. To restrict access to content, you must e
 Seal is a decentralized secrets management service that provides threshold encryption and onchain access control for Walrus data. It integrates directly with Sui's object model, letting you tie decryption access to ownership of specific Sui objects or other onchain conditions. In OnlyFins, a user receives a `ViewerToken` Sui object after paying for a post, and Seal checks ownership of that token before issuing decryption key shares.
 
 The backend `encryptImages.ts` script handles encryption before upload. The frontend `usePostDecryption` hook handles decryption after reading. [Encryption with Seal](/sui-stack/seal/sui-stack-seal) covers both in depth and builds on this same OnlyFins app.
-
-## Configure the Sui gRPC client
-
-`SuiGrpcClient` takes 2 options: `network` names the network, and `baseUrl` sets the full node endpoint. The same construction appears across Sui SDK examples:
-
-```ts
-		return new SuiGrpcClient({
-		network: 'testnet',
-		baseUrl: 'https://fullnode.testnet.sui.io:443',
-	}).$extend(deepbook({ address, balanceManagers }));
-```
-
-Call `$extend` on the constructed client to register a plugin, such as `walrus()`.
