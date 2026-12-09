@@ -150,7 +150,7 @@ Authority signatures use the internal intent scopes, such as `TransactionEffects
 
 When an authority requests to join the network, it must provide the protocol public key and its proof of possession (PoP). The network requires PoP to prevent [rogue key attack](https://crypto.stanford.edu/~dabo/pubs/papers/BLSmultisig).
 
-The proof of possession is a BLS signature created using the authority protocol private key over the BCS serialization of an `IntentMessage` whose intent is `ProofOfPossession` and whose value is the protocol public key bytes concatenated with the authority account address, followed by the appended 8-byte epoch (`BCS(IntentMessage) || epoch`). The values are as follows:
+The proof of possession is a BLS signature created using the authority protocol private key over `BCS(IntentMessage) || epoch`. The `IntentMessage` wraps the `intent` and a message of `pubkey || address`, and the 8-byte `epoch` is appended after the serialized intent message. The values are as follows:
 
 - `intent`: Serialized to `[5, 0, 0]` representing an intent with scope as `Proof of Possession`, `version` as `V0`, and `app_id` as `Sui`.
 
@@ -158,7 +158,7 @@ The proof of possession is a BLS signature created using the authority protocol 
 
 - `address`: The account address associated with the authority account key.
 
-- `epoch`: The 8-byte epoch appended after the serialized intent message, serialized to `[0, 0, 0, 0, 0, 0, 0, 0]`.
+- `epoch`: The default epoch ID `0`, serialized to `[0, 0, 0, 0, 0, 0, 0, 0]`.
 
 To generate a proof of possession in Rust, see [`generate_proof_of_possession`](https://github.com/MystenLabs/sui/blob/main/crates/sui-types/src/crypto.rs) in `crates/sui-types/src/crypto.rs`. That function builds the intent message with `Intent::sui_app(IntentScope::ProofOfPossession)`, sets the message to the protocol public key bytes concatenated with the authority account address, and signs it with the authority protocol key. For test vectors, see `fn test_proof_of_possession`.
 
