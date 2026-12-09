@@ -287,6 +287,12 @@ repayLoan = (tx: Transaction) => {
 	// No amount specified = repay all
 	tx.add(this.client.deepbook.marginManager.repayQuote(managerKey));
 };
+
+// Example: Repay 200 USDC of borrowed quote assets
+repayPartial = (tx: Transaction) => {
+	const managerKey = 'MARGIN_MANAGER_1';
+	tx.add(this.client.deepbook.marginManager.repayQuote(managerKey, 200));
+};
 ```
 
 ### Liquidate a position
@@ -347,17 +353,5 @@ readManagerState = async (managerKey: string) => {
 	console.log('Base debt:', state.baseDebt);
 	console.log('Quote debt:', state.quoteDebt);
 	return state;
-};
-```
-
-## Repay a full or partial debt
-
-`repayQuote` takes positional arguments: the manager key, then an optional amount. It does not take a params object. Pass an amount to repay that much of the quote debt. Omit the amount to repay as much as the margin manager's quote balance covers: the call repays the smaller of that balance and the outstanding debt.
-
-```tsx
-// Example: Repay 200 USDC of borrowed quote assets
-repayPartial = (tx: Transaction) => {
-	const managerKey = 'MARGIN_MANAGER_1';
-	tx.add(this.client.deepbook.marginManager.repayQuote(managerKey, 200));
 };
 ```
