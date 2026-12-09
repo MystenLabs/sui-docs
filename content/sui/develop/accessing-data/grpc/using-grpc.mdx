@@ -87,6 +87,8 @@ In the Sui gRPC API, requests like `GetTransaction`, `GetObject`, and so on use 
 
 Field masks use the `google.protobuf.FieldMask` type and typically appear in the request message as `read_mask`. You can pass an explicit value of `*` to request all fields.
 
+The [Subscribe to checkpoints](#subscribe-to-checkpoints) example sends the same field in its JSON name, `readMask`, with camelCase field paths in a comma-separated string: `"readMask": "sequenceNumber,digest,summary.timestamp"`. The `grpcurl` examples that set a mask use the proto field name, `read_mask`, with a `paths` list.
+
 If you omit `read_mask`, the server applies a method-specific default that returns a minimal subset of fields (for example, `object_id,version,digest` for `GetObject`). Pass `*` explicitly to request all fields. See [`read_mask_defaults.rs`](https://github.com/MystenLabs/sui/blob/main/crates/sui-rpc-api/src/read_mask_defaults.rs) for the full list of defaults.
 
 - Each field path in the mask must match the field structure of the response proto message. The mask supports nested fields through dot notation.
@@ -675,4 +677,3 @@ The example assumes that gRPC is available on port `443` which requires SSL. The
 </TabItem>
 
 </Tabs>
-
