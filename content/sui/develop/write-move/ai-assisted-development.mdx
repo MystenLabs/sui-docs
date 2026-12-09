@@ -93,7 +93,7 @@ The same pattern with `make_regulated`, which also returns a `DenyCapV2` for the
 
 :::info
 
-The `init` function is marked `#[allow(deprecated_usage)]` because the `main` branch of the Sui framework deprecates `make_regulated` in favor of `make_compliance_regulated`, which is not yet on Testnet or Mainnet. Until it is, `make_regulated` is the function to use. Tell your assistant not to add `#[allow(deprecated_usage)]` anywhere else in your package.
+The `init` function is marked `#[allow(deprecated_usage)]` because the Sui framework on Devnet and Testnet deprecates `make_regulated` in favor of `make_compliance_regulated`, which is not yet on Mainnet. Until it reaches Mainnet, `make_regulated` is the function to use. Tell your assistant not to add `#[allow(deprecated_usage)]` anywhere else in your package.
 
 :::
 
@@ -165,3 +165,18 @@ For the full list of risks, see [Security Best Practices](/develop/security/best
 An AI assistant does not replace a security review. Treat generated code as a draft from a new contributor: build it, test it, and read every line before it holds anyone's funds.
 
 :::
+
+## How does `make_compliance_regulated` differ from `make_regulated`? {#compliance-regulated}
+
+:::info
+
+`make_compliance_regulated`, `migrate_to_compliance_cap`, and the `coin_regulation` module are on Devnet and Testnet but not yet on Mainnet. On Mainnet, use `make_regulated` until they ship.
+
+:::
+
+`make_regulated` returns a `DenyCapV2` for the currency and records the currency as regulated. `make_compliance_regulated` takes the same arguments but places the currency under the `coin_regulation` module and returns a `ComplianceCap` instead. It aborts if the currency is already regulated or if coin regulation is not enabled on the network. With a `ComplianceCap`, the issuer uses the shared `FreezeList` object to freeze addresses, enable the global pause, and issue seize authorizations for frozen addresses.
+
+To move an existing regulated currency to the new model, follow the steps that the framework deprecation notice names:
+
+1. For a currency created with `coin::create_regulated_currency`, call `migrate_regulated_currency_to_v2`.
+2. Call `coin_registry::migrate_to_compliance_cap`. It takes your `Currency`, the `FreezeList`, the `DenyList`, your `DenyCapV2`, and the addresses on your deny list, and returns a `ComplianceCap` with the same object ID as the `DenyCapV2`. After migration, the framework ignores the legacy deny list for your coin, so any denied address you leave out of the list becomes unrestricted unless you freeze it in the same transaction. About 500 addresses fit in one call. If you have more, pause the coin first.
