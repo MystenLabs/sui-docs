@@ -98,7 +98,7 @@ Each transaction command produces an array of values. The array can be empty. Th
 
 - `Publish`: Returns a single `sui::package::UpgradeCap`. Module bytes and dependency IDs are embedded in the command structure; they are not `Argument` values. After the package is staged, `init` functions run for each module in order.
 
-- `Upgrade`: Takes exactly one `Argument`: a `sui::package::UpgradeTicket` (by value). Returns a single `sui::package::UpgradeReceipt`. Module bytes and dependency IDs are embedded in the command, not supplied as `Argument` values. Calls `init` only for modules the upgrade adds (protocol 130 and later); modules that already existed do not run `init` again.
+- `Upgrade`: Takes exactly one `Argument`: a `sui::package::UpgradeTicket` (by value). Returns a single `sui::package::UpgradeReceipt`. Module bytes and dependency IDs are embedded in the command, not supplied as `Argument` values. On protocol version 130 and later, it calls `init` only for modules the upgrade adds; modules that already existed do not run `init` again.
 
 - `TransferObjects` and `MergeCoins` produce an empty result vector.
 
@@ -146,7 +146,7 @@ public fun equip_sword(self: &mut Hero, sword: Sword) {
 }
 ```
 
-Combine the creation of `Hero`, a `Sword`, and attaching the sword to the hero in a single transaction using TypeScript. Each `tx.moveCall` adds a `MoveCall` command and returns its result, which you can pass as an argument to later commands, and `tx.pure.u64(10)` supplies a pure input as a `u64`. The address `0x123` is a placeholder; replace it with the address of the package where you published the `hero` module.
+The following TypeScript example creates a `Hero` and a `Sword` and attaches the sword to the hero in a single transaction. Each `tx.moveCall` adds a `MoveCall` command and returns its result, which you can pass as an argument to later commands, and `tx.pure.u64(10)` supplies a pure input as a `u64`. The address `0x123` is a placeholder; replace it with the address of the package where you published the `hero` module.
 
 ```ts
 const tx = new Transaction();
