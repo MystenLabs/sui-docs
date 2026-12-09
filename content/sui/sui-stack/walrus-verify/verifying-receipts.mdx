@@ -93,9 +93,9 @@ The verifier recomputes the receipt hash and checks every part of the receipt's 
 | `sui_root`, `sui_checkpoint` | The anchoring transaction, its `Anchored` event, and the checkpoint that holds it | Sui |
 | `walrus_record`, `walrus_certified`, `walrus_bytes` | The segment record and blob object, and the segment bytes, hashed | Sui and Walrus |
 | `manifest`, `manifest_seal` | The batch manifest for the receipt's height, and the operator key that sealed it | The segment and Sui |
-| `manifest_hash` | Whether the manifest hashes to the manifest hash in the `Anchored` event | The manifest and Sui |
+| `manifest_hash`, `prev_root` | Whether the manifest hashes to the manifest hash in the `Anchored` event, and whether its previous root agrees with that event | The manifest and Sui |
 | `listed`, `proof` | The receipt hash at its index in the manifest, folded along the Merkle path to the root | The manifest |
-| `not_before`, `order` | The `not_before` checkpoint and its digest, which must come before the batch's checkpoint | Sui |
+| `not_before`, `order`, `bounds` | The `not_before` checkpoint and its digest, which must come before the batch's checkpoint, and the 2 times that bound the receipt | Sui |
 | `key_valid` | Whether the key was registered and not revoked at the time of the batch | Sui |
 
 The output starts with the verdict and the 2 times, then has 1 line for each check, marked `[ok  ]`, `[FAIL]`, `[MISS]`, or `[skip]`. The first time is the time of the `not_before` checkpoint. The second is the time of the checkpoint that holds the batch's transaction. The receipt's `signed_at` field is the signer's own clock and proves nothing by itself ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/docs/guides/verifying.md)).
@@ -114,7 +114,7 @@ Source: [Verifying guide](https://github.com/MystenLabs/wallog/blob/eb2673425f20
 
 ## Stop trusting the full node
 
-By default, the verifier believes the full node about checkpoints and events. To stop that, give it a validator committee from a source you trust ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/docs/guides/verifying.md)):
+By default, the verifier believes the full node about checkpoints and events. To stop that, give it a validator committee from a source you trust ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/docs/guides/verifying.md)): The committee file is a pinned committee for the same network. Create one with `--pin-committee`, as described below, or take one from a source you trust.
 
 ```sh
 $ wallog-verify receipt --file receipt.json \
@@ -175,7 +175,7 @@ Offline, a bundle proves nothing about the onchain facts. Offline, the roots, ch
 
 :::
 
-A bundle checks that its receipts are the range that `bundle.json` states, with none missing inside it. Nobody signs `bundle.json`, so a bundle cut at the start or at the end still verifies as `PROVEN` for the receipts it holds. To check that a chain reaches the index you expect, run `chain` with `--to` ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/docs/FORMAT.md)).
+A bundle checks that its receipts are the range that `bundle.json` states, with none missing inside it. Nobody signs `bundle.json`, so a bundle cut at the start or at the end still verifies as `PROVEN` for the receipts it holds. To check that a chain reaches the index you expect, run `chain` with `--to` ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/docs/FORMAT.md), [source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/crates/wallog-verify/src/bundle.rs)).
 
 The Walrus Verify verifiers refuse a zip that repeats a name, encrypts an entry, or uses ZIP64, so every verifier reads the same files from a bundle ([source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/docs/FORMAT.md), [source](https://github.com/MystenLabs/wallog/blob/eb2673425f20a5ab5b3a298e8b1c1c9d1029a9ef/crates/wallog-verify/src/bundle.rs)).
 
