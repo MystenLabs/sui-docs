@@ -296,3 +296,11 @@ A stake withdrawal returns funds in the same transaction that requests it, durin
 The staking pool records a proportional pool token withdrawal as pending and processes that internal bookkeeping at the next epoch change. This accounting step does not delay the payout.
 
 If you withdraw a stake whose activation epoch is later than the current epoch, the withdrawal returns only the principal, because that stake has not yet earned rewards.
+
+## How do you read a validator's exchange rate?
+
+Each validator has a `StakingPool` embedded in the validator struct in the system state object. The pool records its exchange rate history in the `exchange_rates` field, a `Table<u64, PoolTokenExchangeRate>` keyed by epoch number. Entries start from the pool's `activation_epoch` and hold the rate at the beginning of each epoch, right after the pool receives the previous epoch's rewards. Each `PoolTokenExchangeRate` holds a `sui_amount`, the pool's SUI balance in MIST, and a `pool_token_amount`, the pool's total pool token balance.
+
+To read the table from Move, call `sui_system::pool_exchange_rates` with the validator's staking pool ID. It works for both active and inactive pools. Read each entry with the `sui_amount` and `pool_token_amount` getters. An entry where either amount is 0 converts at 1:1.
+
+To compute the rewards on a stake, read the exchange rate for the epoch when the stake became active and the current exchange rate. The reward is the difference in SUI value between the 2 rates for the stake's pool tokens. Integer division can cause rounding in these conversions.
