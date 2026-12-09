@@ -97,7 +97,7 @@ Signature verification through the RPC services checks the signature against the
 - **gRPC:** Set `check_address_aliases` to `true` in `VerifySignatureRequest` on `SignatureVerificationService`, and set `address` in the same request. The request fails if `address` is missing. The response sets `address_aliases_checked` when the server applied the check.
 - **TypeScript SDK:** From `@mysten/sui` 3.0, `client.verifySignature` checks aliases by default whenever you pass `address`. Pass `checkAddressAliases: false` to accept only the address's own key. The `verifyPersonalMessageSignature` and `verifyTransactionSignature` helpers from `@mysten/sui/verify` check aliases when you pass a `client`. With `offline: true`, they verify locally and reject a signature from an alias. These helpers can return the public key of an alias, so use `address` as the account's identity, not `publicKey.toSuiAddress()` ([source](https://sdk.mystenlabs.com/sui/cryptography#verifying-signatures)).
 
-The following example verifies a signed personal message for an address on the node, accepting a signature from any of the address's current aliases ([source](https://sdk.mystenlabs.com/sui/cryptography#verifying-signatures)):
+The following example verifies a signed personal message for an address on the node, accepting a signature from any of the address's current aliases ([source](https://sdk.mystenlabs.com/sui/cryptography#verifying-signatures)). Parameter names might differ between SDK versions, so confirm them against the linked source for the version you use:
 
 ```ts
 const { valid } = await client.verifySignature({
@@ -165,7 +165,7 @@ $ sui client ptb \
     --gas-budget 50000000
 ```
 
-The literal `vector[...]` argument passes the alias addresses inline as a pure Move vector value, without a separate `--make-move-vec` command. To set more than one alias, list each address inside the vector. For the rules on literal vectors, see [Vector arguments in alias commands](#vector-arguments-in-alias-commands).
+The literal `vector[...]` argument passes the alias addresses inline as a pure Move vector value, without a separate `--make-move-vec` command. A pure value is a plain value, such as an address or a number, rather than an object. To set more than one alias, list each address inside the vector. For the rules on literal vectors, see [Vector arguments in alias commands](#vector-arguments-in-alias-commands).
 
 :::warning
 
