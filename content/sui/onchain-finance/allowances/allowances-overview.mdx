@@ -161,7 +161,7 @@ The `AllowanceWithdrawal` records the ID of the allowance it belongs to and wrap
 
 For an app-bound allowance, the funder calls `propose_for_app<T, A>` instead of `new<T>`. This returns an `AllowanceProposal<T>` and creates no allowance on its own. The module that defines the app type `A` accepts the proposal by calling `issue<T, A>` with a `SettingsPermit<A>`, which creates and shares the allowance. If the proposal names a different app, `issue` aborts with `EWrongApp`.
 
-A `SpendPermit<A>` authorizes a single spend against an allowance bound to `A`. The app issues it from an `internal::Permit<A>`, which only the module that defines `A` can create. This lets the app gate every withdrawal on its own logic. The app also uses a `SettingsPermit<A>` with `rotate_spender` to change the spender. The transaction must still come from the spender.
+A `SpendPermit<A>` authorizes a single spend against an allowance bound to `A`. The app issues it from an `internal::Permit<A>`, which only the module that defines `A` can create. This lets the app gate every withdrawal on its own logic. A spend through `app_balance_spend` must still come from the spender. The app also uses a `SettingsPermit<A>` with `rotate_spender` to change the spender.
 
 ## Move function signatures
 
