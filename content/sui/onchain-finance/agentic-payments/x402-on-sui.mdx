@@ -115,7 +115,7 @@ The flow has 9 steps:
 8. The facilitator submits the transaction, waits for finality, and reports the result.
 9. The resource server returns the response to the client.
 
-This order is the default `authorization` flow. The scheme also allows an `upfront` flow on Sui, where the resource server settles before step 6. The proposed scheme notes that Sui finality takes under a second, so `upfront` adds little latency, and a resource server can use it when the work is expensive. A resource server advertises it as `extra.paymentFlow: "upfront"`.
+This order is the default `authorization` flow. The scheme also allows an `upfront` flow on Sui, where the resource server settles before step 6. The proposed scheme notes that Sui finality takes under a second, so `upfront` adds little latency, and a resource server can use it when the work is expensive. A resource server advertises it as `extra.paymentFlow: "upfront"`. The SuiPay gateway never uses the `authorization` order: it always declares `upfront`, so it settles before it serves (see [SuiPay and the `exact` scheme](#suipay-and-the-exact-scheme)).
 
 Over HTTP, the requirements travel in the `PAYMENT-REQUIRED` header, the payload in the `PAYMENT-SIGNATURE` header, and the settlement result in the `PAYMENT-RESPONSE` header ([x402 HTTP transport](https://github.com/x402-foundation/x402/blob/main/specs/transports-v2/http.md)).
 
@@ -306,7 +306,7 @@ For the full list, see the reason code appendix in [x402 PR #3081](https://githu
 
 ## SuiPay and the `exact` scheme
 
-The [SuiPay gateway](/onchain-finance/agentic-payments#payment-roles) uses an x402 v2 dialect on Sui, but it does not follow the proposed x402 `exact` scheme for Sui. A client that follows the scheme exactly cannot settle against a SuiPay gateway. The differences are:
+The [SuiPay gateway](/onchain-finance/agentic-payments#payment-roles) uses an x402 v2 dialect on Sui, but it does not follow the proposed x402 `exact` scheme for Sui. A client that follows the scheme exactly can settle only against a SuiPay gateway that has no `ExclusionDirectory` object configured, and every deployed SuiPay gateway has one. The differences are:
 
 - **Guarded Move call instead of any transfer.** When the gateway has an `ExclusionDirectory` object configured, each offer it issues commits to an onchain exclusion marker, and the payment must settle through a `suipay` Move function, such as `payment::settle`, that consumes the marker before it moves funds. The gateway refuses a plain transfer to `payTo` for such an offer. It accepts a plain transfer only for an offer with no marker, and only when the transfer pays exactly 1 recipient, `payTo`.
 - **Event check instead of effects-only verification.** For the `payment::settle` path, the gateway matches the `PaymentMade` event that the Move call emits against the offer, rather than checking balance changes alone.
