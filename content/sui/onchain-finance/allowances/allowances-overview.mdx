@@ -153,17 +153,17 @@ The `sui::allowance` module in the Sui framework defines the calls for each step
 
 ## What is an `AllowanceWithdrawal`?
 
-An `AllowanceWithdrawal<T>` represents the funds that a spending transaction reserves from the funder. You do not construct it in Move. The spender's transaction declares an allowance-backed withdrawal input, and the protocol mints the `AllowanceWithdrawal` from that input when the transaction runs. It enters Move only as a programmable transaction block input, which you then pass to `balance_spend` or `app_balance_spend`.
+An `AllowanceWithdrawal<T>` represents the withdrawal that a spending transaction declares against an allowance. You do not construct it in Move. The spender's transaction declares an allowance-backed withdrawal input, and the protocol mints the `AllowanceWithdrawal` from that input when the transaction runs. It enters Move only as a programmable transaction block input, which you then pass to `balance_spend` or `app_balance_spend`.
 
-The `AllowanceWithdrawal` records the ID of the allowance it belongs to and wraps an inner `Withdrawal` that only `sui::allowance` can access. Because of this, Sui can never charge an allowance's limits without the funds actually moving.
+The `AllowanceWithdrawal` records the ID of the allowance it belongs to and wraps an inner `Withdrawal` that only `sui::allowance` can access. An allowance's limits are never charged without the funds actually moving.
 
-## How an app accepts and authorizes spends
+## How does an app accept and authorize spends?
 
 For an app-bound allowance, the funder calls `propose_for_app<T, A>` instead of `new<T>`. This returns an `AllowanceProposal<T>` and creates no allowance on its own. The module that defines the app type `A` accepts the proposal by calling `issue<T, A>` with a `SettingsPermit<A>`, which creates and shares the allowance. If the proposal names a different app, `issue` aborts with `EWrongApp`.
 
 A `SpendPermit<A>` authorizes a single spend against an allowance bound to `A`. The app issues it from an `internal::Permit<A>`, which only the module that defines `A` can create. This lets the app gate every withdrawal on its own logic. A spend through `app_balance_spend` must still come from the spender. The app also uses a `SettingsPermit<A>` with `rotate_spender` to change the spender.
 
-## Move function signatures
+## What are the Move function signatures?
 
 The functions in `sui::allowance` have these parameters and return types:
 
