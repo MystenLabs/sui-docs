@@ -129,7 +129,7 @@ Add these steps to any job that runs the Sui CLI. They install `suiup`, install 
     echo "$HOME/.suiup/bin" >> "$GITHUB_PATH"
 ```
 
-The example installs `suiup` with `cargo`, which requires a Rust toolchain on the runner. Check the suiup repository for its current installation options, and confirm that your runner image provides the tools the step uses.
+This step builds `suiup` from source with `cargo`. The [suiup README](https://github.com/MystenLabs/suiup#installation) also documents an install script and prebuilt release binaries. Set `GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}` in the job's `env` so `suiup` does not hit GitHub rate limits.
 
 Pin to the release line that matches the target network. Use a Testnet release for the Testnet job and a Mainnet release for the Mainnet job, because the CLI must agree with the onchain Sui framework version. The CI, Testnet, and Mainnet workflows set `SUI_VERSION` per file, such as `testnet-1.51.4` or `mainnet-1.51.4`. Replace the version numbers with the current release you intend to pin.
 
