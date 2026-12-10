@@ -158,7 +158,7 @@ To verify whether Sui has finalized a pending transaction:
 
    - If the lookup returns transaction details, Sui has finalized and executed the transaction. Check the execution status, because a transaction that executed but aborted onchain still counts as finalized. It returns as a failed transaction rather than as a missing one, so do not treat any response as success.
 
-   - If the lookup does not return transaction details, either Sui never finalized the transaction or this full node does not yet know about it. Resubmit the transaction. Resubmitting is safe because Sui transactions are idempotent.
+   - If gRPC returns a `NOT_FOUND` error or GraphQL returns `null`, either Sui never finalized the transaction or this full node does not yet know about it. Resubmit the transaction. Resubmitting is safe because Sui transactions are idempotent.
 
 A full node that does not yet know about a transaction must wait for the transaction to appear in a checkpoint and reach the node through state sync, which normally takes a few seconds. It then executes the transaction and applies the resulting state changes locally. This delay affects only when the transaction appears in that full node's local state, not network finality, which typically takes 400 to 700 ms.
 
