@@ -9,8 +9,13 @@ keywords:
   - transfer receipt
   - transfer request
   - transferrequest
+  - transferpolicycap
+  - kiosk
+  - royalty
+  - rule module
+  - rule witness
 goal:
-  description: Reader can learn about transfer policies on Sui
+  description: Reader understands how TransferPolicy rules work on Sui, how to publish a rule module with the required components, how to add and remove rules using TransferPolicyCap, and how TransferPolicy integrates with Sui Kiosk
   requires:
     - has_frontmatter:
         - title
@@ -48,7 +53,7 @@ In a kiosk, creating and sharing a `TransferPolicy<T>` makes the type `T` tradab
 
 By default, a single `TransferPolicy` enforces nothing and requires no user action. It confirms `TransferRequests` and therefore unblocks a transaction. However, the system allows setting rules. A rule is a way to request an additional action from the user before the request can be confirmed.
 
-The rule logic enables someone to publish a new rule module, such as a fixed fee and add it to the `TransferPolicy`. After the rule is added, `TransferRequest` needs to collect a `TransferReceipt` marking that the requirement specified in the rule was completed.
+The rule logic enables someone to publish a new rule module, such as a fixed fee and add it to the `TransferPolicy`. After the rule is added, `TransferRequest` needs to collect a receipt for the rule, marking that the requirement specified in the rule was completed. The rule module adds the receipt by calling `transfer_policy::add_receipt(Rule {}, &mut request)`, which records the rule's type in the request's `receipts`.
 
 A rule needs to provide 4 main components:
 
@@ -128,7 +133,7 @@ module examples::dummy_rule {
 }
 ```
 
-The `dummy_rule` module has no configuration and accepts a `Coin<SUI>` of any value.
+The `dummy_rule` module has no configuration and accepts a `Coin<SUI>` of any value. The rule module defines the `Config` type, but the `TransferPolicy` stores the `Config` value that `add_rule` receives.
 
 ### Use multiple transfer policies
 
@@ -235,7 +240,7 @@ module examples::time_rule {
 
 ## How do `TransferRequest` receipts satisfy rules?
 
-The `TransferRequest` includes a field called `receipts`, which is a `VecSet` of `TypeName`. When the `confirm_request` call runs, the system compares the receipts against `TransferPolicy.rules`. If receipts do not match rules, the system rejects the request and the transaction fails.
+The `TransferRequest` includes a field called `receipts`, which is a `VecSet` of `TypeName`. A `VecSet` is a set that contains each value at most once. When the `confirm_request` call runs, the system compares the receipts against `TransferPolicy.rules`. If receipts do not match rules, the system rejects the request and the transaction fails.
 
 In the following example, both the rules and receipts are empty, so they match trivially and the request is confirmed:
 
@@ -349,3 +354,26 @@ This system gives you maximum freedom and flexibility. By removing transfer poli
 Fees that rules add with `add_to_balance` stay in the `TransferPolicy` balance until the `TransferPolicyCap` holder withdraws them. Call `withdraw` with the policy, the cap, an `Option<u64>` amount, and the transaction context. It returns a `Coin<SUI>`. If you pass no amount, `withdraw` returns the full balance. The call aborts with `ENotOwner` if the cap does not match the policy, and with `ENotEnough` if the requested amount exceeds the balance.
 
 To close a policy, call `destroy_and_withdraw` with the `TransferPolicy` and its `TransferPolicyCap`. It deletes both objects, emits a `TransferPolicyDestroyed` event, and returns the remaining balance as a `Coin<SUI>`.
+
+## How do you remove a rule from a transfer policy?
+
+To remove a rule, the `TransferPolicyCap` holder calls `remove_rule` in the transfer policy module. The function takes no rule witness, so you pass the `Rule` and `Config` types as type arguments. It aborts with `ENotOwner` if the cap does not belong to the policy.
+
+```move
+public fun remove_rule<T, Rule: drop, Config: store + drop>(
+    policy: &mut TransferPolicy<T>,
+    cap: &TransferPolicyCap<T>,
+) {
+    assert!(object::id(policy) == cap.policy_id, ENotOwner);
+    let _: Config = df::remove(&mut policy.id, RuleKey<Rule> {});
+    policy.rules.remove(&type_name::with_defining_ids<Rule>());
+}
+```
+
+A rule module can offer a helper that fills in the type parameters for you, such as the `unset` function in the fixed commission test module:
+
+```move
+public fun unset<T>(policy: &mut TransferPolicy<T>, cap: &TransferPolicyCap<T>) {
+    policy::remove_rule<T, Rule, Commission>(policy, cap)
+}
+```

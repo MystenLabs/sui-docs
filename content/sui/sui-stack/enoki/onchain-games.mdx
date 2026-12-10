@@ -1,0 +1,137 @@
+---
+title: Build Mobile and Onchain Games
+sidebar_label: Mobile and Onchain Games
+description: >-
+  Combine zkLogin sign-in, sponsored transactions, and an object design that
+  avoids contention to build games on Sui where players never handle gas or
+  keys, and every move settles fast.
+keywords:
+  - games
+  - mobile games
+  - sponsored transactions
+  - zklogin
+  - transaction queueing
+goal:
+  description: >-
+    Game developer can choose the Sui tools for player login, gas sponsorship,
+    and game state, and can design transaction submission so gameplay stays
+    fast
+  requires:
+    - has_frontmatter:
+        - title
+        - description
+        - keywords
+      label: Has required frontmatter fields
+    - min_words: 300
+      label: Needs more content depth
+    - pattern: '```'
+      min: 1
+      label: Has code examples
+    - pattern: '\]\(/[^)]+\)'
+      min: 2
+      label: Links to related documentation
+    - has_questions: true
+      label: Needs questions for AI search visibility
+    - has_answer: true
+      label: Needs answer summary for AI citation
+questions:
+  - How do I build a mobile or onchain game on Sui?
+  - How do players sign in to a Sui game without a wallet?
+  - How do I pay gas for my players?
+  - How do I queue and relay game transactions so gameplay stays fast?
+  - Is there a Unity SDK for Sui?
+answer: >-
+  Sign players in with zkLogin through Enoki, sponsor their transactions so
+  they never hold SUI, and keep each player's state in objects that only that
+  player's transactions touch. Send one transaction at a time per address-owned
+  object, use party objects to pipeline transactions, and pay sponsor gas from
+  an address balance so sponsored transactions do not compete for gas coins.
+---
+
+A game on Sui can feel like any other mobile or web game: the player signs in with an account they already have, never sees a gas fee, and every action is a Sui transaction that settles in the background. This guide covers the 3 pieces that make that work (player login, gas sponsorship, and the way you submit transactions) and uses the [Solitaire example](/sui-stack/enoki/solitaire) as a worked case. For the Sui features games build on, such as dynamic assets, Kiosk, and onchain randomness, see [Gaming on Sui](/references/gaming).
+
+## Which Sui tools does a game use? {#game-stack}
+
+| **Job** | **Sui tool** | **In the Solitaire example** |
+| --- | --- | --- |
+| Player sign-in | [zkLogin](/sui-stack/zklogin-integration), managed through [Enoki](https://docs.enoki.mystenlabs.com/) | Players sign in with Google through Enoki |
+| Gas fees | [Sponsored transactions](/develop/transaction-payment/sponsor-txn) | Every move goes through an Enoki-sponsored `/api/sponsor` route |
+| Game state | Move [objects](/develop/sui-architecture/object-model) | The whole game is 1 `Game` object that the player owns |
+| Fair randomness | [Onchain randomness](/sui-stack/on-chain-primitives/randomness-onchain) | Card shuffles and reveals use the `Random` object |
+| Fast feedback | Optimistic UI, plus the queueing patterns in this guide | The board updates on drag-end and resyncs if a move fails |
+
+## Is there a Unity SDK for Sui? {#unity}
+
+Mysten Labs does not maintain a Unity SDK for Sui, and the [SDK list](/references/sui-sdks) does not include a maintained community one. JSON-RPC is removed from the Sui full node software itself, so no full node serves it, whoever runs the node. Any engine SDK you evaluate must use [gRPC](/develop/accessing-data/grpc/using-grpc) or [GraphQL RPC](/develop/accessing-data/graphql/query-with-graphql).
+
+Common approaches for engine-based and mobile games are:
+
+- **Keep Sui logic on your game server.** The game client talks to your backend, and the backend builds and sponsors transactions with the [TypeScript SDK](https://sdk.mystenlabs.com/sui) or the [Rust SDK](/references/rust-sdk). The player still signs each transaction that spends or moves their assets.
+- **Use a web view or web build for wallet steps.** [Sui dApp Kit](https://sdk.mystenlabs.com/dapp-kit) and Enoki run in the browser, so a web view can handle sign-in and signing.
+- **Use the platform SDK on SuiPlay0X1.** Games that run on the SuiPlay0X1 use the Playtron GameOS SDK for C#, C++, and Node.js. See [SDK Integrations](/sui-stack/suiplay0x1/integration).
+
+[Gaming on Sui](/references/gaming#tools) lists third-party platforms with engine integrations.
+
+## How do players sign in without a wallet? {#player-sign-in}
+
+zkLogin derives a Sui address from an OAuth login, such as Google, so a player gets an address the first time they sign in and gets the same address every time after that. Enoki manages the zkLogin salt and proofs and registers zkLogin wallets with dApp Kit, so the sign-in button works like any other wallet connection.
+
+For the setup code, see [Consumer App Cookbook](/sui-stack/zklogin-integration/consumer-app-zklogin). The Solitaire example uses the same setup with Google as the provider.
+
+## How do I pay gas for my players? {#sponsor-gas}
+
+Sponsor every player transaction. Your server, or a hosted gas station such as Enoki, adds the sponsor's signature and pays the gas. Players never hold SUI.
+
+Restrict what you sponsor to your game's own functions. The Solitaire sponsor route allows only its 11 game functions, so a player cannot use your gas budget for anything else. With Enoki, set the allowed Move call targets in the Enoki Portal. With a self-hosted gas station, validate each transaction before you sign it. See [Sponsored Transactions](/develop/transaction-payment/sponsor-txn) for the sponsorship flows and a production hardening checklist.
+
+## How do I queue and relay transactions so gameplay stays fast? {#queue-and-relay}
+
+Every Sui transaction goes through consensus. What decides whether game actions wait on each other is which objects they use, so design your objects and your submission queue together.
+
+### Keep each player's state in objects only that player uses {#per-player-objects}
+
+Give each player their own game state object, as Solitaire does with its `Game` object. Transactions from different players then touch different objects and never wait on each other. Avoid routing every move through one global [shared object](/develop/objects/object-ownership/shared), such as a single leaderboard or world object, because every transaction that writes it is ordered against all the others. Split shared state by match, room, or region, and update global state less often, for example by emitting an event and aggregating it offchain.
+
+### Send one transaction at a time per address-owned object {#serialize-owned-objects}
+
+An [address-owned](/develop/objects/object-ownership/address-owned) object allows only 1 inflight transaction at a time. Each transaction must name the object's current version, and the next one must use the version the previous one produced. If a player taps twice and your client sends 2 transactions that use the same `Game` object at the same version, one fails.
+
+Queue moves per player on the client or the server, and send the next move only after the previous transaction's effects come back. When one key both signs and pays gas, such as a server key, `SerialTransactionExecutor` in the TypeScript SDK does this for you: it caches the object versions from each transaction's effects and uses them for the next transaction. For sponsored player transactions, keep your own per-player queue and build each transaction after the previous one finishes. See [How to process multiple transactions from the same address](/develop/transactions/transaction-auth/auth-overview#process-multiple-transactions-from-the-same-address).
+
+Combine moves that do not need separate confirmation into one [programmable transaction block](/develop/transactions/ptbs/prog-txn-blocks) (PTB). For example, apply a turn's actions together at the end of the turn. A PTB runs its commands in order and succeeds or fails as a whole.
+
+### Use party objects to pipeline transactions {#party-objects}
+
+A [party object](/develop/objects/object-ownership/party) is owned by a single address like an address-owned object, but consensus assigns its versions. You can submit the next transaction against it without waiting for the previous one to finalize. Only one transaction modifies the object at a time, but the client does not have to hold back. Use party objects for per-player state when players act faster than one round trip per move.
+
+### Pay sponsor gas from an address balance {#address-balance-gas}
+
+A sponsor's gas coins are owned objects too, so a sponsor that pays with coin objects can sponsor only one inflight transaction per coin. Pay gas from the sponsor's SUI [address balance](/onchain-finance/asset-custody/address-balances) instead. With an empty gas payment, sponsored transactions do not lock any gas coin, so the sponsor can sign many in parallel:
+
+```typescript
+tx.setSender(playerAddress);
+tx.setGasOwner(sponsorAddress);
+tx.setGasPayment([]); // gas comes from the sponsor's address balance
+```
+
+Enoki's `prepareSponsoredTransaction` sets this up for you, and the `@mysten-incubation/sponsor` package does the same for a self-hosted gas station.
+
+### Relay without holding player keys {#relay}
+
+Your server can relay transactions, but it should not hold the keys that control player assets. In a sponsored flow, the player signs the transaction bytes and your server adds the sponsor signature and submits. For actions the game server performs on its own authority, such as settling a match or minting a reward, sign with a server key that holds the relevant capability object. Use `ParallelTransactionExecutor` to send many of those at once. It manages a pool of gas coins, or gas from an address balance, and orders transactions that share objects.
+
+### Show results immediately and reconcile {#optimistic-ui}
+
+Update the game screen as soon as the player acts, then confirm with the transaction result. If the transaction fails, reload the object from the network and reset the screen. Solitaire does this with `handleFailedTransaction`, which refetches the `Game` object after an invalid move.
+
+## How does the Solitaire example put this together? {#solitaire-walkthrough}
+
+[Solitaire](/sui-stack/enoki/solitaire) is a full game that uses each piece in this guide:
+
+1. The player signs in with Google through Enoki and gets a zkLogin address.
+1. A Move call creates a `Game` object that the player owns, with the deck shuffled by onchain randomness.
+1. Each drag-and-drop gesture maps to 1 Move function, which the frontend calls in a PTB.
+1. The frontend sends the PTB to `/api/sponsor`, which asks Enoki to sponsor it and allows only the 11 game functions. The player's wallet signs the sponsored bytes, and `/api/execute` submits them.
+1. The frontend applies the move optimistically, reads the `CardRevealed` event from the result, and resyncs from the chain if the move fails.
+
+To run the example and read the code, see [Solitaire](/sui-stack/enoki/solitaire).

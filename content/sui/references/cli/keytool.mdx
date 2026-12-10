@@ -93,9 +93,15 @@ $ sui keytool list
 ╰────────────────────────────────────────────────────────────────────────────────────────────╯
 ```
 
+An ML-DSA-65 `publicBase64Key`, which includes the scheme flag, is 2,604 Base64 characters, so the table shows only its first and last 16 characters. Add `--json` to print every key in full:
+
+```sh
+$ sui keytool list --json
+```
+
 ### Generate a new key pair and store it in a file
 
-To generate a new key pair with the `ed25519` scheme, use the `sui keytool generate ed25519` command. For other schemes, see `sui keytool generate –help`. The key pair file is saved to the current directory with its filename being the address. The content of the file is a Base64 encoded string of 33-byte `flag || privkey`. 
+To generate a new key pair with the `ed25519` scheme, use the `sui keytool generate ed25519` command. For other schemes, such as `secp256k1`, `secp256r1`, or the post-quantum [`mldsa65`](/develop/transactions/transaction-auth/post-quantum-signatures), see `sui keytool generate --help`. The key pair file is saved to the current directory with its filename being the address. The content of the file is a Base64 encoded string of 33-byte `flag || privkey`.
 
 ```sh
 $ sui keytool generate ed25519
@@ -182,6 +188,8 @@ $ sui keytool sign --data AAABACBRRpLwgknD6ZV3mc4pB0aVhAQiVkv/heQktW3kYpE+DQEBAQ
 │ suiSignature │ ANucBEl9TIE0uv+w965DvOjlfDUll7NUtIpJgRhPc3D3y3EtZ4cvaNbm8i5pc7TNIov/qI0FhzIYf2J6PbqoNQ57F8HMWljWjbQiCLM8Lu1dhuhzvGjTNeffMP/MtMyOag==                             │
 ╰──────────────┴──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 ```
+
+For an ML-DSA-65 key, the table output can shorten `suiSignature`. Add `--json` to get the full value. The same applies to `multisigSerialized` from `sui keytool multi-sig-combine-partial-sig` when a member signs with ML-DSA-65.
 
 ## Help
 

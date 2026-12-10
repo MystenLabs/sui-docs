@@ -41,7 +41,7 @@ answer: >-
 ---
 
 
-Programmable transaction blocks (PTBs) do not currently allow you to pass an object reference returned by one transaction command into another. This page shows how to use the borrow module in the Sui framework to simulate references so you can include objects by reference in your PTBs.
+Since protocol version 140, a programmable transaction block (PTB) can pass a reference that one Move call returns into later commands. The borrow module in the Sui framework remains useful when you need an object by value in a PTB but must return it unchanged in the same transaction. This page shows how to use it.
 
 Everything on the Sui blockchain is an object. When you develop Move packages for the Sui network, you typically manipulate or use onchain objects in some way through functionality available in the Sui API. References are a key construct when programming in Move and on Sui, and for most API functions, you provide an object by reference.
 
@@ -55,11 +55,11 @@ There are 2 ways to use an object:
   
   - Immutable reference (`&`): Further restricts the set of operations and the guarantees or invariants over the referenced object. You have read-only access to the object's data.
 
-You can use input objects to the PTB, objects created by the PTB (like `MakeMoveVec`), or returned from a transaction command by value as references in subsequent transaction commands. If a transaction command returns a reference, however, you cannot use that reference in any call, significantly limiting certain common patterns in Move.
+You can use input objects to the PTB, objects created by the PTB (like `MakeMoveVec`), or returned from a transaction command by value as references in subsequent transaction commands. A transaction command can also return a reference, and later commands can use it under the PTB borrowing rules.
 
 ## What is the borrow module for?
 
-The Sui framework includes a [borrow](https://github.com/MystenLabs/sui/blob/main/crates/sui-framework/docs/sui/borrow.md) module that offers a solution to the reference problem. Because PTBs can use an object returned by value as a reference in subsequent transaction commands, the borrow module works around the limitation by handing out the object you want to reference by value instead of returning a reference. The module provides access to an object by value but builds a model that makes it impossible to destroy, transfer, or wrap the object retrieved. The borrow module exposes a `Referent` object that wraps another object (the object you want to reference). The module uses the hot potato pattern (through a `Borrow` instance, a value that you cannot drop or save anywhere, so it must be consumed in the same transaction that retrieves it) to allow retrieval of the wrapped object by value. Within the same PTB, the module then forces the object to be returned to the `Referent`. The `Borrow` instance guarantees that the object returned is the same that was retrieved.
+The Sui framework includes a [borrow](https://github.com/MystenLabs/sui/blob/main/crates/sui-framework/docs/sui/borrow.md) module that hands out an object by value while guaranteeing that it comes back unchanged. The module provides access to an object by value but builds a model that makes it impossible to destroy, transfer, or wrap the object retrieved. The borrow module exposes a `Referent` object that wraps another object (the object you want to reference). The module uses the hot potato pattern (through a `Borrow` instance, a value that you cannot drop or save anywhere, so it must be consumed in the same transaction that retrieves it) to allow retrieval of the wrapped object by value. Within the same PTB, the module then forces the object to be returned to the `Referent`. The `Borrow` instance guarantees that the object returned is the same that was retrieved.
 
 As an example, consider the following module stub that exposes an object (`Asset`) and a function (`use_asset`) to use that object.
 
@@ -102,9 +102,9 @@ fun do_something(manager: &AssetManager) {
 }
 ```
 
-The 2 functions in `do_something` are not valid within a PTB, however, because PTBs do not support a reference returned by a function and passed to another function.
+Before protocol version 140, the 2 functions in `do_something` were not valid within a PTB, because a PTB could not pass a reference returned by one Move call into a later command.
 
-To make this operation valid within a PTB, you need to include functionality from the borrow module. Consequently, you could change the `another_module` code to the following:
+On those earlier versions, you needed functionality from the borrow module to make this operation valid within a PTB. You could change the `another_module` code to the following:
 
 ```move
 module another_module {
@@ -150,9 +150,9 @@ Using a `Referent` is a very explicit and intrusive change. Take this into consi
 
 :::
 
-Support for references in a PTB is planned, which is a much more natural and proper pattern for APIs.
+Passing references between PTB commands is a more natural pattern for APIs than the borrow module.
 
-You must consider the implications of using the borrow module and whether you have a mechanism to later move to a more natural, reference pattern.
+If you already use the borrow module, consider moving to the reference pattern now that PTBs support it.
 
 Finally, the `Referent` model forces the usage of a mutable reference and returns an object by value. Both have significant implications when designing an API. You must be careful in what logic your modules provide and how objects are exposed.
 
@@ -190,4 +190,17 @@ tx.moveCall({
     arguments: [ assetManager, asset, borrow ],
 });
 ...
+```
+
+## What happens if you do not return the borrowed object?
+
+`Borrow` declares no abilities, so a PTB cannot store, drop, or transfer it. The only way to finish the transaction is to pass it to `return_asset`, which calls `borrow::put_back`. If no command consumes the `Borrow`, the transaction fails with an `UnusedValueWithoutDrop` execution error, and none of its commands take effect.
+
+`put_back` also checks what you return. It aborts with `EWrongValue` if the object ID does not match the borrowed object, and with `EWrongBorrow` if the `Borrow` belongs to a different `Referent`:
+
+```move
+/// The `Borrow` does not match the `Referent`.
+const EWrongBorrow: u64 = 0;
+/// An attempt to swap the `Referent.value` with another object of the same type.
+const EWrongValue: u64 = 1;
 ```

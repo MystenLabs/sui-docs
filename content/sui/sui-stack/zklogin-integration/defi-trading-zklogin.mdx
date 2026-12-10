@@ -32,6 +32,14 @@ DeFi applications on Sui can use zkLogin to onboard users who do not have a Sui 
 
 The flow uses Enoki end-to-end: `createSponsoredTransaction` builds and sponsors the transaction server-side, the wallet signs the returned bytes client-side, and `executeSponsoredTransaction` submits the signed result.
 
+## Environment variables
+
+The code in the following steps reads these environment variables:
+
+- `NEXT_PUBLIC_ENOKI_API_KEY`: Enoki API key that the client uses to register Enoki wallets in Step 1.
+- `NEXT_PUBLIC_GOOGLE_CLIENT_ID`: Google client ID for the Google sign-in provider in Step 1.
+- `ENOKI_SECRET_KEY`: Enoki secret key that the server uses to create and execute sponsored transactions in Step 3.
+
 ## Step 1: Set up dApp Kit with Enoki wallets
 
 Register Enoki wallets with dApp Kit so users can connect through the standard wallet UI.
@@ -112,6 +120,8 @@ const txKindBytes = toBase64(
 );
 ```
 
+Setting `onlyTransactionKind: true` serializes only the transaction kind, meaning the commands and their inputs, instead of a complete transaction with gas data. Enoki adds the gas payment when it builds the sponsored transaction in Step 3.
+
 ## Step 3: Sponsor the transaction (server)
 
 Send the serialized transaction kind bytes to your backend, which calls Enoki to create a sponsored transaction.
@@ -124,8 +134,8 @@ const enoki = new EnokiClient({
 });
 
 const DEEPBOOK_PACKAGE_ID = {
-  testnet: '0x22be4cade64bf2d02412c7e8d0e8beea2f78828b948118d46735315409371a3c',
-  mainnet: '0x0e735f8c93a95722efd73521aca7a7652c0bb71ed1daf41b26dfd7d1ff71f748',
+  testnet: '0x4b1c2a827983d8fa73f6dc366cfab23636ae52e81e499d8724b71408fe6a00a4',
+  mainnet: '0xbca0cefe720330e7bb4f2283438b68de6a0e656688db4ac90d61e71fe6151fe8',
 } as const;
 
 export async function sponsorSwap({
@@ -181,13 +191,15 @@ const { signature } = await dAppKit.signTransaction({
 await post('/api/execute-sponsored', { digest, signature });
 ```
 
-The server calls `enoki.executeSponsoredTransaction({ digest, signature })` to submit the signed transaction.
+The snippet uses the `dAppKit` instance that `useDAppKit()` returns in Step 2. The snippet does not define `post`. Replace it with your own helper that sends a JSON request to your backend route and returns the parsed response.
+
+On the server, your `/api/sponsor-swap` route calls `sponsorSwap` from Step 3 and returns the `bytes` and `digest`. Your `/api/execute-sponsored` route calls `executeSponsored`, which calls `enoki.executeSponsoredTransaction({ digest, signature })` to submit the signed transaction.
 
 ## What to consider for zkLogin trading
 
 - **Session management:** Cache the ephemeral key pair and zero-knowledge proof in session storage. Users should not need to re-authenticate for every trade within a session.
 - **Gas budget:** Enoki sets the gas budget for sponsored transactions. Monitor costs and configure per-transaction or per-user caps in the Enoki Developer Portal.
-- **Price slippage:** DeFi transactions can fail if prices move between building and execution. Set appropriate `minOut` values in the swap parameters.
+- **Price slippage and failure handling:** DeFi transactions can fail if prices move between building and execution. Set appropriate `minOut` values in the swap parameters. If any command in a transaction fails, the entire transaction fails: none of its changes apply, but gas is still charged. Handle the error and rebuild the swap.
 - **Funding the address:** The zkLogin address starts with no tokens. Users need to receive tokens before they can trade (through a fiat on-ramp, transfer from another address, or an airdrop).
 
 

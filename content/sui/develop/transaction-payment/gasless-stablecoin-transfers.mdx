@@ -62,6 +62,7 @@ questions:
   - Which stablecoins qualify for gasless transfers?
   - What does a gasless stablecoin transfer not cover?
   - How do I support gasless transfers in a wallet?
+  - How do I send USDC without the user paying gas?
 answer: >-
   Gasless stablecoin transfers on Sui enable peer-to-peer payments of qualified
   stablecoins to execute without paying gas fees in SUI.
@@ -103,6 +104,18 @@ Gasless stablecoin transfers are narrow by design. A transaction qualifies only 
 - The transaction writes no objects, and it consumes all input coins or converts them to address balances.
 
 If the user is sending SUI, sending a non-allowlisted token, or executing any other Move call (NFT mint, swap, app interaction), the gasless stablecoin transfer does not apply and the transaction requires a normal gas payment.
+
+## How do I let users move stablecoins with zero gas? {#zero-gas-stablecoin-payments}
+
+Pick the path by what the transaction does:
+
+| **Transaction** | **Who pays gas** | **Use** |
+| --- | --- | --- |
+| Send an allowlisted stablecoin from one address to another | Nobody. The protocol waives the fee. | A gasless stablecoin transfer, as described on this page |
+| Pay a merchant through [Payment Kit](/onchain-finance/payment-kit) to get a receipt and duplicate prevention | Your app, as sponsor | A [sponsored transaction](/develop/transaction-payment/sponsor-txn), because Payment Kit calls are outside the gasless allowlist |
+| Swap, mint, or call any other Move function | Your app, as sponsor | A [sponsored transaction](/develop/transaction-payment/sponsor-txn) |
+
+In every case, the user holds no SUI. A gasless transfer needs no sponsor and no gas station. A sponsored transaction needs a sponsor that signs and pays. On EVM chains, all of these usually go through a paymaster. For how Sui sponsorship maps to that model, see [How does Sui sponsorship compare with ERC-4337 paymasters?](/develop/transaction-payment/sponsor-txn#erc-4337-paymasters). To pick a payment model and gas strategy together, see [Choose a Payments Model](/onchain-finance/choose-payments-model).
 
 ## How do I monitor gasless stablecoin transfers?
 
@@ -176,10 +189,10 @@ When you integrate stablecoins into your app, be aware of issuer-specific compli
 The `baseUrl` for Mainnet is the public full node endpoint `https://fullnode.mainnet.sui.io:443`. The port suffix is part of the standard Sui full node URLs. Testnet uses `https://fullnode.testnet.sui.io:443` and Devnet uses `https://fullnode.devnet.sui.io:443`. Pass `network` and `baseUrl` together, as the Sui examples do:
 
 ```ts
-return new SuiGrpcClient({
-		network: 'testnet',
-		baseUrl: 'https://fullnode.testnet.sui.io:443',
-	}).$extend(deepbook({ address, balanceManagers }));
+const client = new SuiGrpcClient({
+	network: 'testnet',
+	baseUrl: 'https://fullnode.testnet.sui.io:443',
+});
 ```
 
 ## Minimum transfer amount in base units

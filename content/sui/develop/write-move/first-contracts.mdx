@@ -1,0 +1,110 @@
+---
+title: Your First Move Contracts
+description: >-
+  A learning path for your first Sui smart contracts: learn Move with The Move
+  Book, then create a fungible token, an NFT, a Kiosk listing, and a regulated
+  token, and practice finding security bugs.
+keywords:
+  - learn Move
+  - first smart contract
+  - Sui learning path
+  - Move tutorial
+  - beginner
+  - fungible token
+  - NFT
+  - Kiosk
+  - regulated token
+goal:
+  description: >-
+    Beginner can follow an ordered path of existing guides from learning Move
+    to publishing tokens, NFTs, Kiosk listings, and a regulated token
+  requires:
+    - has_frontmatter:
+        - title
+        - description
+        - keywords
+      label: Has required frontmatter fields
+    - min_words: 400
+      label: Needs more content depth
+    - pattern: '\]\(/[^)]+\)'
+      min: 5
+      label: Links to each step of the path
+    - has_questions: true
+      label: Needs questions for AI search visibility
+    - has_answer: true
+      label: Needs answer summary for AI citation
+questions:
+  - How do I start learning Move for Sui?
+  - What smart contracts should I build first on Sui?
+  - In what order should I learn tokens, NFTs, and Kiosk on Sui?
+  - How do I practice finding security bugs in Move?
+answer: >-
+  Learn the language with The Move Book and publish a Hello, World! package,
+  then create a fungible token, create an NFT, trade it with Kiosk, and create
+  a regulated token. Each step builds on the previous one and uses the Sui
+  framework modules you use in production.
+---
+
+The fastest way to learn Sui smart contracts is to build the same few contracts that most apps start from, in an order where each step reuses what the previous one taught. The following path links the guides for each step. Each step uses the Sui framework modules that production apps use, so nothing you build along the way is throwaway code.
+
+<Tabs className="tabsHeadingCentered--small">
+<TabItem value="prereq" label="Prerequisites">
+
+- [x] [Install Sui](/getting-started/onboarding/sui-install)
+- [x] [Configure the Sui client](/getting-started/onboarding/configure-sui-client) for Testnet
+- [x] [Get SUI for testing](/getting-started/onboarding/get-coins)
+
+</TabItem>
+</Tabs>
+
+## What is the learning path? {#path}
+
+Complete the steps in order. Step 4 uses the NFT you create in step 3. The following table lists each step:
+
+| **Step** | **Build** | **What you learn** | **Guide** |
+| --- | --- | --- | --- |
+| 1 | A Hello, World! package | Move syntax, modules, objects, abilities, and publishing | [The Move Book](https://move-book.com/), [Build and Publish a Package](/getting-started/onboarding/hello-world) |
+| 2 | A fungible token | One-Time Witness, `init`, the Coin Registry, `TreasuryCap`, minting and burning | [Create Fungible Tokens](/onchain-finance/fungible-tokens/create-a-fungible-token) |
+| 3 | An NFT | Objects with `key` and `store`, events, and Object Display | [Create a Non-Fungible Token](/onchain-finance/tokenized-assets/create-nft) |
+| 4 | A Kiosk listing for your NFT | Shared objects, `TransferPolicy`, and enforced royalties | [Sui Kiosk](/onchain-finance/kiosk/kiosk-example) |
+| 5 | A regulated token | `DenyCapV2`, the deny list, and the global pause switch | [Regulated Currencies](/onchain-finance/fungible-tokens/regulated-tokens) |
+
+## Step 1: How do I learn the Move language? {#learn-move}
+
+Read the first chapters of [The Move Book](https://move-book.com/), from [Hello World!](https://move-book.com/your-first-move/hello-world) and [Hello Sui!](https://move-book.com/your-first-move/hello-sui) through the [Object Model](https://move-book.com/object/) and [Using Objects](https://move-book.com/storage/) chapters. Those chapters cover what every later step relies on: abilities, the `init` function, ownership, and transfers.
+
+Then follow [Build and Publish a Package](/getting-started/onboarding/hello-world) to publish your first package to Testnet with the Sui CLI. For a reference to keep open while you work, use [Move Syntax Fundamentals](/develop/write-move/move-fundamentals) and [Move Concepts](/develop/write-move/sui-move-concepts).
+
+If you already write Solidity, read [Ethereum -> Sui](/getting-started/sui-for-ethereum) first. It maps accounts, storage, and access control to their Sui equivalents.
+
+## Step 2: How do I create a fungible token? {#fungible-token}
+
+Follow [Create Fungible Tokens](/onchain-finance/fungible-tokens/create-a-fungible-token). You create a currency in the Coin Registry from your module's `init` function, keep the `TreasuryCap` that controls minting, and choose a supply model. This step introduces the [One-Time Witness](https://move-book.com/programmability/one-time-witness) and the capability pattern, which almost every later contract uses.
+
+## Step 3: How do I create an NFT? {#nft}
+
+Follow [Create a Non-Fungible Token](/onchain-finance/tokenized-assets/create-nft). An NFT on Sui is an object you define rather than an entry in a standard token contract, so this step teaches you to design your own object types and decide which abilities they get. Your NFT still follows shared Sui conventions: add [Object Display](/develop/objects/display) so wallets and explorers can render your NFT, and use Kiosk in step 4 to trade it.
+
+## Step 4: How do I list and trade an NFT with Kiosk? {#kiosk}
+
+Follow [Sui Kiosk](/onchain-finance/kiosk/kiosk-example) to open a kiosk, place your NFT in it, and list it for sale. As the creator, publish a `TransferPolicy` for your NFT type so every sale through a kiosk enforces your rules, such as royalties. This step introduces shared objects and the hot potato pattern that `TransferPolicy` uses to enforce rules. For the concepts, see [Kiosk](/onchain-finance/kiosk).
+
+## Step 5: How do I create a regulated token? {#regulated-token}
+
+Follow [Regulated Currencies](/onchain-finance/fungible-tokens/regulated-tokens). You create a new currency like the one from step 2, but make it regulated during initialization, so that the holder of the deny capability can block addresses from using it and, if you allow it, pause it globally.
+
+## How do I test what I build? {#testing}
+
+Write unit tests for each contract as you go. [Testing Move Smart Contracts](/develop/testing-debugging/testing) covers `#[test]` functions, expected failures, and `test_scenario` for multi-transaction tests. Run them from your package directory with the following command:
+
+```sh
+$ sui move test
+```
+
+The command runs the unit tests in your package.
+
+## How do I practice finding security bugs in Move? {#security-practice}
+
+Before you deploy a contract that holds value, read [Security Best Practices](/develop/security/best-practices). It covers the mistakes Move code most often makes on Sui, such as missing authorization on shared objects, leaked capabilities, and unsafe use of randomness.
+
+To build your own exploit-and-fix exercises, use the [Sui CTF framework](https://github.com/otter-sec/sui-ctf-framework) from OtterSec. It publishes a challenge package and a solution package to a local Sui test environment and calls their functions. Its README lists the events that used it, including the Sui Basecamp CTF in 2024 and 2025. Write a vulnerable module from a mistake listed in the best practices, then write a solution module that exploits it, and confirm that your fix makes the solution fail.

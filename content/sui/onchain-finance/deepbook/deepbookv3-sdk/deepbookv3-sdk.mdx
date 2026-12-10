@@ -61,10 +61,10 @@ To use the SDK in your projects, install the `@mysten/deepbook-v3` package and i
 npm install @mysten/deepbook-v3 @mysten/sui
 ```
 
-The package root covers DeepBook spot and margin. It does not import any of the 3 subpaths that the same package ships:
+The package root covers DeepBook spot and margin. The package ships 3 subpaths beside its root, each a separate entry in its `exports` map, and importing a subpath never loads the spot and margin code at the package root:
 
 - `@mysten/deepbook-v3/predict`: DeepBook Predict, covering markets and quotes, positions, PLP liquidity, and client-side pricing. See [DeepBook Predict SDK](/onchain-finance/deepbook/deepbook-predict-sdk).
-- `@mysten/deepbook-v3/account`: The shared onchain account primitive that Predict and the DeepBook core account wrapper build on. See [Predict Accounts SDK](/onchain-finance/deepbook/deepbook-predict-sdk/accounts).
+- `@mysten/deepbook-v3/account`: The shared account primitive that every Predict account builds on, which both `/predict` and `/sessions` load. See [Predict Accounts SDK](/onchain-finance/deepbook/deepbook-predict-sdk/accounts).
 - `@mysten/deepbook-v3/sessions`: Time-limited trading sessions that let an ephemeral key trade for an account until a fixed expiry, with 30 days the longest grant the contract accepts. See [Predict Sessions SDK](/onchain-finance/deepbook/deepbook-predict-sdk/sessions).
 
 Each subpath exports the deployed IDs for its own surface through `getConfig`, `getAccountConfig`, and `getSessionsConfig`, for both Testnet and Mainnet, so you never transcribe an ID by hand.
@@ -86,7 +86,7 @@ https://github.com/MystenLabs/ts-sdks/blob/main/packages/deepbook-v3/src/utils/c
 
 ## How do I set up DeepBookClient? {#deepbookclient}
 
-To work with DeepBookV3, use the client extension to add DeepBook functionality to a Sui client. The [Sui TypeScript SDK](https://sdk.mystenlabs.com/typescript) provides the `SuiGrpcClient` and key functionality necessary to process transactions. The following example imports those libraries, as well.
+To work with DeepBookV3, use the client extension to add DeepBook functionality to a Sui client. The [Sui TypeScript SDK](https://sdk.mystenlabs.com/typescript) provides the `SuiGrpcClient` and key functionality necessary to process transactions. The following example imports those libraries, as well. `SuiGrpcClient` requires both options: `baseUrl` is the endpoint the client calls, and `network` names the network. The `deepbook` extension reads `client.network` to pick the DeepBook package IDs, coins, and pools for that network.
 
 ```tsx
 import { deepbook, type DeepBookClient } from '@mysten/deepbook-v3';
@@ -137,7 +137,7 @@ Functions that require the input of a coin, pool, or a manager require the key o
 
 ### Balance manager
 
-Most DeepBookV3 interactions other than swaps and flash loans require a balance manager, so supply its address to the client before you trade. The manager key points to an object that the `BalanceManager` interface in the client defines. [BalanceManager docs](/onchain-finance/deepbook/deepbookv3/contract-information/balance-manager). Initialize the balance manager with the client. If you don't create a balance manager, you can rely on the client to create one, but then you must reinitialize the client.
+Most DeepBookV3 interactions other than swaps and flash loans require a balance manager, which you pass with a `TradeProof` into a pool to trade, so supply its address to the client before you trade. The manager key points to an object that the `BalanceManager` interface in the client defines. [BalanceManager docs](/onchain-finance/deepbook/deepbookv3/contract-information/balance-manager). Initialize the balance manager with the client. If you don't create a balance manager, you can rely on the client to create one, but then you must reinitialize the client. The optional `tradeCap`, `depositCap`, and `withdrawCap` fields of a `BalanceManager` take the object IDs of the `TradeCap`, `DepositCap`, and `WithdrawCap` objects that the `balance_manager` Move module defines. When you set `tradeCap`, the SDK generates the `TradeProof` as a trader using that cap instead of as the balance manager's owner.
 
 Example using an existing balance manager:
 
@@ -286,7 +286,7 @@ class DeepBookMarketMaker {
 }
 ```
 
-`createBalanceManagerAndReinitialize` signs and executes a transaction that creates and shares a balance manager. It then searches the transaction effects' `changedObjects` for the created object whose type includes `BalanceManager`, uses that object's ID as the balance manager address, and recreates the client with it.
+`createBalanceManagerAndReinitialize` signs and executes a transaction that creates and shares a balance manager. It then searches the transaction effects' `changedObjects` for the created object whose type includes `BalanceManager`, uses that object's ID as the balance manager address, and recreates the client with it. The call requests `objectTypes` in addition to `effects` because the search reads each object's type from `result.Transaction.objectTypes`. The `signAndExecute` helper in the [Pool](#pool) example does not read object types, so it requests only `effects`.
 
 The `$extend` call adds `client.deepbook` and keeps the Sui client's core API on `client.core`. Use `client.core` for general Sui calls, such as signing and executing a transaction or reading a wallet balance. For example, check the wallet balance with `client.core.getBalance` before you deposit into a balance manager. `depositIntoManager` throws at build time when the wallet holds less than the requested amount.
 
@@ -481,3 +481,12 @@ client.deepbook.balanceManager.balanceManagerReferralOwner(referralId)(tx);
 // Get the pool ID associated with a referral
 client.deepbook.balanceManager.balanceManagerReferralPoolId(referralId)(tx);
 ```
+
+## Place and cancel orders
+
+Order functions live under `client.deepbook.deepBook` and follow the [transaction-building pattern](#call-patterns), so you call each one with a `Transaction` (`fn(...)(tx)`) or pass it to `tx.add(...)`.
+
+- `placeLimitOrder`: Takes an object with `poolKey`, `balanceManagerKey`, `clientOrderId` (a numeric string encoded as u64), `price`, `quantity`, and `isBid`, plus the optional `expiration`, `orderType`, `selfMatchingOption`, and `payWithDeep`. The SDK defaults `orderType` to `NO_RESTRICTION`, `payWithDeep` to `true`, and `selfMatchingOption` to `SELF_MATCHING_ALLOWED`, so a taker order can fill your own resting maker order. Set `CANCEL_TAKER` or `CANCEL_MAKER` to refuse trading against yourself.
+- `cancelOrder`: Takes the pool key, the balance manager key, and the order ID from `accountOpenOrders`. Cancelling refunds the order's locked funds to the balance manager in the same call, and you can then withdraw them with `withdrawFromManager`.
+
+You can add `depositIntoManager` and `placeLimitOrder` to the same transaction so that both settle atomically. If the order placement aborts, the deposit rolls back with it.

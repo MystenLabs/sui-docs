@@ -17,6 +17,7 @@ keywords:
   - Ed25519
   - ECDSA Secp256k1
   - ECDSA Secp256r1
+  - ML-DSA-65
   - Sui CLI
   - threshold signatures
 goal:
@@ -69,6 +70,12 @@ Valid participating keys for multisig are:
 
 1. ECDSA Secp256r1
 
+1. [ML-DSA-65](/develop/transactions/transaction-auth/post-quantum-signatures#multisig)
+
+1. Passkey
+
+1. zkLogin
+
 You set a [u8](https://doc.rust-lang.org/std/primitive.u8) weight for each participating key and you can set the threshold as [u16](https://doc.rust-lang.org/std/primitive.u16). If the serialized multisig contains enough valid signatures of which the sum of weights passes the threshold, Sui considers the multisig valid and the transaction executes.
 
 ## What can you use multisig for? {#applications-of-multisig}
@@ -110,12 +117,13 @@ To demonstrate multisig, this topic guides you through setting up and executing 
 
 ### Create addresses with different schemes
 
-To begin, create three addresses that act as the signers for the transaction you perform later in the instruction. Use the `sui client new-address` command to generate a Sui address and public key for three supported key schemes.
+To begin, create 4 addresses that act as the signers for the transaction you perform later in the instruction. Use the `sui client new-address` command to generate a Sui address and public key for 4 supported key schemes, including the post-quantum scheme [ML-DSA-65](/develop/transactions/transaction-auth/post-quantum-signatures).
 
 ```sh
 $ sui client new-address ed25519
 $ sui client new-address secp256k1
 $ sui client new-address secp256r1
+$ sui client new-address mldsa65
 ```
 
 The console displays a response to each successful call that is similar to the following:
@@ -137,6 +145,7 @@ When working with blockchain data, addresses and hashed values create large stri
 $ ADDRESS1=<SUI-ADDRESS-ED25519>
 $ ADDRESS2=<SUI-ADDRESS-SECP256K1>
 $ ADDRESS3=<SUI-ADDRESS-SECP256R1>
+$ ADDRESS4=<SUI-ADDRESS-MLDSA65>
 ```
 
 Create one more shell variable assigned to your active address.
@@ -147,7 +156,7 @@ $ ACTIVE=<ACTIVE-ADDRESS>
 
 :::tip
 
-You can set the shell variables to the alias values instead of addresses if you want.
+You can set the `ADDRESS*` shell variables to alias values instead of addresses. Commands that take an address, such as `sui keytool sign --address`, accept aliases.
 
 :::
 
@@ -162,32 +171,40 @@ $ sui keytool list
 The response resembles the following, but displays actual alias names, addresses, keys, and peer IDs:
 
 ```sh
-╭────────────────────────────────────────────────────────────────────╮
-│ ╭─────────────────┬──────────────────────────────────────────────╮ │
-| | alias           |  <ALIAS-NAME>                                | |
-│ │ suiAddress      │  <SUI-ADDRESS>                               │ │
-│ │ publicBase64Key │  <PUBLIC-KEY>                                │ │
-│ │ keyScheme       │  ed25519                                     │ │
-│ │ flag            │  0                                           │ │
-│ │ peerId          │  <PEER-ID>                                   │ │
-│ ╰─────────────────┴──────────────────────────────────────────────╯ │
-│ ╭─────────────────┬──────────────────────────────────────────────╮ │
-| | alias           |  <ALIAS-NAME>                                | |
-│ │ suiAddress      │  <SUI-ADDRESS>                               │ │
-│ │ publicBase64Key │  <PUBLIC-KEY>                                │ │
-│ │ keyScheme       │  secp256k1                                   │ │
-│ │ flag            │  0                                           │ │
-│ │ peerId          │  <PEER-ID>                                   │ │
-│ ╰─────────────────┴──────────────────────────────────────────────╯ │
-│ ╭─────────────────┬──────────────────────────────────────────────╮ │
-| | alias           |  <ALIAS-NAME>                                | |
-│ │ suiAddress      │  <SUI-ADDRESS>                               │ │
-│ │ publicBase64Key │  <PUBLIC-KEY>                                │ │
-│ │ keyScheme       │  secp256r1                                   │ │
-│ │ flag            │  0                                           │ │
-│ │ peerId          │  <PEER-ID>                                   │ │
-│ ╰─────────────────┴──────────────────────────────────────────────╯ │
-╰────────────────────────────────────────────────────────────────────╯
+╭─────────────────────────────────────────────────────────────────────────────────────────╮
+│ ╭─────────────────┬───────────────────────────────────────────────────────────────────╮ │
+│ │ alias           │  <ALIAS-NAME>                                                     │ │
+│ │ suiAddress      │  <SUI-ADDRESS>                                                    │ │
+│ │ publicBase64Key │  <PUBLIC-KEY>                                                     │ │
+│ │ keyScheme       │  ed25519                                                          │ │
+│ │ flag            │  0                                                                │ │
+│ │ peerId          │  <PEER-ID>                                                        │ │
+│ ╰─────────────────┴───────────────────────────────────────────────────────────────────╯ │
+│ ╭─────────────────┬───────────────────────────────────────────────────────────────────╮ │
+│ │ alias           │  <ALIAS-NAME>                                                     │ │
+│ │ suiAddress      │  <SUI-ADDRESS>                                                    │ │
+│ │ publicBase64Key │  <PUBLIC-KEY>                                                     │ │
+│ │ keyScheme       │  secp256k1                                                        │ │
+│ │ flag            │  1                                                                │ │
+│ │ peerId          │                                                                   │ │
+│ ╰─────────────────┴───────────────────────────────────────────────────────────────────╯ │
+│ ╭─────────────────┬───────────────────────────────────────────────────────────────────╮ │
+│ │ alias           │  <ALIAS-NAME>                                                     │ │
+│ │ suiAddress      │  <SUI-ADDRESS>                                                    │ │
+│ │ publicBase64Key │  <PUBLIC-KEY>                                                     │ │
+│ │ keyScheme       │  secp256r1                                                        │ │
+│ │ flag            │  2                                                                │ │
+│ │ peerId          │                                                                   │ │
+│ ╰─────────────────┴───────────────────────────────────────────────────────────────────╯ │
+│ ╭─────────────────┬───────────────────────────────────────────────────────────────────╮ │
+│ │ alias           │  <ALIAS-NAME>                                                     │ │
+│ │ suiAddress      │  <SUI-ADDRESS>                                                    │ │
+│ │ publicBase64Key │  <FIRST-16>...<LAST-16> (2604 chars, add --json for the full key) │ │
+│ │ keyScheme       │  mldsa65                                                          │ │
+│ │ flag            │  7                                                                │ │
+│ │ peerId          │                                                                   │ │
+│ ╰─────────────────┴───────────────────────────────────────────────────────────────────╯ │
+╰─────────────────────────────────────────────────────────────────────────────────────────╯
 ```
 
 The output includes public key data that you use later, so create shell variables to store the information. Don't forget to replace `<PUBLIC-KEY-*>` with the actual values you receive from the previous console response.
@@ -198,12 +215,24 @@ $ PKEY_2=<PUBLIC-KEY-SECP256K1>
 $ PKEY_3=<PUBLIC-KEY-SECP256R1>
 ```
 
-### How to create a multisig address {#create-a-multisig-address}
-
-To sign a transaction using multisig, you need to create a multisig address using `sui keytool multi-sig-address`. You create the multisig address using the public keys from each individual participating address. You also assign each address a `weight` value that determines how many you need to create a valid signature. The sum of the `weight` values of the included signatures must be greater than or equal to the `threshold` value you also set with the command. For this example, use the following command, which states that the first two addresses require at least one more signature to create a valid multisig. The last address has a weight of `3`, which is equal to the `threshold` value, so its owner can create a valid signature without the others.
+An ML-DSA-65 public key is 2,604 Base64 characters, so the table shows only its first and last 16 characters. Add `--json` to print every key in full:
 
 ```sh
-$ sui keytool multi-sig-address --pks $PKEY_1 $PKEY_2 $PKEY_3 --weights 1 2 3 --threshold 3
+$ sui keytool list --json
+```
+
+To set the shell variable for the ML-DSA-65 key directly, select it by address with [`jq`](https://jqlang.org/):
+
+```sh
+$ PKEY_4=$(sui keytool list --json | jq -r --arg a "$ADDRESS4" '.[] | select(.suiAddress == $a or .alias == $a) | .publicBase64Key')
+```
+
+### How to create a multisig address {#create-a-multisig-address}
+
+To sign a transaction using multisig, you need to create a multisig address using `sui keytool multi-sig-address`. You create the multisig address using the public keys from each individual participating address. You also assign each address a `weight` value that determines how many you need to create a valid signature. The sum of the `weight` values of the included signatures must be greater than or equal to the `threshold` value you also set with the command. For this example, use the following command, which gives the Ed25519 address a weight of `1`, the Secp256k1 and ML-DSA-65 addresses a weight of `2`, and the Secp256r1 address a weight of `3`. With a `threshold` of `3`, the Secp256r1 owner can create a valid signature alone, and any other signer needs at least one more signature.
+
+```sh
+$ sui keytool multi-sig-address --pks $PKEY_1 $PKEY_2 $PKEY_3 $PKEY_4 --weights 1 2 3 2 --threshold 3
 ```
 
 The response resembles the following:
@@ -227,6 +256,11 @@ The response resembles the following:
 │                 │ │ │ publicBase64Key │  <PUBLIC-KEY>                 │ │ │
 │                 │ │ │ weight          │  3                            │ │ │
 │                 │ │ ╰─────────────────┴───────────────────────────────╯ │ │
+│                 │ │ ╭─────────────────┬───────────────────────────────╮ │ │
+│                 │ │ │ address         │  <SUI-ADDRESS>                │ │ │
+│                 │ │ │ publicBase64Key │  <PUBLIC-KEY>                 │ │ │
+│                 │ │ │ weight          │  2                            │ │ │
+│                 │ │ ╰─────────────────┴───────────────────────────────╯ │ │
 │                 │ ╰─────────────────────────────────────────────────────╯ │
 ╰─────────────────┴─────────────────────────────────────────────────────────╯
 ```
@@ -242,6 +276,7 @@ $ MULTISIG=<MULTISIG-ADDRESS>
 If you use the `sui client objects $MULTISIG` command, you can see that the newly created multisig address has no objects. This means you need to get SUI before you can perform any transactions. To get SUI for your multisig account, use the `sui client faucet` command and provide the multisig address using the `--address` flag. Run this command twice so that the multisig address owns at least two SUI. This example uses two SUI so that you can transfer one and use the other to pay for gas.
 
 ```sh
+$ sui client faucet --address $MULTISIG
 $ sui client faucet --address $MULTISIG
 ```
 
@@ -275,17 +310,17 @@ $ TXBYTES=<TX-BYTES-RESULT>
 
 ### Sign the transaction with two public keys
 
-Use the `sui keytool sign` command to sign the transaction using two of the addresses you created previously. 
+Use the `sui keytool sign` command to sign the transaction using 2 of the addresses you created previously. This example signs with the Ed25519 and ML-DSA-65 addresses, so the multisig carries both a classical and a post-quantum signature.
 
 :::info
 
-You can create the signature with other tools, as well, as long as you serialize it to `flag || sig || pk`.
+You can create the signature with other tools, as well, as long as you serialize it to `flag || sig || pk`. In this format, `flag` is the key scheme flag that `sui keytool list` reports, `sig` is the signature, `pk` is the public key, and `||` means you concatenate them in that order.
 
 :::
 
 ```sh
 $ sui keytool sign --address $ADDRESS1 --data $TXBYTES
-$ sui keytool sign --address $ADDRESS2 --data $TXBYTES
+$ sui keytool sign --address $ADDRESS4 --data $TXBYTES
 ```
 
 Each successful call to the command receives a response similar to the following.
@@ -305,19 +340,19 @@ Each successful call to the command receives a response similar to the following
 ╰──────────────┴─────────────────────────────╯
 ```
 
-Create two more shell variables to store the signatures. Replace `<SIGNATURE-HASH-*>` with the `suiSignature` value from each of the previous command responses, not the `digest` or `rawIntentMsg` value.
+Create 2 more shell variables to store the signatures. Use the `suiSignature` value from each response, not the `digest` or `rawIntentMsg` value. The table output can shorten an ML-DSA-65 signature, so add `--json` and read the full `suiSignature` with `jq`:
 
 ```sh
-$ SIG_1=<SIGNATURE-HASH-ED25519>
-$ SIG_2=<SIGNATURE-HASH-SECP256K1>
+$ SIG_1=$(sui keytool sign --address $ADDRESS1 --data $TXBYTES --json | jq -r .suiSignature)
+$ SIG_4=$(sui keytool sign --address $ADDRESS4 --data $TXBYTES --json | jq -r .suiSignature)
 ```
 
 ### Combine individual signatures into a multisig
 
-As mentioned, the multisig must contain enough individual signatures such that the sum of the participating signer weights is greater than the `threshold` value. Use the `sui keytool multi-sig-combine-partial-sig` command to combine the ed25519 signature (`weight: 1`) and the secp256k1 (`weight: 2`). To complete the command, you must provide all public keys, their weights, and the threshold that defined the multisig address.
+As mentioned, the multisig must contain enough individual signatures such that the sum of the participating signer weights is greater than or equal to the `threshold` value. Use the `sui keytool multi-sig-combine-partial-sig` command to combine the Ed25519 signature (`weight: 1`) and the ML-DSA-65 signature (`weight: 2`). Their combined weight of 3 meets the `threshold` of `3`. To complete the command, you must provide all public keys, their weights, and the threshold that defined the multisig address.
 
 ```sh
-$ sui keytool multi-sig-combine-partial-sig --pks $PKEY_1 $PKEY_2 $PKEY_3 --weights 1 2 3 --threshold 3 --sigs $SIG_1 $SIG_2
+$ sui keytool multi-sig-combine-partial-sig --pks $PKEY_1 $PKEY_2 $PKEY_3 $PKEY_4 --weights 1 2 3 2 --threshold 3 --sigs $SIG_1 $SIG_4
 ```
 
 If successful, the console responds with a message similar to the following.
@@ -332,10 +367,10 @@ If successful, the console responds with a message similar to the following.
 
 ### Execute the transaction
 
-Use `sui client execute-signed-tx` to execute the multisig transaction. Set a shell variable equal to the `multisigSerialized` value you receive from the previous response, then use it to build the `execute-signed-tx` command.
+Use `sui client execute-signed-tx` to execute the multisig transaction. Set a shell variable equal to the full `multisigSerialized` value, then use it to build the `execute-signed-tx` command. The table output can shorten a multisig that contains an ML-DSA-65 signature, so rerun the combine command with `--json`:
 
 ```sh
-$ MULTISIG_SERIALIZED=<MULTISIG-SERIALIZED-HASH>
+$ MULTISIG_SERIALIZED=$(sui keytool multi-sig-combine-partial-sig --pks $PKEY_1 $PKEY_2 $PKEY_3 $PKEY_4 --weights 1 2 3 2 --threshold 3 --sigs $SIG_1 $SIG_4 --json | jq -r .multisigSerialized)
 $ sui client execute-signed-tx --tx-bytes $TXBYTES --signatures $MULTISIG_SERIALIZED
 ```
 

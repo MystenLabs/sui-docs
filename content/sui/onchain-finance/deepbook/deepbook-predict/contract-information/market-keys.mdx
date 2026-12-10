@@ -14,6 +14,12 @@ keywords:
   - order id
   - expiry market
   - einvalidadmissiontick
+  - half-open tick pair
+  - packed order id
+  - u256 order id
+  - range_codec
+  - strike_from_tick
+  - sentinel tick
 goal:
   description: >-
     Reader can learn how DeepBook Predict addresses a position with absolute
@@ -120,17 +126,17 @@ The 1h, 1d, 1w, 1mo, and 15m cadences are disabled on both networks, and a disab
 
 Every mint function takes `lower_tick` and `higher_tick` as separate `u64` arguments, and every order event carries them the same way. Only the durable order ID packs the pair into one integer.
 
-The payout region is left-open and right-closed. A settlement exactly at the lower strike loses, and a settlement exactly at the higher strike wins. The chain decides that in `range_codec::settlement_in_range`, which first rounds the settlement price up onto the tick grid:
+The payout region is left-open and right-closed. A settlement exactly at the lower strike loses, and a settlement exactly at the higher strike wins. The chain decides that in `range_codec::in_range`, which first rounds the settlement price up onto the tick grid with `range_codec::limit_tick`, expressed in tick units:
 
 ```text
-prefix_limit_tick = ceil(settlement / tick_size)
-in_range          = lower_tick < prefix_limit_tick
-                    && (higher_tick == pos_inf_tick || prefix_limit_tick <= higher_tick)
+limit_tick = ceil(settlement / tick_size)
+in_range   = lower_tick < limit_tick
+             && (higher_tick == pos_inf_tick || limit_tick <= higher_tick)
 ```
 
-Rounding up is what makes the boundary asymmetric: a finite boundary tick is active in the settlement walk only when its own strike sits strictly below the settlement price. The `higher_tick == pos_inf_tick` branch short-circuits because a settlement above the encodable range produces a `prefix_limit_tick` that legitimately exceeds `pos_inf_tick`, so the comparison is a plain `u64` bound and the chain never validates it as a domain tick.
+Rounding up is what makes the boundary asymmetric: a finite boundary tick is active in the settlement walk only when its own strike sits strictly below the settlement price. The `higher_tick == pos_inf_tick` branch short-circuits because a settlement above the encodable range produces a `limit_tick` that legitimately exceeds `pos_inf_tick`, so the comparison is a plain `u64` bound and the chain never validates it as a domain tick.
 
-Worked against a 0.01 USD grid and a settlement of exactly 105,000 USD, `prefix_limit_tick` is `10_500_000`:
+Worked against a 0.01 USD grid and a settlement of exactly 105,000 USD, `limit_tick` is `10_500_000`:
 
 | **Position** | **Ticks** | **Test** | **Result** |
 |---|---|---|---|
@@ -219,7 +225,7 @@ Follow these steps before you submit a mint:
 1. Snap each finite tick to the admission grid so that `tick % admission_multiple == 0`, where `admission_multiple = admission_tick_size / tick_size`, or set it to the market's `reference_tick`.
 1. Replace an open lower bound with `0` and an open higher bound with `1073741823`.
 1. Confirm `lower_tick < higher_tick` and that the pair is not `(0, 1073741823]`.
-1. Round the quantity to a whole lot, the protocol's quantity granularity of `10_000` base units, which is 0.01 USD of payout, then check that the premium is at least `1_000_000` base units, which is 1 USDC.
+1. Round the quantity to a whole lot, the protocol's quantity granularity of `10_000` base units, which is 0.01 USD of payout, then check that the premium, `quantity * entry_probability`, is at least `1_000_000` base units, which is 1 USDC.
 
 The lot is the granularity, not a tradable minimum. Every mint must also produce a premium of at least `1_000_000` base units, which is 1 USDC, or it aborts with `strike_exposure_config::EPremiumBelowMinimum`. Premium is `quantity * entry_probability` and the contract caps entry probability at `0.99`, so the smallest admissible quantity never falls below about `1.02` USDC of payout, and it rises steeply as the strike moves away from the money. A far out-of-the-money strike fails earlier still, on the entry-probability band, and so does a two-sided range when the probability at either of its finite boundaries falls outside that band. See [Mint admission errors](/onchain-finance/deepbook/deepbook-predict/contract-information/predict) for both codes and the measured floors.
 
@@ -237,11 +243,11 @@ Using a 0.01 USD fine grid under a 1 USD admission grid, the same numeric strike
 
 `mint_exact_quantity`, `mint_exact_amount`, and `mint_exact_cost` all return a `u256` order ID. That integer carries the durable contract terms and nothing else, so the ID deliberately omits mint-only inputs such as entry probability, premium, and fee policy. Tightening admission policy in a later version therefore cannot retroactively invalidate an existing ID.
 
-The layout is dense in the low bits:
+The layout packs 4 fields contiguously across 132 bits, with no gaps, and each offset is the field's lowest bit:
 
 | **Field** | **Offset** | **Width** | **Meaning** |
 |---|---|---|---|
-| `quantity_lots` | Bit 100 | 32 bits | Quantity in lots. Payout quantity is `quantity_lots * 10_000` base units. |
+| `quantity_lots` | Bits 100 to 131 | 32 bits | Quantity in lots. Payout quantity is `quantity_lots * 10_000` base units. |
 | `lower_tick` | Bit 70 | 30 bits | Lower boundary tick, where `0` is negative infinity. |
 | `higher_tick` | Bit 40 | 30 bits | Higher boundary tick, where `1073741823` is positive infinity. |
 | `sequence` | Bits 0 to 39 | 40 bits | Expiry-local monotonic counter. |
@@ -272,7 +278,7 @@ The `sequence` counter is expiry-local, so an order ID is unique only within one
 
 A holder's positions live in Predict's app-data slot on the account package's `Account`, not in the expiry market. `predict_account::PredictData` keeps a `Table<PositionKey, Position>` where `PositionKey` is exactly the `(expiry_market_id, order_id)` pair, and the stored `Position` records the root order ID plus the millisecond timestamp at which the position opened.
 
-The root order ID is the original mint's ID, carried forward unchanged across partial-close replacements. One economic position keeps one stable handle even though a partial close retires the current ID and issues a new one. Check membership with the public read:
+The root order ID is the original mint's ID, carried forward unchanged across partial-close replacements. A partial close closes only part of a position's quantity. One economic position keeps one stable handle even though a partial close retires the current ID and issues a new one. Check membership with the public read:
 
 ```move title='packages/predict/sources/predict_account.move'
 public fun has_position(account: &Account, expiry_market_id: ID, order_id: u256): bool
@@ -333,35 +339,36 @@ Error numbers repeat across modules, so the number alone identifies nothing: res
 
 `order` validates range shape and quantity:
 
-| **Code** | **Constant** | **Cause** |
-|---|---|---|
-| `0` | `EInvalidOrderId` | The packed ID sets a bit at or above 132. |
-| `1` | `EInvalidTick` | A tick exceeds the 30-bit field or `pos_inf_tick`. |
-| `2` | `EInvalidRange` | `lower_tick >= higher_tick`, or the range is the fully open `(0, pos_inf_tick]`. |
-| `3` | `EInvalidQuantity` | Quantity is zero, not a whole `10_000` lot, above `4_294_967_295` lots, or a replacement is not strictly smaller. |
-| `4` | `EInvalidSequence` | The sequence exceeds 40 bits. |
+| **Module** | **Code** | **Constant** | **Cause** |
+|---|---|---|---|
+| `order` | `0` | `EInvalidOrderId` | The packed ID sets a bit at or above 132. |
+| `order` | `1` | `EInvalidTick` | A tick exceeds the 30-bit field or `pos_inf_tick`. |
+| `order` | `2` | `EInvalidRange` | `lower_tick >= higher_tick`, or the range is the fully open `(0, pos_inf_tick]`. |
+| `order` | `3` | `EInvalidQuantity` | Quantity is zero, not a whole `10_000` lot, above `4_294_967_295` lots, or a replacement is not strictly smaller. |
+| `order` | `4` | `EInvalidSequence` | The sequence exceeds 40 bits. |
 
 `strike_exposure` validates grid admission and exposure bookkeeping:
 
-| **Code** | **Constant** | **Cause** |
-|---|---|---|
-| `0` | `EInvalidCloseQuantity` | A live close asks for more than the order's quantity. |
-| `1` | `EInvalidAdmissionTick` | A finite boundary is neither on the admission grid nor equal to the market's `reference_tick`. |
-| `2` | `EInvalidReferenceTick` | A reference tick resolves to `0` or to at least `pos_inf_tick`. |
-| `3` | `EReferenceTickAlreadySet` | A call records a different reference tick after one is already set. |
-| `4` | `ETermsExposureMismatch` | Terms priced against another market's exposure book. |
-| `5` | `EMintQuantityBelowMin` | The sized or budgeted quantity is below `min_quantity`. |
-| `6` | `EInvalidInventoryImpactScale` | The market's inventory-impact scale is zero at construction. |
+| **Module** | **Code** | **Constant** | **Cause** |
+|---|---|---|---|
+| `strike_exposure` | `0` | `EInvalidCloseQuantity` | A live close asks for more than the order's quantity. |
+| `strike_exposure` | `1` | `EInvalidAdmissionTick` | A finite boundary is neither on the admission grid nor equal to the market's `reference_tick`. |
+| `strike_exposure` | `2` | `EInvalidReferenceTick` | A reference tick resolves to `0` or to at least `pos_inf_tick`. |
+| `strike_exposure` | `3` | `EReferenceTickAlreadySet` | A call records a different reference tick after one is already set. |
+| `strike_exposure` | `4` | `ETermsExposureMismatch` | Terms priced against another market's exposure book. |
+| `strike_exposure` | `5` | `EMintQuantityBelowMin` | The sized or budgeted quantity is below `min_quantity`. |
+| `strike_exposure` | `6` | `EInvalidInventoryImpactScale` | The market's inventory-impact scale is zero at construction. |
 
 The payout index behind `strike_exposure` is `strike_payout_tree`, and one of its codes is a mint abort:
 
-| **Code** | **Constant** | **Cause** |
-|---|---|---|
-| `0` | `EInsufficientPayoutQuantity` | A close removes more payout than the tree holds at that boundary. |
-| `1` | `EMaxPayoutTreeNodes` | The mint would add a new finite boundary tick when the market's index already holds 960 nodes. |
-| `2` | `ENonMonotonePrice` | The pricer returned a probability that does not fall as the strike rises. |
-| `3` | `EStaleValuationSnapshot` | A flush read a payout snapshot from an earlier flush. |
-| `4` | `ESnapshotSeqNotIncreasing` | A flush activated a snapshot whose sequence did not advance. |
+| **Module** | **Code** | **Constant** | **Cause** |
+|---|---|---|---|
+| `strike_payout_tree` | `0` | `EInsufficientPayoutQuantity` | A close removes more payout than the tree holds at that boundary. |
+| `strike_payout_tree` | `1` | `EMaxPayoutTreeNodes` | The mint would add a new finite boundary tick when the market's index already holds 960 nodes. |
+| `strike_payout_tree` | `2` | `ENonMonotonePrice` | The pricer returned a probability that does not fall as the strike rises. |
+| `strike_payout_tree` | `3` | `EStaleValuationSnapshot` | A flush read a payout snapshot from an earlier flush. |
+| `strike_payout_tree` | `4` | `ESnapshotSeqNotIncreasing` | A flush activated a snapshot whose sequence did not advance. |
+| `strike_payout_tree` | `5` | `ENodeMissing` | A resolve fill adds payout at a boundary tick that has no node. Callers check first, so this abort is a backstop. |
 
 Each distinct finite boundary tick in a market costs one node, and a range with 2 new finite boundaries costs 2. The 960 cap is the valuation budget for a single market, so on a busy market a mint at a fresh strike can abort with `EMaxPayoutTreeNodes` while a mint at a strike some other position already uses succeeds. Codes `3` and `4` belong to the pool flush, and a mint or redeem cannot reach them.
 

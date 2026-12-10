@@ -53,9 +53,10 @@ questions:
   - What replaces JSON-RPC WebSocket subscriptions?
   - Why does my migrated query return no historical data?
 answer: >-
-  Choose between gRPC and GraphQL RPC when migrating from the deprecated
-  JSON-RPC API. Includes a method mapping, decision criteria, and common
-  migration gotchas.
+  The Sui JSON-RPC API is deprecated, and Sui Foundation disabled it on its
+  Mainnet full nodes the week of July 27, 2026. Replace it with gRPC for full
+  node access, Archival Service access, and transaction execution, or with
+  GraphQL RPC for structured queries over live and historical data.
 ---
 
 import Tabs from '@theme/Tabs';
@@ -65,7 +66,7 @@ The deprecated Sui JSON-RPC API has 2 replacements: [gRPC](/develop/accessing-da
 
 <ImportContent source="json-rpc-deprecation" mode="snippet" />
 
-JSON-RPC is deprecated. Sui is decommissioning it on the following timeline. The Mainnet shutoff has already taken effect, so the remaining milestones remove the infrastructure behind it:
+JSON-RPC is deprecated. Sui Foundation disabled JSON-RPC on its Mainnet full nodes the week of July 27, 2026. The remaining milestones remove the infrastructure behind it, ending with full decommission, including code removal, in mid-October 2026:
 
 | Milestone | Target date |
 | --- | --- |
@@ -156,7 +157,7 @@ The 3 interfaces differ in how they reach pruned history:
 
 ### Typed requests replace positional JSON-RPC params
 
-JSON-RPC accepts a positional array of arguments. gRPC uses typed protobuf messages, and GraphQL uses named, typed arguments and selection sets. When you port a call, do not translate positional indices directly. Read the schema and pass each value by name, including the response shape selector. For gRPC, use a `FieldMask` to fetch only the fields you need rather than the entire response. See [field masks](/develop/accessing-data/grpc/using-grpc#field-masks) for the rules.
+JSON-RPC accepts a positional array of arguments. gRPC uses typed protobuf messages, and GraphQL uses named, typed arguments and selection sets. When you port a call, do not translate positional indices directly. Read the schema and pass each value by name, including the response shape selector. For gRPC, use a `FieldMask` to fetch only the fields you need rather than the entire response. A field mask lists the response fields you want the server to return. For example, to read a transaction's events from `LedgerService.GetTransaction`, include `events` in the field mask. See [field masks](/develop/accessing-data/grpc/using-grpc#field-masks) for the rules.
 
 ### What replaces JSON-RPC WebSocket subscriptions? {#websocket-subscriptions-are-replaced-by-grpc-streaming}
 
@@ -209,7 +210,15 @@ JSON-RPC object queries supported `MatchAll`, `MatchAny`, and `MatchNone` filter
 
 ### Why does my migrated query return no historical data? {#retention-windows}
 
-A full node retains a configurable window of recent data and prunes older history. Your application sees this as `not found` responses. For long-running queries, replays, or audits, plan to fall back to the [Archival Service](/develop/accessing-data/archival-store) for data outside the full node's retention.
+A full node retains a configurable window of recent data and prunes older history. In gRPC, your application sees this as `OutOfRange` errors with reason `BELOW_EARLIEST_AVAILABLE`, or as `NotFound` for lookups by digest (see [How do I tell pruned data from missing data in gRPC?](#pruned-versus-missing)). For long-running queries, replays, or audits, plan to fall back to the [Archival Service](/develop/accessing-data/archival-store) for data outside the full node's retention.
+
+#### How do I tell pruned data from missing data in gRPC? {#pruned-versus-missing}
+
+When a full node has pruned the data you request, `LedgerService` returns `OutOfRange` with reason `BELOW_EARLIEST_AVAILABLE` instead of `NotFound`. Pruned data includes a checkpoint below the node's lowest available checkpoint and a replaced object version that you name by its version. Treat this error as a sign that the data is older than the node's retained history. A full node that keeps only the latest version of each object answers reads of earlier versions with `OutOfRange` and reason `VERSION_NOT_RETAINED` instead. That node always refuses the request, but a node that keeps object version history might serve it.
+
+A `NotFound` for a checkpoint sequence number at or above that floor means the node does not have the checkpoint. A lookup by digest that finds nothing also returns `NotFound`. The node cannot tell a pruned digest from one that never existed, so `NotFound` on a digest lookup does not prove that the digest never existed onchain.
+
+For object reads, the node checks its object lower bound after the reads. A version that pruning removes during the request fails as pruned, not as missing.
 
 ### Ecosystem tools use different migration paths
 

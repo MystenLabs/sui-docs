@@ -304,11 +304,78 @@ To fix the abort:
 3. Keep the sum of all withdrawals from the same owner and type in one transaction at or below the settled balance.
 4. Pass a non-zero `value`. A zero amount aborts with `EZeroWithdrawal` instead.
 
-This matches network behavior: the protocol checks a withdrawal limit against the settled balance, and unsettled deposits do not count toward it. A related abort, `EUnbackedWithdrawal` (code 11), means a transaction withdrew more than an owner had through a withdrawal you did not reserve against those funds, for example one you kept from an earlier transaction. Create a fresh withdrawal in the transaction that uses it.
+This matches network behavior: the protocol checks a withdrawal limit against the settled balance, and unsettled deposits do not count toward it. A related abort, `EUnbackedWithdrawal` (code 11), means a transaction withdrew more than an owner had through a withdrawal you did not reserve against those funds in that transaction. For example, you create a withdrawal in an earlier transaction and use it in a later one. `EInsufficientFunds` reports reservations in the current transaction that exceed the settled balance, while `EUnbackedWithdrawal` reports a withdrawal that the current transaction did not reserve. Create a fresh withdrawal in the transaction that uses it.
 
 **Resources**
 
 - [Address Balances](/onchain-finance/asset-custody/address-balances)
+
+---
+
+#### `deepbook::math::EUnderflow`
+
+`EUnderflow` is abort code `1` in the `deepbook::math` module of the deprecated DeepBook V2 package (`0xdee9`) in the Sui framework. DeepBookV3 does not define this error. The module uses it for one check: a fixed-point multiplication or division result must be greater than zero. These public functions run that check:
+
+- `mul`
+- `mul_round`
+- `div_round`
+
+Each function computes the result with integer arithmetic that rounds down, then asserts that the result is non-zero. When your inputs are small enough that the result rounds down to `0`, the function aborts with `EUnderflow`. The functions in `deepbook::math` that multiply show the check:
+
+<ImportContent source="crates/sui-framework/packages/deepbook/sources/math.move" mode="code" fun="mul" noComments />
+
+`div_round` runs the same `assert!(result > 0, EUnderflow)` check after it divides `x` by `y`, so a small `x` paired with a large `y` also aborts.
+
+##### Solution
+
+To fix the error:
+
+1. Find the call that passes values into `mul`, `mul_round`, or `div_round`. The abort location in the error names the function.
+2. Check that neither operand is `0`. A zero operand always produces a zero product.
+3. Increase the amounts you pass, for example a larger quantity or price, so the rounded-down result stays above `0`.
+4. Run the transaction again.
+
+**Resources**
+
+- [Framework abort codes](/references/errors/framework-abort-codes)
+
+---
+
+#### `feature is not supported in specified edition`
+
+`EC13001` (legacy code `E13001`) is the `FeatureTooNew` compiler diagnostic. The Move compiler reports it when your code uses a language feature that the edition set for your package does not support. The compiler checks each feature against the edition of the package that contains the code.
+
+The error message tells you which edition you need. It takes one of these forms:
+
+- `not supported by current edition '{edition}'; the '{supporting_edition}' edition supports this feature`: switch to the named edition.
+- `not supported by any current edition '{edition}', the feature is still in development`: remove the feature from your code.
+- `under development and should not be used right now.`: remove the feature from your code.
+
+Most often, the package uses the `legacy` edition, or no edition, and the code uses Move 2024 syntax. The `2024` edition enables features such as the following:
+
+- Enums
+- Macro functions
+- Method syntax (dot calls)
+- Positional fields
+- `let mut`
+- Block labels
+- Nested `use`
+- `public(package)` visibility
+- Clever assertions
+
+##### Solution
+
+To fix the error:
+
+1. Open the `Move.toml` file of the package that the error points to.
+2. In the `[package]` section, set the `edition` field to a supported edition that includes the feature, for example `edition = "2024"`.
+3. Rebuild the package.
+
+The manifest accepts the editions `legacy`, `2024.alpha`, `2024.beta`, and `2024`. Any other value, such as `2025`, fails when the package system parses the manifest. If you invoke the compiler directly instead of through a package, set the edition with the command line flag.
+
+**Resources**
+
+- [Move compiler diagnostics](/references/errors/move-compiler-diagnostics)
 
 ---
 
@@ -381,6 +448,41 @@ The network does not receive a response within a certain time period. This error
 ##### Solution 
 
 Retry the request or increase the timeout duration if you control the client. 
+
+---
+
+#### `Cannot upgrade package without having a published id`
+
+`sui client upgrade` needs the address where the package currently lives onchain. The CLI reads the published address from the compiled package and passes it to the upgrade transaction. If the package has no recorded published address, the command stops with `Cannot upgrade package without having a published id` before it builds any transaction.
+
+The package system records publication information in the `Published.toml` file. The file contains one entry for each environment where you published the package. Each entry holds the published address, the original ID (the address of the first version), the version number, and the upgrade capability. If a package records an address in both `Published.toml` and a legacy `published-at` field in `Move.toml`, the `Published.toml` address wins.
+
+An entry for Testnet looks like this:
+
+```toml
+[published.testnet]
+chain-id = "4c78adac"
+published-at = "0x745a39bd6058ed853de1cef41b976266486dd286db48491a20a6e1df4bce8a34"
+original-id = "0x745a39bd6058ed853de1cef41b976266486dd286db48491a20a6e1df4bce8a34"
+version = 1
+toolchain-version = "1.76.0"
+build-config = { flavor = "sui", edition = "2024" }
+upgrade-capability = "0xb1e66de71201747a0e23c4e6183a7f481e07658836b426cc6449113d0e7f4906"
+```
+
+##### Solution
+
+To fix the error:
+
+1. Confirm that you published the package on the network you are upgrading on. If you did not, run `sui client publish` first. An upgrade only applies to a package that already exists onchain.
+2. Open `Published.toml` and check that it has a `[published.ENV]` entry for your active environment, with a `published-at` address. A successful `sui client publish` or `sui client upgrade` writes this entry for you.
+3. If you published the package with `sui client test-publish`, the CLI did not write to `Published.toml`. It recorded the publication in the file you passed with `--pubfile-path`, or `Pub.ENV.toml` by default. Upgrade that package with `sui client test-upgrade --pubfile-path PUBFILE_PATH --build-env ENV` instead of `sui client upgrade`.
+
+See [Move Package Management](/develop/manage-packages/move-package-management) for details on publication files.
+
+**Resources**
+
+- [Move Package Management](/develop/manage-packages/move-package-management)
 
 ---
 
@@ -635,6 +737,78 @@ Two related errors point to the same root cause, a reference that does not match
 **Resources**
 
 - [Object Model](/develop/sui-architecture/object-model)
+
+---
+
+#### `Invalid withdraw reservation: {...}`
+
+`InvalidWithdrawReservation` is a user input error. Sui returns it when a transaction reserves funds from an address balance and the reservation fails a validity check. The message has the form `Invalid withdraw reservation: {error}`. The `error` text tells you which check failed:
+
+- **`Balance withdraw reservation amount must be non-zero`:** A funds withdrawal or a compatibility coin reservation in your transaction reserves an amount of `0`. A coin reservation carries its maximum amount in its digest, so this check covers it too. Set the reserved amount of every withdrawal to a value greater than zero.
+- **`Balance withdraw reservation overflow`:** The reservations against the same balance add up to more than a `u64` can hold. Sui sums all withdrawals per account. When you pay gas from an address balance, that sum includes your gas budget. Lower the reserved amounts.
+- **`Explicit sponsor withdrawals are not yet supported`:** A withdrawal argument uses `WithdrawFrom::Sponsor`. Withdraw from the sender instead. When a sponsor pays gas from its address balance, Sui adds the sponsor withdrawal for the gas budget itself, so you do not add one.
+- **`Maximum number of balance withdraw reservations is 10`:** The transaction makes more than 10 withdrawals. Sui counts each funds withdrawal, each coin reservation, and, when you pay gas from an address balance, the gas budget. Split the work across transactions.
+- **`Frozen address withdrawals are not yet supported`:** A withdrawal argument uses `WithdrawFrom::FrozenAddress`. Withdraw from the sender instead.
+- **`Specified allowance ... not found among the tx inputs`, `Specified funder ... does not match the funder of allowance ...`, `Transaction sender is not the spender of allowance ...`, or `Allowance ... is for ..., not ...`:** An allowance withdrawal does not match its allowance. Pass the allowance object as an input, and check that the funder, the sender (the allowance's spender), and the coin type match the allowance.
+- **Text from the accumulator field ID derivation:** Sui cannot derive the accumulator field ID from the withdrawal owner and the `Balance<T>` type of the reservation. Check the type argument of the withdrawal.
+
+A coin reservation from an earlier epoch fails with a different error. A reservation is valid only in its target epoch and the following epoch. For new code, use address balances directly, as described in [Using Address Balances](/onchain-finance/asset-custody/address-balances/using-address-balances).
+
+**Resources**
+
+- [Migrating from Coin to Address Balances](/onchain-finance/asset-custody/address-balances/migrate-address-balances)
+
+---
+
+#### `Object used as owned is not owned`
+
+`NotOwnedObjectError` reports `Object used as owned is not owned`. You passed an object as an owned input (`ImmOrOwnedObject`), but the object is a consensus object: its owner is `Shared`, `ConsensusAddressOwner`, or `Party`. An object's owner type can change, so an object that started as address-owned can later become a consensus object.
+
+The Sui CLI PTB builder shows how to choose the input kind from the object's current owner:
+
+```rust
+        let obj_arg = match owner {
+            Owner::AddressOwner(_) if self.is_receiving => ObjectArg::Receiving(object_ref),
+            Owner::Immutable | Owner::AddressOwner(_) => ObjectArg::ImmOrOwnedObject(object_ref),
+            Owner::Shared {
+                initial_shared_version,
+            }
+            | Owner::ConsensusAddressOwner {
+                start_version: initial_shared_version,
+                ..
+            }
+            | Owner::Party {
+                start_version: initial_shared_version,
+                ..
+            } => ObjectArg::SharedObject {
+                id: object_ref.0,
+                initial_shared_version,
+                mutability: if self.is_mut {
+                    Tx::SharedObjectMutability::Mutable
+                } else {
+                    Tx::SharedObjectMutability::Immutable
+                },
+            },
+            Owner::ObjectOwner(_) => {
+                error!(loc => help: {
+                    "{obj_id} is an object-owned object, you can only use immutable, shared, or owned objects here."
+                }, "Cannot use an object-owned object as an argument")
+            }
+        };
+```
+
+##### Solution
+
+To fix the error:
+
+1. Fetch the object and read its current owner instead of relying on a cached owner type.
+2. If the owner is `AddressOwner` or `Immutable`, pass it as `ImmOrOwnedObject` with its current object reference.
+3. If the owner is `Shared`, `ConsensusAddressOwner`, or `Party`, pass it as `SharedObject` with its `initial_shared_version` or `start_version`.
+
+**Resources**
+
+- [Object Versioning](/develop/objects/versioning)
+- [Address-Owned Objects](/develop/objects/object-ownership/address-owned)
 
 ---
 

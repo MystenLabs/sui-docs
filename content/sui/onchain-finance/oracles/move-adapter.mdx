@@ -56,13 +56,22 @@ builder_paths:
 
 Reading a provider feed directly scatters two concerns across every call site: the provider's data shape, and the safety checks. An adapter collapses both into one module. Consumers call the adapter, never the provider, so the price shape and every guard live in one place, and swapping or adding a provider never touches a consumer.
 
-The reference module lives in `examples/oracle-adapter/move`. It builds and its tests pass against the real Pyth Testnet package with `sui move test`.
+The reference module lives in `examples/oracle-adapter/move`, with the adapter in `sources/price_adapter.move` and its tests in `tests/price_adapter_tests.move`. It builds and its tests pass against the real Pyth Testnet package with `sui move test`.
 
 ## What price type does the adapter return?
 
 The adapter exposes a single provider-neutral `Price`. A consumer that values collateral or settles a market never sees a `PriceInfoObject` or a provider-specific price struct, so a second provider added later returns the same type:
 
 <ImportContent source="examples/oracle-adapter/move/sources/price_adapter.move" mode="code" struct="Price" />
+
+## What does normalization do to a Pyth price?
+
+Normalization does not rescale the price or convert it to a fixed-point type. The private `from_pyth_price` function reads the signed Pyth price and checks it:
+
+- A negative price aborts with `EPriceNegative` (code `1`).
+- A zero price aborts with `EZeroPrice` (code `2`).
+
+It then stores the positive magnitude as `mag` and splits the signed Pyth exponent into `expo_magnitude` and an `expo_negative` flag. It copies the confidence and the publish timestamp unchanged. The price a `Price` represents is `magnitude * 10^expo`, `conf` uses the same units as `mag`, and `timestamp` is the publish time in seconds.
 
 ## How do I read a price with a staleness bound?
 
@@ -74,25 +83,25 @@ Pyth offers two readers that this page uses: `get_price_no_older_than`, which ab
 
 ## How do I guard confidence and deviation?
 
-Pyth reports a price with a confidence interval. A wide interval means the sources disagree, which is a signal to pause rather than act on the midpoint. When you value collateral to decide how much a user can borrow, use the low end of the confidence interval (price minus confidence), so a wide interval lends less rather than over-lends. A deviation check against a second source or a time-averaged reference catches a single-feed spike before it drives a liquidation.
+Pyth reports a price with a confidence interval. A wide interval means the sources disagree, which is a signal to pause rather than act on the midpoint. When you value collateral to decide how much a user can borrow, use the low end of the confidence interval (price minus confidence), so a wide interval lends less rather than over-lends. For example, a reported price of 100 with a reported confidence of 2 values the collateral at 98. A deviation check against a second source or a time-averaged reference catches a single-feed spike before it drives a liquidation.
 
 `assert_confidence` enforces the confidence-interval bound:
 
 <ImportContent source="examples/oracle-adapter/move/sources/price_adapter.move" mode="code" fun="assert_confidence" />
 
-`assert_within_deviation` enforces the deviation bound against a reference price:
+`assert_within_deviation` enforces the deviation bound against a reference price; using a confidence and deviation bound together raises the cost of moving the price you act on:
 
 <ImportContent source="examples/oracle-adapter/move/sources/price_adapter.move" mode="code" fun="assert_within_deviation" />
 
 ## How do I fall back to a second feed without aborting?
 
-Move cannot catch an abort, so a fallback cannot wrap the checked reader in a try. Instead, `price_or_fallback` works in three steps:
+Move module code cannot catch an abort, so a fallback inside the module cannot wrap the checked reader in a try. Instead, `price_or_fallback` works in three steps:
 
 1. Read the primary with the unchecked `get_price_unsafe`.
 2. Test the primary's freshness without aborting; if it is fresh, use it.
 3. If the primary is stale, call the checked reader on the fallback, which aborts if the fallback is stale too.
 
-A consumer gets a fresh price or a clear abort, never a silently stale one, and the defined behavior when both feeds are stale is to pause, not guess.
+A consumer gets a fresh price or a clear abort (a stale checked read aborts with `pyth::check_price_is_fresh` error code `3`), never a silently stale one, and the defined behavior when both feeds are stale is to pause, not guess.
 
 `price_or_fallback` implements these three steps:
 
@@ -102,7 +111,17 @@ A consumer gets a fresh price or a clear abort, never a silently stale one, and 
 
 A Move test cannot mint a `PriceInfoObject`, so Testnet execution verifies the reads that touch one. Unit tests cover the guard logic and normalization on constructed prices, one test per branch: fresh and stale, confidence within and over the bound, deviation within and over, and a rejected negative and zero price.
 
-The test below covers the branch where confidence is over the bound:
+The suite in `tests/price_adapter_tests.move` contains these tests:
+
+- `is_fresh_within_bound` and `is_stale_beyond_bound`: call `is_fresh` with a 60-second bound on prices published 10 and 100 seconds before the test clock.
+- `assert_fresh_aborts_on_stale`: expects `EPriceStale`.
+- `confidence_within_bound_passes` and `confidence_blowout_aborts`: the second expects `EConfidenceTooWide`.
+- `deviation_within_bound_passes` and `deviation_beyond_bound_aborts`: the second expects `EPriceDeviates`.
+- `normalize_positive_price`, `normalize_rejects_negative`, and `normalize_rejects_zero`: the last 2 expect `EPriceNegative` and `EZeroPrice`.
+
+The guard tests build a `Price` with `pa::new_for_testing`, and the freshness tests set the clock with the `clock_at` helper. The normalization tests build a raw Pyth price with `pa::pyth_price_for_testing` and pass it to `pa::normalize_for_testing`.
+
+The `confidence_blowout_aborts` test in `tests/price_adapter_tests.move` covers the branch where confidence is over the bound:
 
 <ImportContent source="examples/oracle-adapter/move/tests/price_adapter_tests.move" mode="code" fun="confidence_blowout_aborts" />
 

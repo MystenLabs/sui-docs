@@ -1,6 +1,6 @@
 ---
 title: Regulated Currencies
-description: "Create regulated currencies on Sui using the Currency Standard's Coin Registry, with support for deny list access control, global pause functionality, compliance tooling integration, and migration from legacy regulated coins."
+description: "Create regulated currencies on Sui using the deny list for access control, with support for global pause functionality, compliance tooling integration, and migration from legacy regulated coins to the Currency Standard's Coin Registry."
 keywords:
   - regulated coin list
   - regulated coins
@@ -13,6 +13,12 @@ keywords:
   - how to create token
   - SUI token standards
   - coin registry
+  - global pause
+  - DenyCapV2
+  - CurrencyInitializer
+  - RegulatedState
+  - migration from legacy regulated coins
+  - DenyList
 goal:
   description: >-
     Reader can create regulated currencies on Sui using the Coin Registry system
@@ -64,7 +70,7 @@ The `DenyList` is a shared object on the network. An address with `DenyCapV2` ca
 
 :::info
 
-The `DenyList` object is a system object at address `0x403`. You cannot create it yourself.
+The `DenyList` object is a system object at address `0x403`. You cannot create it yourself. It is separate from the `CoinRegistry` system object at address `0xc`: the `Currency<T>` object in the `CoinRegistry` tracks whether the coin is regulated, while the `DenyList` holds the denied addresses.
 
 :::
 
@@ -184,7 +190,7 @@ For all `Coin` functions available, see the Sui framework [`coin` module documen
 
 The frontend code provides functions to manage the addresses assigned to the deny list for your coin. These call the `deny_list_v2_add` and `deny_list_v2_remove` functions in the `coin` module. Each call passes the `DenyList` object (`0x403`), your `DenyCapV2` object ID, and the address you want to add or remove.
 
-If you add an address to the deny list, you might notice that you can still send tokens to that address. The address can still receive coins until the end of the epoch in which you called the function. If you try to send the regulated coin from the blocked address, the attempt results in an error. After the next epoch starts, the address can no longer receive the coins either. If you remove the address, it can receive coins immediately but must wait until the epoch after removal before the address can include the coins as transaction inputs.
+If you add an address to the deny list, you might notice that you can still send tokens to that address. The address can still receive coins until the end of the epoch in which you called the function. If you try to send the regulated coin from the blocked address, the attempt results in an error. After the next epoch starts, the address can no longer receive the coins either. If you remove the address, receiving and sending recover at different times. The address can receive coins immediately. The address cannot include the coins as transaction inputs until the epoch after removal.
 
 To use these functions, pass the address you want to add or remove. The frontend function then calls the relevant Move module in the framework, adding the `DenyList` object (`0x403`) and your `DenyCapV2` object ID. You receive the `DenyCapV2` ID at the time of publishing the smart contract. In this example, you add that value to the `.env` file that the frontend function reads from.
 
@@ -208,3 +214,46 @@ A legacy currency created with `create_regulated_currency` enters the Coin Regis
 - `migrate_regulated_state_by_cap`: Pass the `DenyCapV2` for the currency. The resulting state also records whether the cap allows a global pause.
 
 If your legacy coin still uses the original `DenyCap`, migrate it to `DenyCapV2` first.
+
+## What does `deny_list::MigratedKey` do?
+
+:::info
+
+`MigratedKey`, `ComplianceCap`, `migrate_to_compliance_cap`, and `make_compliance_regulated` are available on Devnet and Testnet but not yet on Mainnet.
+
+:::
+
+`MigratedKey` is a dynamic field key on the `DenyList` object. It marks a coin type as migrated off the legacy deny list. The framework adds the marker with `v2_mark_migrated`, which aborts if the type already carries it, and reads it with `v2_is_migrated`, which returns whether the field exists.
+
+Both functions are `public(package)`, so your package cannot write or read `MigratedKey` directly. Instead, you migrate a regulated coin through the Coin Registry. `migrate_to_compliance_cap` takes your `DenyCapV2<T>` and returns a `ComplianceCap<T>` with the same ID, and records it as the regulated state of the `Currency<T>`:
+
+```move
+public fun migrate_to_compliance_cap<T>(
+    currency: &mut Currency<T>,
+    freeze_list: &mut FreezeList,
+    deny_list: &mut DenyList,
+    cap: DenyCapV2<T>,
+    frozen_addresses: vector<address>,
+    ctx: &mut TxContext,
+): ComplianceCap<T> {
+```
+
+Before you migrate, consider these points:
+
+- The function aborts if the `Currency<T>` is `Unregulated`.
+- After migration, the framework ignores the legacy deny list for `T`. Any denied address that you leave out of `frozen_addresses` becomes unrestricted unless you freeze it in the same transaction.
+- About 500 addresses fit in one call. If you have more, pause `T` first.
+
+## Create a currency with `make_compliance_regulated`
+
+On Devnet and Testnet, the framework deprecates `make_regulated` in favor of `make_compliance_regulated`. Call it on the `CurrencyInitializer<T>` before `finalize()`, the same way you call `make_regulated`. It takes the same `allow_global_pause` flag, but it returns a `ComplianceCap<T>` instead of a `DenyCapV2<T>`:
+
+```move
+public fun make_compliance_regulated<T>(
+    init: &mut CurrencyInitializer<T>,
+    allow_global_pause: bool,
+    ctx: &mut TxContext,
+): ComplianceCap<T> {
+```
+
+For example, `init.make_compliance_regulated(true, ctx)` creates a currency that allows global pause. The function aborts with `EDenyCapAlreadyCreated` if the currency is already regulated. To move an existing regulated currency to a `ComplianceCap`, call `coin_registry::migrate_to_compliance_cap` with its `DenyCapV2<T>`. If the currency still uses the original `DenyCap`, call `coin::migrate_regulated_currency_to_v2` first.

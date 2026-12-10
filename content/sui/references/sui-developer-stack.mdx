@@ -1,0 +1,138 @@
+---
+title: Sui Developer Stack at a Glance
+description: >-
+  Map each job in a Sui app to the component that does it: Move and the Sui
+  framework for contracts, the CLI and SDKs, wallets and login, gas
+  sponsorship, storage, data access, oracles, and DeFi building blocks.
+keywords:
+  - sui developer stack
+  - sui tooling
+  - full stack
+  - defi stack
+  - sui components
+goal:
+  description: >-
+    Reader can name the Sui component for each layer of an app, from smart
+    contracts to frontend, login, gas, storage, data, oracles, and DeFi
+    liquidity, and find the page that documents it
+  requires:
+    - has_frontmatter:
+        - title
+        - description
+        - keywords
+      label: Has required frontmatter fields
+    - links_to:
+        - /references/sui-sdks
+        - /develop/accessing-data/rpc-providers
+        - /develop/accessing-data/graphql
+      label: Links to SDK, provider, and data pages
+    - has_questions: true
+      label: Needs questions for AI search visibility
+    - has_answer: true
+      label: Needs answer summary for AI citation
+questions:
+  - What tools and components make up the Sui developer stack?
+  - Which Sui component do I use for each part of my app?
+  - What is the Sui equivalent of a full-stack Web3 toolkit?
+  - What does a DeFi developer stack on Sui look like?
+  - Which oracles and liquidity protocols can I use on Sui?
+answer: >-
+  A Sui app uses Move and the Sui framework for smart contracts, the Sui CLI to
+  build and publish, the TypeScript SDK and dApp Kit for clients and frontends,
+  zkLogin, Enoki, and passkeys for login, sponsored transactions for gas,
+  Walrus for storage, gRPC, GraphQL RPC, and custom indexers for data, and an
+  RPC provider for node access. DeFi apps add DeepBook for liquidity and Pyth
+  or Switchboard for price feeds.
+---
+
+A Sui app uses Move and the Sui framework for smart contracts, the Sui CLI to build and publish, the TypeScript SDK and dApp Kit for clients and frontends, and an RPC provider or your own full node for network access. Most components come from Mysten Labs and the Sui framework, and you can use each one on its own. The following sections map each job in an app to the component that does it and link the page that documents it.
+
+For third-party tools such as IDE plugins, explorers, and auditors, see [Developer Tools](/getting-started/tooling). To compare SDKs by language, see [SDK Comparison](/references/sdk-comparison).
+
+## Which Sui component do I use for each job? {#stack-map}
+
+| Job | Sui component | Start here |
+| --- | --- | --- |
+| Write smart contracts | Move and the Sui framework | [Writing Move Packages](/develop/write-move) |
+| Create a fungible token | Currency Standard (`coin_registry`) | [Currency Standard](/onchain-finance/fungible-tokens/currency) |
+| Trade NFTs and enforce royalties | Kiosk and transfer policies | [Kiosk](/onchain-finance/kiosk) |
+| Build, test, and publish packages | Sui CLI | [Sui CLI](/references/cli) |
+| Compose many actions into 1 transaction | Programmable transaction blocks (PTBs) | [What is a PTB?](/develop/transactions/ptbs/prog-txn-blocks) |
+| Call Sui from a backend or script | TypeScript SDK (`@mysten/sui`) and Rust SDK | [Sui and Community SDKs](/references/sui-sdks) |
+| Connect wallets in a web app | dApp Kit | [dApp Kit](https://sdk.mystenlabs.com/dapp-kit) |
+| Log users in without a seed phrase | zkLogin, Enoki, and passkeys | [How do users log in?](#wallets-login) |
+| Pay gas for your users | Sponsored transactions | [Sponsored Transactions](/develop/transaction-payment/sponsor-txn) |
+| Store files and large data | Walrus | [Walrus](/sui-stack/walrus) |
+| Read onchain data | gRPC and GraphQL RPC | [How do I read and index data?](#data) |
+| Index data into your own database | Custom Indexing Framework | [Custom Indexing Framework](/develop/accessing-data/custom-indexer) |
+| Get a hosted endpoint | RPC providers | [RPC and Data Providers](/develop/accessing-data/rpc-providers) |
+| Get price feeds | Pyth or Switchboard | [Oracles for DeFi on Sui](/onchain-finance/oracles) |
+| Trade against an order book | DeepBook | [DeepBook](/onchain-finance/deepbook) |
+
+## How do I write and publish smart contracts? {#contracts}
+
+You write Sui smart contracts in [Move](/develop/write-move) and publish them as packages. The Sui framework, published at address `0x2`, provides the building blocks most packages use:
+
+- **Objects and ownership:** Every onchain asset is an object that an address owns, that is shared, or that is immutable. See [Object Model](/develop/sui-architecture/object-model).
+- **Fungible tokens:** The [Currency Standard](/onchain-finance/fungible-tokens/currency) creates and registers a coin type. See [Fungible Tokens](/onchain-finance/fungible-tokens) for the full set of token topics.
+- **NFT commerce:** [Kiosk](/onchain-finance/kiosk) lets owners list and sell assets while creators enforce rules, such as royalties, through transfer policies.
+
+The [Sui CLI](/references/cli) builds, tests, and publishes packages (`sui move build`, `sui move test`, `sui client publish`). To try the whole flow on Testnet for free, see [Build and Publish a Package](/getting-started/onboarding/hello-world).
+
+## Which SDK do I use? {#sdks}
+
+- **TypeScript SDK (`@mysten/sui`):** The general-purpose client for backends, scripts, and apps. It builds transactions, signs them, and reads data over gRPC or GraphQL RPC. See the [TypeScript SDK docs](https://sdk.mystenlabs.com/typescript).
+- **dApp Kit:** Wallet connection and React hooks for web frontends, built on the TypeScript SDK. See [dApp Kit](https://sdk.mystenlabs.com/dapp-kit).
+- **Rust SDK and community SDKs:** Mysten Labs maintains a Rust SDK, and the community maintains SDKs for Python, Go, Kotlin, Swift, and Dart. See [Sui and Community SDKs](/references/sui-sdks).
+
+To choose between them, see [SDK Comparison](/references/sdk-comparison).
+
+## How do users log in and sign transactions? {#wallets-login}
+
+Users can connect an existing Sui wallet through dApp Kit, or sign in with an account they already have:
+
+- **[zkLogin](/sui-stack/zklogin-integration):** Users sign in with an OAuth provider, such as Google, and get a Sui address that they control, with no seed phrase.
+- **[Enoki](https://docs.enoki.mystenlabs.com/):** A Mysten Labs service that runs zkLogin and transaction sponsorship for you, so you do not operate that infrastructure yourself.
+- **[Passkeys](/develop/cryptography/passkeys):** Users sign with a passkey, such as Face ID, Touch ID, or a hardware security key, through the WebAuthn standard.
+
+## How do I pay gas for my users? {#gas}
+
+With [sponsored transactions](/develop/transaction-payment/sponsor-txn), a sponsor pays the gas for a transaction that a user signs, so the user needs no SUI. You can run your own gas station or use a hosted service such as Enoki. For the other ways to pay for transactions, see [Paying for Transactions](/develop/transaction-payment).
+
+## Where do I store files and large data? {#storage}
+
+Store large files, media, and app data in [Walrus](/sui-stack/walrus), a decentralized storage protocol for large binary files that uses Sui for coordination, payment, and governance. Keep onchain only the data your contracts need, and reference Walrus blobs from your objects.
+
+## How do I read and index data? {#data}
+
+- **[gRPC](/develop/accessing-data/grpc):** The full node API for low-latency reads, transaction execution, and streaming checkpoints, transactions, and events.
+- **[GraphQL RPC](/develop/accessing-data/graphql):** Indexed, filtered, and historical queries across objects, transactions, events, and balances.
+- **[Custom Indexing Framework](/develop/accessing-data/custom-indexer):** Process checkpoints into your own database when you need data shaped for your app.
+- **[RPC and Data Providers](/develop/accessing-data/rpc-providers):** Hosted gRPC, GraphQL, and Archival endpoints for production.
+
+For help choosing, see [Accessing Data](/develop/accessing-data).
+
+## What does a DeFi developer stack on Sui look like? {#defi-stack}
+
+A DeFi app on Sui uses the same base layers as any other app, plus a liquidity layer and price feeds. The following table lists the usual choice for each layer:
+
+| Layer | Sui component |
+| --- | --- |
+| Contracts | Move and the Sui framework, with the [Currency Standard](/onchain-finance/fungible-tokens/currency) for tokens |
+| Build and deploy | [Sui CLI](/references/cli) |
+| Client | [TypeScript SDK](https://sdk.mystenlabs.com/typescript), with [`@mysten/deepbook-v3`](/onchain-finance/deepbook/deepbookv3-sdk) for DeepBook |
+| Atomic composition | [PTBs](/develop/transactions/ptbs/prog-txn-blocks), which chain calls across protocols in 1 transaction |
+| Liquidity | [DeepBook](/onchain-finance/deepbook), a central limit order book for spot and margin trading |
+| Price feeds | [Pyth](https://docs.pyth.network/price-feeds/contract-addresses/sui) or [Switchboard](https://github.com/switchboard-xyz/sui) |
+| Node access | [RPC and Data Providers](/develop/accessing-data/rpc-providers), using gRPC |
+| Indexing | [GraphQL RPC](/develop/accessing-data/graphql), [DeepBookV3 Indexer](/onchain-finance/deepbook/deepbookv3/deepbookv3-indexer), or a [custom indexer](/develop/accessing-data/custom-indexer) |
+
+Notes on each layer:
+
+- **Liquidity:** DeepBookV3 is a Move package on Mainnet. You can depend on it from Move, compose it with the TypeScript SDK, or only read its market data. See [DeepBook](/onchain-finance/deepbook).
+- **Price feeds:** Pyth publishes its Sui package and state IDs for Mainnet and Testnet, and Switchboard publishes its Sui deployments and the `@switchboard-xyz/sui-sdk` package. For how to read a feed safely, see [Oracles for DeFi on Sui](/onchain-finance/oracles) and [Oracle Safety](/onchain-finance/oracles/oracle-safety).
+- **Node access:** Trading bots and other latency-sensitive apps need dedicated gRPC endpoints and failover. See [RPC Best Practices](/references/sui-api/rpc-best-practices).
+
+## What other Sui components are there? {#more}
+
+[Sui Stack](/sui-stack) covers further components, including [Seal](/sui-stack/seal/sui-stack-seal) for access control and encryption and [Nautilus](/sui-stack/nautilus) for verifiable offchain computation. For human-readable names, see [SuiNS](/sui-stack/suins) for addresses and the [Move Registry (MVR)](/sui-stack/mvr/move-registry) for packages.

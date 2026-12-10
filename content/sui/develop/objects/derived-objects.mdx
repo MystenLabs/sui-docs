@@ -9,6 +9,10 @@ keywords:
   - parallelization
   - object composition
   - scalability
+  - one-per-key uniqueness
+  - derive_address
+  - offchain ID computation
+  - multiGet
 goal:
   description: >-
     Reader understands derived objects enable deterministic object addresses,
@@ -101,7 +105,7 @@ The following matrix highlights some of the differences between using dynamic fi
 | Ownership type | Any. Can be wrapped or [shared, owned, party, or frozen](/develop/objects/object-ownership). | Cannot be independently owned. Owner is always the parent. |
 | Supports receiving objects? | ✅ Yes | ❌ No |
 | Object parallelism | ✅ Yes | Limited. All writes sequenced through parent. |
-| Loading type | Static. Direct access after creation. | Dynamic. They are loaded through the parent. |
+| Loading type | Static. Direct access after creation. Before creation, only the address exists: it can receive transfers, but there is no object to load. | Dynamic. They are loaded through the parent. |
 | Supports deletion? | ✅ Yes | ✅ Yes |
 | Supports reclaiming? | ✅ Yes, with `release` and `claim` in Sui v1.84 and later. You cannot release a shared derived object. | ✅ Yes |
 
@@ -111,13 +115,13 @@ The following matrix highlights some of the differences between using dynamic fi
 
 `sui::derived_object` was added to the Sui framework in `testnet-v1.56.1` and `mainnet-v1.56.2`. It is not gated behind a protocol feature flag, so it is available on any network running that framework version or later.
 
-If your build fails with `Invalid use. Unbound module sui::derived_object`, your project is resolving an older Sui framework. Update the `Sui` dependency in `Move.toml` to a revision at or after that release, then rebuild. Check which framework your project resolves with `sui move build` output, and your CLI version with `sui --version`.
+If your build fails with `Invalid use. Unbound module sui::derived_object` (compiler error `EC03002`), your project is resolving an older Sui framework. Update the `Sui` dependency in `Move.toml` to a revision at or after that release, then rebuild. Check which framework your project resolves with `sui move build` output, and your CLI version with `sui --version`.
 
 :::
 
 If you know the parent ID, you can compute the ID of the derived object through offchain logic using the [TypeScript](https://sdk.mystenlabs.com/typescript/utils/derived_objects) or [Rust SDK](https://mystenlabs.github.io/sui/sui_types/derived_object) helper functions. This functionality means your client logic can treat unclaimed IDs as if they already exist.
 
-To claim an ID using the `derived_object` module, pass the parent object and key. The `derived_object` module prevents duplication in such situations through the use of a `ClaimedStatus` enum, setting its value to `Reserved` when an ID is claimed. If 2 transactions tried to claim an ID, each using the same digit as its key, the second transaction fails because the first transaction already reserved the ID. To fail with your own error instead, check `derived_object::exists` before calling `derived_object::claim`, as the [derived object registry](#derived-object-registry) example does with `EVaultAlreadyExists`.
+To claim an ID using the `derived_object` module, pass the parent object and key. The module records each claimed ID as a `ClaimedStatus` enum set to `Reserved`, and `derived_object::claim` aborts with `EObjectAlreadyExists` if the ID for that `(parent, key)` pair is already claimed. If 2 transactions try to claim an ID, each using the same digit as its key, the second transaction fails because the first transaction already reserved the ID. To fail with your own error instead, check `derived_object::exists` before calling `derived_object::claim`, as the [derived object registry](#derived-object-registry) example does with `EVaultAlreadyExists`.
 
 <details>
 <summary>
@@ -267,12 +271,6 @@ public fun receive_from_vault<T: key + store>(
 
 ## How do I release a derived object ID?
 
-:::info Availability
-
-`derived_object::release` is available from Sui v1.84. It is not yet available on Mainnet or Testnet.
-
-:::
-
 The `release` function in the derived object module returns a claimed `(parent, key)` slot to the parent so that you can claim it again later. You pass a mutable reference to the parent's `UID` and the derived object's `UID`. The function consumes the derived `UID`. After the call, `exists` returns false for that key, and the next `claim` with the same parent and key produces the same address as before.
 
 To release an owned derived object:
@@ -281,7 +279,7 @@ To release an owned derived object:
 2. Call `release` with `&mut` access to the parent's `UID` and the derived `UID`.
 3. Optionally, call `claim` with the same parent and key to create a new object at the same ID.
 
-Transaction effects report the released object as deleted. When you claim the same key again and create a new object, the effects report that same ID as created. Because of this, release and reclaim let you recycle a derived ID instead of retiring it permanently. Dynamic fields of the released `UID`, objects sent to its address, and its address balances persist, and they become reachable again after you claim the address again.
+Transaction effects report the released object as deleted. When you claim the same key again and create a new object, the effects report that same ID as created. Because of this, release and reclaim let you recycle a derived ID instead of retiring it permanently. Dynamic fields of the released `UID`, objects sent to its address, and its address balances persist, and they become reachable again after you claim the address again. Between release and re-claim, no `UID` exists for the address, and only `claim` can create one, because `object::new_uid_from_hash` is package-private to the Sui framework.
 
 `release` aborts in the following cases:
 
@@ -289,3 +287,14 @@ Transaction effects report the released object as deleted. When you claim the sa
 - You pass a `UID` that did not come from `claim`, such as a regular `UID` from `ctx.new()`. The call aborts with `EObjectNotClaimed`.
 - You release the same address twice. The call aborts with `EObjectNotClaimed`.
 - The derived object is shared. The call aborts with `ESharedObjectRelease`, so you cannot release a shared derived object.
+
+## What are the function signatures in the `derived_object` module?
+
+The key type `K` in `derive_address`, `claim`, and `exists` must have the `copy`, `drop`, and `store` abilities:
+
+- `derive_address<K: copy + drop + store>(parent: ID, key: K): address`: Takes the parent `ID` and returns the derived `address`. Call `.to_id()` on the result when you need an `ID`.
+- `claim<K: copy + drop + store>(parent: &mut UID, key: K): UID`: Takes a mutable reference to the parent's `UID` and returns the claimed `UID` for the new object's `id` field.
+- `exists<K: copy + drop + store>(parent: &UID, key: K): bool`: Takes an immutable reference to the parent's `UID` and returns whether the key is claimed.
+- `release(parent: &mut UID, id: UID)`: Takes a mutable reference to the parent's `UID` and the derived `UID`, deletes the derived `UID`, and removes its claimed marker so that the key can be claimed again. It takes no key, so `K` does not apply.
+
+For example, the framework tests call `derived_object::derive_address(registry.id.to_inner(), key)` and `derived_object::claim(&mut registry.id, key)`.

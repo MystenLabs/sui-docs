@@ -1,17 +1,12 @@
 ---
 title: 'Create Fungible Tokens: Coin Standard'
-description: Learn how to create a coin using the Coin standard on Sui by defining metadata, creating the currency, and minting an initial supply, then manage fungible assets using address balances (the recommended default) or coin objects for explicit object-level control.
+description: "Learn how to create a coin using the Coin standard on Sui: define metadata, create the currency, and mint an initial supply using TreasuryCap. Then manage fungible assets using address balances (the recommended default) or coin objects for explicit object-level control."
 keywords:
-  - mint tokens
   - create tokens
-  - use tokens
-  - publish token
-  - custom tokens
-  - sui CLI
-  - denylist
-  - regulated coins
-  - coin registry
-  - currency registry
+  - mint tokens
+  - TreasuryCap
+  - address balances
+  - gas smashing
 goal:
   description: Reader can create a coin using the Coin standard, mint an initial supply, and understand the difference between address balances and coin objects for holding fungible assets on Sui.
   requires:
@@ -104,7 +99,7 @@ Sui supports two ways to hold fungible assets: address balances and coin objects
 
 ## What are address balances?
 
-Address balances provide a canonical balance for each coin type tied directly to a Sui address. Funds sent through `send_funds` merge automatically into a single balance per coin type, with no object management required.
+Address balances provide a canonical balance for each coin type tied directly to a Sui address. Funds sent through `coin::send_funds` or `balance::send_funds` merge automatically into a single balance per coin type, with no object management required.
 
 Key advantages of address balances:
 
@@ -139,11 +134,11 @@ You can convert coin objects into an address balance at any time by calling `coi
 
 ## What is gas smashing?
 
-When executing a transaction, you can provide multiple coins as gas payment rather than a single coin. This feature, known as gas smashing, automatically merges the provided coins into the first coin you list in the payment vector, so the order in which you supply the coins determines which coin remains. That merged coin, minus the gas budget, is then available inside the transaction for use in any command. If unused, it returns to the sender.
+When executing a transaction, you can provide multiple coins as gas payment rather than a single coin. This feature, known as gas smashing, applies when the transaction executes: Sui smashes all of the provided coins into the first coin you list and deducts the gas fee from it, whether or not execution succeeds, so the order in which you supply the coins determines which coin remains. That merged coin, minus the gas budget, is then available inside the transaction for use in any command. If unused, it returns to the sender.
 
-Gas smashing applies only to `Coin<SUI>` objects, because SUI is the only coin type accepted for gas payment.
+Gas smashing applies only to `Coin<SUI>` objects, because SUI is the only coin type accepted for gas payment. After execution completes, Sui credits any storage rebate from the deleted coins and the remaining balance after gas deduction to the first coin.
 
-You can provide as many coins as you want (up to a maximum defined in the protocol configuration). Gas smashing is a useful tool when you need to consolidate SUI coins as part of a transaction.
+You can smash at most 256 coins in a single PTB. Transactions with more than 256 gas coins fail. Gas smashing is a useful tool when you need to consolidate SUI coins as part of a transaction.
 
 :::tip
 
@@ -166,3 +161,13 @@ When you require heavy concurrency with coin objects, split a coin into as many 
 ### Recommended approach
 
 For most applications, use address balances for gas payment and fund transfers. Reserve coin object management for cases where a Move contract requires a `Coin<T>` argument or where you need explicit control over owned objects. This approach minimizes concurrency issues and simplifies transaction construction.
+
+## What should I do with the `TreasuryCap` after minting?
+
+What you do with the `TreasuryCap` after minting determines the supply model of your coin:
+
+- **Controlled supply:** Transfer the `TreasuryCap` to the publisher, who then controls minting and burning. The [`my_coin`](https://github.com/MystenLabs/sui/blob/main/examples/move/coin/sources/my_coin.move) example calls `transfer::public_transfer(treasury, ctx.sender())`.
+- **Fixed supply:** Mint the total supply, then give up the `TreasuryCap` with `currency.make_supply_fixed(treasury_cap)`. This prevents both minting and burning.
+- **Burn-only supply:** Mint the total supply, then give up the `TreasuryCap` with `currency.make_supply_burn_only(treasury_cap)`. This prevents minting but allows burning.
+
+The fixed and burn-only options come from the `sui::coin_registry` module. In the [`fixed_supply`](https://github.com/MystenLabs/sui/blob/main/examples/move/coin/sources/fixed_supply.move) and [`deflationary_supply`](https://github.com/MystenLabs/sui/blob/main/examples/move/coin/sources/deflationary_supply.move) examples, `currency` is the `CurrencyInitializer` that `coin_registry::new_currency_with_otw` returns in the module's `init` function, and the call aborts with `EEmptySupply` if you have not minted any supply yet. Giving up the `TreasuryCap` is irreversible because you cannot convert a `Supply` back into a `TreasuryCap`.

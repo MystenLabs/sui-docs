@@ -51,7 +51,7 @@ answer: >-
 
 Integrating SUI into a cryptocurrency exchange involves infrastructure, API access, balance tracking, transactions, transfers, and staking. Specific requirements and processes vary between exchanges. Before you ship an integration to production, confirm the API and SDK examples you use against the current references linked from each section.
 
-## Requirements to configure a SUI integration
+## What do I need to configure a SUI integration? {#requirements-to-configure-a-sui-integration}
 
 Sui's primary data access APIs are [gRPC](/develop/accessing-data/grpc) and [GraphQL RPC](/develop/accessing-data/graphql/graphql-rpc). Sui has deprecated JSON-RPC. New integrations should use gRPC or GraphQL.
 
@@ -81,7 +81,7 @@ The public endpoints at `https://fullnode.<network>.sui.io` and `https://graphql
 
 :::
 
-## Sui APIs
+## Which Sui APIs should I use? {#sui-apis}
 
 Sui provides gRPC and GraphQL RPC for data access. Sui has deprecated JSON-RPC.
 
@@ -103,7 +103,7 @@ Existing integrations should plan a migration to gRPC or GraphQL. New integratio
 
 Sui addresses do not need onchain initialization. You can spend from an address as soon as it corresponds to a private key you control.
 
-For the key pair schemes Pure Ed25519, ECDSA Secp256k1, ECDSA Secp256r1, and Passkey, a Sui address is the 32-byte [BLAKE2b](https://www.blake2.net/)-256 hash of the 1-byte signature scheme flag concatenated with the public key bytes (`flag || pubkey`).
+For the key pair schemes Pure Ed25519, ECDSA Secp256k1, ECDSA Secp256r1, Passkey, and ML-DSA-65, a Sui address is the 32-byte [BLAKE2b](https://www.blake2.net/)-256 hash of the 1-byte signature scheme flag concatenated with the public key bytes (`flag || pubkey`).
 
 Multisig and zkLogin use scheme-specific derivations and do not follow the basic `flag || pubkey` rule:
 
@@ -123,6 +123,7 @@ Sui currently supports the following schemes and flag bytes:
 | Multisig        | 0x03 |
 | zkLogin         | 0x05 |
 | Passkey         | 0x06 |
+| ML-DSA-65       | 0x07 |
 
 For full details on address derivation, signature formats, and key derivation paths (BIP-32, BIP-39, BIP-44, SLIP-0010), see [Signing and Sending Transactions](/develop/transactions/transaction-auth/auth-overview).
 
@@ -130,7 +131,7 @@ For full details on address derivation, signature formats, and key derivation pa
 
 Sui accepts addresses with or without the `0x` prefix. Always include the `0x` prefix when you display addresses to users and when you pass them to API calls.
 
-## Tracking balances
+## How do I track balances? {#tracking-balances}
 
 Sui supports two ways to hold fungible value at an address:
 
@@ -148,7 +149,7 @@ Exchange ledgers must account for both coin objects and address-balance accumula
 
 Query balances for an address using the `address(address:).balances(...)` connection in GraphQL. The [GraphQL query guide](/develop/accessing-data/graphql/query-with-graphql) shows the pagination pattern and how to scope queries to a specific checkpoint for consistent reads. For a typed client, use `StateService.GetBalance` for a single coin type or `StateService.ListBalances` for all balances over [gRPC](/develop/accessing-data/grpc/using-grpc). Both return the `balance`, `coinBalance`, and `addressBalance` fields.
 
-## Blocks vs checkpoints {#blocks-vs-checkpoints}
+## How do checkpoints differ from blocks? {#blocks-vs-checkpoints}
 
 Sui is a blockchain based on a directed acyclic graph (DAG) and uses checkpoints for node synchronization and global transaction ordering. Checkpoints differ from blocks in the following ways:
 
@@ -166,7 +167,7 @@ Read checkpoints through the current gRPC or GraphQL APIs:
 
 - **GraphQL:** Query the `checkpoint(sequenceNumber:)` field for a specific checkpoint, or paginate `checkpoints` for a range. See [Querying Data with GraphQL RPC](/develop/accessing-data/graphql/query-with-graphql).
 
-## Tracking transactions and events
+## How do I track transactions and events? {#tracking-transactions-and-events}
 
 Use checkpoints as the canonical, ordered stream of finalized activity:
 
@@ -178,7 +179,7 @@ For real-time pipelines, subscribe to the checkpoint stream over [gRPC](/develop
 
 For event consumption patterns, including filtering by sender, package, or event type, see [Using Events](/develop/accessing-data/using-events).
 
-## SUI transfers
+## How do I transfer SUI? {#sui-transfers}
 
 Build transfers as [programmable transaction blocks (PTBs)](/develop/transactions/ptbs/prog-txn-blocks) using the SDK of your choice. PTBs let you split, merge, and transfer coins in a single atomic transaction.
 
@@ -190,9 +191,9 @@ A few points that matter for exchange flows:
 
 - **Sponsored transactions.** For user-facing flows, you can sponsor a user's transaction so they pay no gas. See [Sponsored Transactions](/develop/transaction-payment/sponsor-txn).
 
-## Signing transactions
+## How do I sign transactions? {#signing-transactions}
 
-Sui signs over the Blake2b-256 hash of the BCS serialization of an `IntentMessage` that wraps the transaction data. The supported signature schemes are pure Ed25519, ECDSA Secp256k1, and ECDSA Secp256r1, along with multisig, zkLogin, and passkey.
+Sui signs over the Blake2b-256 hash of the BCS serialization of an `IntentMessage` that wraps the transaction data. The supported signature schemes are pure Ed25519, ECDSA Secp256k1, ECDSA Secp256r1, and [ML-DSA-65](/develop/transactions/transaction-auth/post-quantum-signatures), along with multisig, zkLogin, and passkey. A serialized ML-DSA-65 signature is 5,262 bytes: flag `0x07`, a 3,309-byte signature, and a 1,952-byte public key. Size buffers and storage for these values, and use `@mysten/sui` 2.38.0 or later, or `sui-sdk-types` 0.5.0 or later and `sui-crypto` 0.5.0 or later with the `mldsa65` feature, to decode and verify them.
 
 For the full signature requirements, intent format, and worked examples in Rust, TypeScript, and the Sui CLI, see [Signing and Sending Transactions](/develop/transactions/transaction-auth/auth-overview) and [Intent Signing](/develop/transactions/transaction-auth/intent-signing). For offline custody workflows, see [Offline Signing](/develop/transactions/transaction-auth/offline-signing).
 
@@ -207,9 +208,9 @@ Custody keys and privileged capabilities are the highest-value assets in an exch
 
 :::
 
-## SUI staking
+## How does SUI staking work? {#sui-staking}
 
-The Sui blockchain uses a delegated proof-of-stake (DPoS) mechanism. SUI token holders stake to a validator's staking pool. When a user stakes, the network locks those tokens for the duration of the epoch in which the user adds the stake. New staking requests become active at the start of the next epoch. A user can request a withdrawal at any time. A stake withdrawal returns funds in the same transaction that requests it, during the current epoch; because the payout uses the previous epoch's exchange rate, it includes the principal plus rewards accumulated through the previous epoch. The withdrawn stake stops contributing starting the next epoch.
+The Sui blockchain uses a delegated proof-of-stake (DPoS) mechanism. SUI token holders stake to a validator's staking pool. When a user stakes, the network locks those tokens for the duration of the epoch in which the user adds the stake. New staking requests become active at the start of the next epoch. A user can request a withdrawal at any time. A stake withdrawal returns funds in the same transaction that requests it, so you do not wait for an epoch boundary to receive the funds; see [When do stake withdrawals settle?](#when-do-stake-withdrawals-settle) for the exchange rate and rewards details. The withdrawn stake stops contributing starting the next epoch.
 
 SUI holders who stake to validators earn rewards for helping secure the Sui network. Sui determines staking rewards based on stake performance and distributes them at the end of each epoch.
 
@@ -258,7 +259,7 @@ To build staking and unstaking transactions, assemble a PTB that calls one of th
 
 To read stake state for an address, list owned `StakedSui` objects through `StateService.ListOwnedObjects` with a type filter on [gRPC](/develop/accessing-data/grpc/using-grpc), or through the `address.objects(filter: { type: ... })` connection on [GraphQL](/develop/accessing-data/graphql/query-with-graphql). The current schema exposes balance, transaction, and object access; it does not yet expose a first-class staking-state field that returns active stakes, pending stakes, and accrued rewards together. To compute accrued rewards, read the `StakedSui` object's stake activation epoch and principal, then compute the current value against the validator's exchange rate, or use the [TypeScript SDK](https://sdk.mystenlabs.com/typescript) staking helpers if available for your use case.
 
-## Designing deposits and withdrawals
+## How do I design deposits and withdrawals? {#designing-deposits-and-withdrawals}
 
 Treat deposit and withdrawal pipelines as event-driven and idempotent. The following checklist covers the design points that matter most for an exchange:
 
@@ -295,3 +296,11 @@ A stake withdrawal returns funds in the same transaction that requests it, durin
 The staking pool records a proportional pool token withdrawal as pending and processes that internal bookkeeping at the next epoch change. This accounting step does not delay the payout.
 
 If you withdraw a stake whose activation epoch is later than the current epoch, the withdrawal returns only the principal, because that stake has not yet earned rewards.
+
+## How do you read a validator's exchange rate?
+
+Each validator has a `StakingPool` embedded in the validator struct in the system state object. The pool records its exchange rate history in the `exchange_rates` field, a `Table<u64, PoolTokenExchangeRate>` keyed by epoch number. Entries start from the pool's `activation_epoch` and hold the rate at the beginning of each epoch, right after the pool receives the previous epoch's rewards. Each `PoolTokenExchangeRate` holds a `sui_amount`, the pool's SUI balance in MIST, and a `pool_token_amount`, the pool's total pool token balance.
+
+To read the table from Move, call `sui_system::pool_exchange_rates` with the validator's staking pool ID. It works for both active and inactive pools. Read each entry with the `sui_amount` and `pool_token_amount` getters. An entry where either amount is 0 converts at 1:1.
+
+To compute the rewards on a stake, read the exchange rate for the epoch when the stake became active and the current exchange rate. The reward is the difference in SUI value between the 2 rates for the stake's pool tokens. Integer division can cause rounding in these conversions.

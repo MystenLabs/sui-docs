@@ -1,0 +1,197 @@
+---
+title: Escrow, Vesting, Revenue Split, and Vault Patterns
+sidebar_label: Escrow, Vesting, Split, and Vault
+description: >-
+  Move modules for 4 common conditional payment patterns on Sui: an escrow
+  swap, a linear vesting wallet, a revenue splitter, and a share-based vault.
+keywords:
+  - escrow
+  - vesting
+  - revenue split
+  - payment splitter
+  - vault
+goal:
+  description: >-
+    Reader can find or adapt a Move module for an escrow, a vesting schedule,
+    a revenue split, or a share-based vault
+  requires:
+    - has_frontmatter:
+        - title
+        - description
+        - keywords
+      label: Has required frontmatter fields
+    - pattern: '```move'
+      min: 2
+      label: Has Move code examples
+    - min_words: 400
+      label: Needs more content depth
+    - has_questions: true
+      label: Needs questions for AI search visibility
+    - has_answer: true
+      label: Needs answer summary for AI citation
+questions:
+  - How do I write an escrow contract in Move?
+  - How do I vest tokens over time on Sui?
+  - How do I split revenue between several addresses on Sui?
+  - How do I build a vault that issues shares, like ERC-4626, in Move?
+answer: >-
+  On Sui, an escrow is an object that holds an item until the counterparty
+  provides the matching item, a vesting wallet is an object that releases a
+  Balance against the Clock, a revenue splitter is a frozen object that divides
+  each payment and sends each part to an address balance, and a vault is a
+  shared object that holds a Balance and issues share objects.
+---
+
+Conditional payments on Sui are objects that hold value and release it when a condition is met. The following patterns cover the 4 that Solidity developers most often take from OpenZeppelin: escrow, vesting, payment splitting, and tokenized vaults. For the full contract-by-contract mapping, see [Coming from OpenZeppelin and Solidity](/develop/write-move/coming-from-openzeppelin).
+
+None of these modules needs a reentrancy guard. Move has no dynamic dispatch, the bytecode verifier rejects dependency cycles, and transferring a value runs no code on the recipient's side, so no function on this page can be called back into while it runs. For the details, see [Why doesn't Move need a ReentrancyGuard?](/develop/write-move/coming-from-openzeppelin#reentrancy)
+
+## How do I write an escrow in Move? {#escrow}
+
+An escrow holds one party's object until the other party provides the object they agreed to swap. The Sui repository includes 2 versions: one that uses only address-owned objects, and one that uses a shared object so the counterparty can complete the swap without a third party. The shared version stores the escrowed object as a [dynamic object field](/develop/objects/dynamic-fields) and checks the counterparty's object when it swaps:
+
+<ImportContent source="examples/trading/contracts/escrow/sources/shared.move" mode="code" fun="swap" />
+
+For both versions, the trade-offs between them, and how to recover an escrow that never completes, see [Owned Compared With Shared Objects](/develop/objects/escrow-example).
+
+## How do I vest tokens over time? {#vesting}
+
+A vesting wallet holds the full amount as a `Balance<T>` and releases the vested part when the beneficiary claims it. The [`Clock`](/references/framework/sui_sui/clock) object at address `0x6` provides the current time. The following linear schedule from the Sui repository computes the claimable amount from the elapsed time:
+
+<ImportContent source="examples/vesting/sources/linear.move" mode="code" fun="claimable" />
+
+[Token Vesting Strategies](/onchain-finance/fungible-tokens/token-vesting-strategies) covers cliff, graded, hybrid, backloaded, milestone, linear, and immediate vesting, with example modules for cliff, hybrid, backloaded, milestone, and linear vesting.
+
+## How do I split revenue between several addresses? {#revenue-split}
+
+A revenue splitter replaces OpenZeppelin's `PaymentSplitter`. On Ethereum, a splitter usually lets each payee withdraw, because pushing ETH to a contract can run its code or fail. On Sui, sending funds runs no code and cannot be refused, so the splitter can pay every payee in the same transaction that receives the payment.
+
+The following module stores the payees and their shares in basis points, then freezes the object so nobody can change them. [`balance::send_funds`](/references/framework/sui_sui/balance) sends each part to the payee's [address balance](/onchain-finance/asset-custody/address-balances), so payees do not accumulate many small coin objects. Because the splitter is immutable, `distribute` takes it by reference. Sui no longer has a separate fastpath execution path, so every transaction that calls `distribute` goes through consensus, whether or not it also uses a shared object.
+
+```move
+module patterns::revenue_split;
+
+use sui::balance::Balance;
+use sui::coin::Coin;
+
+/// The payee and share lists have different lengths, or are empty.
+const EInvalidPayees: u64 = 0;
+/// The shares do not add up to `TOTAL_BPS`.
+const EInvalidShares: u64 = 1;
+
+/// Shares are in basis points, so they must add up to 10,000 (100%).
+const TOTAL_BPS: u64 = 10_000;
+
+/// A fixed list of payees and their shares of every payment.
+public struct Splitter<phantom T> has key {
+    id: UID,
+    payees: vector<address>,
+    shares_bps: vector<u64>,
+}
+
+/// Creates a splitter and freezes it, so nobody can change the payees or shares later.
+public fun create<T>(payees: vector<address>, shares_bps: vector<u64>, ctx: &mut TxContext) {
+    assert!(payees.length() > 0 && payees.length() == shares_bps.length(), EInvalidPayees);
+    let mut total = 0;
+    shares_bps.do_ref!(|share| total = total + *share);
+    assert!(total == TOTAL_BPS, EInvalidShares);
+    transfer::freeze_object(Splitter<T> { id: object::new(ctx), payees, shares_bps });
+}
+
+/// Splits `payment` by share and sends each part to its payee's address balance.
+/// The last payee receives the rounding remainder.
+public fun distribute<T>(splitter: &Splitter<T>, payment: Coin<T>) {
+    let mut funds: Balance<T> = payment.into_balance();
+    let total = funds.value();
+    let last = splitter.payees.length() - 1;
+    last.do!(|i| {
+        let amount = std::u64::mul_div(total, splitter.shares_bps[i], TOTAL_BPS);
+        funds.split(amount).send_funds(splitter.payees[i]);
+    });
+    funds.send_funds(splitter.payees[last]);
+}
+```
+
+To route revenue through the splitter, call `distribute` from your own module with the fees you collect, or add it as a command in the [PTB](/develop/transactions/ptbs/prog-txn-blocks) that receives a payment. If the payees or shares must change over time, share the object instead of freezing it and gate updates with a [capability](/develop/write-move/coming-from-openzeppelin#ownable).
+
+## How do I build a vault that issues shares? {#vault}
+
+A vault replaces ERC-4626. Depositors add a `Coin<T>` to a shared pool and receive a `Share<T>` object that records their part of the pool. Yield added to the pool raises the value of every share. Because `Share<T>` has `store`, holders can transfer it, trade it, or use it as collateral in another protocol.
+
+```move
+module patterns::vault;
+
+use sui::balance::{Self, Balance};
+use sui::coin::Coin;
+
+/// The deposit is too small to mint at least 1 share.
+const EZeroShares: u64 = 0;
+/// The share belongs to a different vault.
+const EWrongVault: u64 = 1;
+
+/// A shared pool of `T` that issues shares for deposits.
+public struct Vault<phantom T> has key {
+    id: UID,
+    assets: Balance<T>,
+    total_shares: u64,
+}
+
+/// A transferable claim on part of a vault. Redeeming it destroys it.
+public struct Share<phantom T> has key, store {
+    id: UID,
+    vault_id: ID,
+    shares: u64,
+}
+
+/// Creates an empty vault and shares it so anyone can deposit.
+public fun create<T>(ctx: &mut TxContext) {
+    transfer::share_object(Vault<T> {
+        id: object::new(ctx),
+        assets: balance::zero(),
+        total_shares: 0,
+    });
+}
+
+/// Deposits `payment` and returns shares priced at the current assets per share.
+public fun deposit<T>(vault: &mut Vault<T>, payment: Coin<T>, ctx: &mut TxContext): Share<T> {
+    let amount = payment.value();
+    let shares = if (vault.total_shares == 0) {
+        amount
+    } else {
+        std::u64::mul_div(amount, vault.total_shares, vault.assets.value())
+    };
+    assert!(shares > 0, EZeroShares);
+    vault.assets.join(payment.into_balance());
+    vault.total_shares = vault.total_shares + shares;
+    Share { id: object::new(ctx), vault_id: object::id(vault), shares }
+}
+
+/// Destroys `share` and returns its part of the vault's assets.
+public fun redeem<T>(vault: &mut Vault<T>, share: Share<T>, ctx: &mut TxContext): Coin<T> {
+    let Share { id, vault_id, shares } = share;
+    assert!(vault_id == object::id(vault), EWrongVault);
+    id.delete();
+    let amount = std::u64::mul_div(shares, vault.assets.value(), vault.total_shares);
+    vault.total_shares = vault.total_shares - shares;
+    vault.assets.split(amount).into_coin(ctx)
+}
+
+/// Adds yield without minting shares, which raises the value of every existing share.
+public fun add_yield<T>(vault: &mut Vault<T>, reward: Coin<T>) {
+    vault.assets.join(reward.into_balance());
+}
+
+public fun total_assets<T>(vault: &Vault<T>): u64 { vault.assets.value() }
+
+public fun total_shares<T>(vault: &Vault<T>): u64 { vault.total_shares }
+
+public fun shares<T>(share: &Share<T>): u64 { share.shares }
+```
+
+`deposit` and `redeem` return their results instead of transferring them, so a PTB can pass a new `Share<T>` or a redeemed `Coin<T>` straight into another call. `redeem` checks `vault_id` so that a share from one vault cannot drain another vault of the same coin type.
+
+:::caution
+
+These modules are short examples, not audited code. A production vault also needs to handle the rounding and first-deposit cases that let an early depositor inflate the share price, decide who can call `add_yield`, and emit [events](/develop/accessing-data/using-events) for deposits and redemptions. Review the [security best practices](/develop/security/best-practices) before you deploy a module that holds other people's funds.
+
+:::

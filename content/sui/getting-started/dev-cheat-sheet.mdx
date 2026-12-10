@@ -87,7 +87,7 @@ Best practices for writing Move smart contracts on Sui.
 
 ## Apps
 
-- For optimal performance and data consistency, submit writes and reads to the same full node. In the TS SDK, use the wallet's [`signTransactionBlock`](https://sdk.mystenlabs.com/dapp-kit) API, then submit the transaction through a call to `execute_transactionBlock` on your app's full node instead of using the wallet's `signAndExecuteTransactionBlock` API. This ensures read-after-write consistency. Reads from your app's full node reflect writes from the transaction right away instead of waiting for a checkpoint.
+- For optimal performance and data consistency, submit writes and reads to the same full node. In the TS SDK, use dApp Kit's [`signTransaction`](https://sdk.mystenlabs.com/dapp-kit) to have the wallet sign the transaction, then submit it through your app's full node with the gRPC client's `executeTransaction({ transaction, signatures })` instead of using the wallet's `signAndExecuteTransaction` action. This ensures read-after-write consistency. Reads from your app's full node reflect writes from the transaction right away instead of waiting for a checkpoint.
 - Implement a local cache for frequently read data rather than over-fetching from the full node.
 - Whenever possible, use [programmable transaction blocks](/develop/transactions/ptbs/building-ptb) (PTBs) to compose existing onchain functionality rather than publishing new smart contract code. Programmable transaction blocks allow large-scale batching and heterogeneous composition, driving already-low gas fees down even further.
 - Leave gas budget, gas price, and coin selection to the wallet. This gives wallets more flexibility, and the wallet is responsible for dry running a transaction to ensure it does not fail.
@@ -107,6 +107,15 @@ Best practices for writing Move smart contracts on Sui.
 
 Pick a dynamic field-backed collection based on value types, object visibility, and ordering:
 
+| **If you need** | **Use** |
+|---|---|
+| Values of different types in one collection | `Bag` or `ObjectBag` |
+| One key type and one value type for every entry | `Table` or `ObjectTable` |
+| Values that are objects and still exist in storage for external tools | `ObjectBag` or `ObjectTable` |
+| Entries kept in order | `LinkedTable` |
+
+The collections differ in these ways:
+
 - `Bag` and `ObjectBag` are heterogeneous map-like collections, so one bag holds values of different types.
 - `Table` and `ObjectTable` take type parameters for the key and value (for example, `ObjectTable<K, V>`), so every entry shares one key type and one value type.
 - `ObjectBag` and `ObjectTable` require values that are objects (`V: key + store`). The values still exist in storage, which matters for external tools. Within Move, the difference is otherwise not observable.
@@ -121,4 +130,4 @@ To sign a transaction in the wallet without executing it, then execute it on you
 1. Get the dApp Kit instance. In a React app, get it from the `useDAppKit` hook in `@mysten/dapp-kit-react`.
 2. Call the `signTransaction` action of dApp Kit. The action resolves to the transaction `bytes` as a base64-encoded BCS string and the base64-encoded `signature`.
 3. Decode `bytes` to a `Uint8Array`.
-4. Pass the decoded bytes and the signature to `executeTransaction` on a `SuiGrpcClient`. `executeTransaction` takes the transaction as `transaction` and the signatures as a `signatures` array.
+4. Pass the decoded bytes and the signature to `executeTransaction` on a `SuiGrpcClient` from `@mysten/sui/grpc`. Create the client with your full node URL and network, for example `baseUrl: 'https://fullnode.testnet.sui.io:443'` and `network: 'testnet'`. `executeTransaction` takes the transaction as `transaction` and the signatures as a `signatures` array. Do not use a JSON-RPC client, because `@mysten/sui` no longer supports JSON-RPC.

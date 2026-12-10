@@ -59,6 +59,7 @@ node src/shared/js/generate-llmstxt.mjs build/markdown/ --sitemap build/sitemap.
 cp static/llms.txt build/llms.txt
 cp static/llms-full.txt build/llms-full.txt
 node scripts/create-markdown-index-duplicates.js || { echo "❌ create-markdown-index-duplicates failed"; exit 1; }
+node scripts/link-markdown-alternates.mjs build markdown || { echo "❌ link-markdown-alternates failed"; exit 1; }
 node src/shared/js/check-links.mjs "$CONTENT_DIR" || { echo "❌ check-links failed"; exit 1; }
 
 BUILD_EXIT=${PIPESTATUS[0]}

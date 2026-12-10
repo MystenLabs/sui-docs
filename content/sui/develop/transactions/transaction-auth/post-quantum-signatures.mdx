@@ -1,0 +1,260 @@
+---
+title: Post-Quantum Signatures
+description: >-
+  Sui accepts ML-DSA-65 (FIPS 204) signatures for transactions. You can create a
+  post-quantum address, use an ML-DSA-65 key in multisig, or move an existing
+  address to a post-quantum key with address aliases.
+keywords:
+  - post-quantum
+  - ML-DSA-65
+  - FIPS 204
+  - multisig
+  - address aliases
+goal:
+  description: >-
+    Reader can create an ML-DSA-65 key, sign transactions with it, and move an
+    existing address to a post-quantum key
+  requires:
+    - has_frontmatter:
+        - title
+        - description
+        - keywords
+      label: Has required frontmatter fields
+    - min_words: 300
+      label: Needs more content depth
+    - pattern: '```'
+      min: 1
+      label: Has code examples
+    - pattern: '\]\(/[^)]+\)'
+      min: 2
+      label: Links to related documentation
+    - has_questions: true
+      label: Needs questions for AI search visibility
+    - has_answer: true
+      label: Needs answer summary for AI citation
+questions:
+  - Does Sui support post-quantum signatures?
+  - How do I create an ML-DSA-65 address with the Sui CLI or TypeScript SDK?
+  - What derivation path does Sui use for ML-DSA-65 keys?
+  - Can I use an ML-DSA-65 key in a multisig?
+  - How do I move an existing Ed25519 address to a post-quantum key?
+  - Why is an ML-DSA-65 transaction larger than an Ed25519 transaction?
+answer: >-
+  Sui accepts ML-DSA-65 (FIPS 204) signatures with flag 0x07. You can create an
+  ML-DSA-65 address with `sui client new-address mldsa65` or `MLDSA65Keypair`
+  in the TypeScript SDK, use ML-DSA-65 keys as multisig members, and add an
+  ML-DSA-65 address as an alias of an existing address.
+---
+
+Sui accepts ML-DSA-65 signatures for transactions. ML-DSA-65 is the post-quantum signature scheme that NIST standardized in [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final), at security category 3.
+
+A quantum computer large enough to run Shor's algorithm could recover the private key of an Ed25519, ECDSA Secp256k1, or ECDSA Secp256r1 public key. A transaction signed directly with an Ed25519 or ECDSA account key includes that key's public key, so the public key of every such address that has sent a transaction is onchain. ML-DSA-65 security rests on lattice problems that Shor's algorithm does not solve. To learn why Sui chose ML-DSA-65, see [How we chose Sui's post-quantum signature schemes](https://www.sui.io/blog/suis-post-quantum-signature-schemes).
+
+You can use ML-DSA-65 in 3 ways:
+- Create a new address from an ML-DSA-65 key.
+- Add an ML-DSA-65 key as a member of a [multisig](/develop/transactions/transaction-auth/multisig).
+- Keep an existing address and let an ML-DSA-65 key sign for it with [address aliases](/develop/transactions/transaction-auth/address-aliases).
+
+:::info
+
+Devnet and Testnet accept ML-DSA-65 signatures. Mainnet accepts them from protocol version 145.
+
+:::
+
+## How do ML-DSA-65 keys and signatures work on Sui? {#how-it-works}
+
+ML-DSA-65 uses the same `flag || sig || pk` signature structure as Ed25519, Secp256k1, and Secp256r1, with flag `0x07`. The address is the BLAKE2b-256 hash of `0x07 || pk`, the same rule as for [other schemes](/develop/transactions/transaction-auth/auth-overview#address-format).
+
+| Component | Size |
+| --- | --- |
+| Private key | 32 bytes (the FIPS 204 seed ξ) |
+| Public key | 1,952 bytes |
+| Signature | 3,309 bytes |
+| Serialized `flag \|\| sig \|\| pk` | 5,262 bytes |
+
+The private key is the 32-byte seed that FIPS 204 key generation expands into the full key pair. The Sui keystore and the `suiprivkey` Bech32 encoding store this seed with flag `0x07`.
+
+A serialized ML-DSA-65 signature (5,262 bytes) is about 54 times the size of a serialized Ed25519 signature (97 bytes). A transfer signed by one ML-DSA-65 key serializes to about 5.5KB. The 128KB transaction size limit applies to the transaction data and all its signatures together. Gasless transactions, which have a gas price of 0 and no gas payment objects, have a smaller 16KB limit set by the protocol config parameter `gasless_max_tx_size_bytes`. This limit fits a single ML-DSA-65 signature or a 2-of-3 ML-DSA-65 multisig (about 12.5KB), but not a larger ML-DSA-65 multisig such as 3-of-5.
+
+### Which derivation path do ML-DSA-65 keys use? {#derivation-path}
+
+ML-DSA-65 keys use the BIP-39 mnemonics that the other schemes use, and the derivation path `m/94'/784'/{account}'/{change}'/{address}'`. Every level of the path is hardened.
+
+Sui derives the key with [SLIP-0010](https://github.com/satoshilabs/slips/blob/master/slip-0010), using the master key string `ML-DSA-65 seed` from the [proposed ML-DSA extension to SLIP-0010](https://github.com/satoshilabs/slips/pull/1968). The derived 32-byte private key is the FIPS 204 seed.
+
+The same mnemonic gives unrelated Ed25519 and ML-DSA-65 addresses, because the 2 schemes use different master keys and different `purpose` levels. An attacker who recovers an Ed25519 private key, for example with a quantum computer, does not learn the mnemonic or the ML-DSA-65 key, because each hardened SLIP-0010 step is a one-way HMAC-SHA512 computation.
+
+:::tip
+
+A 12-word mnemonic carries 128 bits of entropy. A quantum search over that space (Grover's algorithm) takes about 2<sup>64</sup> sequential steps, and each step runs the full key derivation. This is the margin of AES-128, which NIST uses as its security category 1. A 12-word mnemonic therefore protects an ML-DSA-65 key, including one derived from a mnemonic you already use for Ed25519. The key's security is then category 1, the level of the mnemonic, rather than the category 3 of ML-DSA-65. Use a 24-word mnemonic (256 bits) if you want the full ML-DSA-65 margin.
+
+:::
+
+## How do I create an ML-DSA-65 address? {#create-address}
+
+<Tabs groupId="code-language">
+
+<TabItem value="cli" label="Sui CLI">
+
+Generate a new ML-DSA-65 address. The CLI creates a 12-word mnemonic by default, and this example passes `word24` for a 24-word mnemonic:
+
+```sh
+$ sui client new-address mldsa65 my-pq-address word24
+```
+
+Import an existing mnemonic. The derivation path defaults to `m/94'/784'/0'/0'/0'`:
+
+```sh
+$ sui keytool import "$MNEMONICS" mldsa65
+```
+
+The CLI signs with ML-DSA-65 keys the same way it signs with other keys, for example with `sui client ptb`, `sui client transfer`, or `sui keytool sign`. The table output can shorten ML-DSA-65 public keys and signatures. Add `--json` to get the full values.
+
+</TabItem>
+
+<TabItem value="typescript" label="TypeScript">
+
+`MLDSA65Keypair` is available from `@mysten/sui` 2.36.0. Mnemonic derivation with `deriveKeypair` needs 2.38.0 or later:
+
+```ts
+import { MLDSA65Keypair } from '@mysten/sui/keypairs/mldsa65';
+
+// Random key.
+const keypair = MLDSA65Keypair.generate();
+
+// From a mnemonic. The path defaults to m/94'/784'/0'/0'/0'.
+const derived = MLDSA65Keypair.deriveKeypair(MNEMONICS);
+
+const address = keypair.getPublicKey().toSuiAddress();
+```
+
+`MLDSA65Keypair` implements the same `Keypair` interface as `Ed25519Keypair`, so you can pass it to `signAndExecuteTransaction`, `signTransaction`, and `signPersonalMessage`.
+
+</TabItem>
+
+</Tabs>
+
+## How do I use ML-DSA-65 in a multisig? {#multisig}
+
+An ML-DSA-65 key can be a multisig member next to Ed25519, Secp256k1, Secp256r1, or other ML-DSA-65 keys. Sui multisig accepts any mix of the supported schemes in one multisig, so you can combine schemes to fit your needs. A common setup is a hybrid 2-of-2 multisig that requires both an Ed25519 signature and an ML-DSA-65 signature. An attacker then has to break both schemes.
+
+The following example creates a hybrid 2-of-2 multisig address and combines an Ed25519 and an ML-DSA-65 signature:
+
+```ts
+import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
+import { MLDSA65Keypair } from '@mysten/sui/keypairs/mldsa65';
+import { MultiSigPublicKey } from '@mysten/sui/multisig';
+
+const ed = Ed25519Keypair.generate();
+const pq = MLDSA65Keypair.generate();
+
+const multiSigPublicKey = MultiSigPublicKey.fromPublicKeys({
+	threshold: 2,
+	publicKeys: [
+		{ publicKey: ed.getPublicKey(), weight: 1 },
+		{ publicKey: pq.getPublicKey(), weight: 1 },
+	],
+});
+
+const multisigAddress = multiSigPublicKey.toSuiAddress();
+
+// `bytes` is a transaction built with `multisigAddress` as the sender, for example from `await tx.build({ client })`.
+const signatures = await Promise.all([ed.signTransaction(bytes), pq.signTransaction(bytes)]);
+const signature = multiSigPublicKey.combinePartialSignatures(signatures.map((s) => s.signature));
+```
+
+Each ML-DSA-65 member adds about 1.95KB of public key to the multisig, and each ML-DSA-65 signer adds about 3.3KB of signature. A 10-of-10 multisig with only ML-DSA-65 members is about 52.6KB.
+
+Sui rejects ML-DSA-65 members in the deprecated legacy multisig format. Use the current format, which `MultiSigPublicKey` in the TypeScript SDK and `sui keytool multi-sig-combine-partial-sig` produce.
+
+## How do I move an existing address to a post-quantum key? {#migrate-with-aliases}
+
+A new ML-DSA-65 key gives you a new address. To keep the address that already owns your objects, add an ML-DSA-65 address to its [alias set](/develop/transactions/transaction-auth/address-aliases). The ML-DSA-65 key can then sign transactions for the existing address, and `TxContext::sender` stays the existing address.
+
+:::caution
+
+The address is post-quantum secure only after you remove every classical key from its alias set. While the original Ed25519 or ECDSA key stays in the set, an attacker who recovers that key can still sign for the address, and can replace your aliases.
+
+:::
+
+The following steps move address `A` to an ML-DSA-65 key `P`. In the commands, `<MLDSA65_ADDRESS>` is the address derived from `P`, and `P` must be in your Sui keystore, for example from `sui client new-address mldsa65` or `sui keytool import`. Steps 1 and 2 run with `A` as the active address and sign with its current key. Steps 3 and 4 keep `A` as the sender and sign with `P`, so they build the transaction with `--sender`, sign it with `sui keytool sign`, and submit it with `sui client execute-signed-tx`:
+
+1. Enable aliases for `A` and record the `AddressAliases` object ID. See [Enable aliases for your address](/develop/transactions/transaction-auth/address-aliases#enable-aliases-for-your-address).
+
+1. Add `P` as an alias of `A`:
+
+   ```sh
+   $ sui client ptb \
+       --move-call sui::address_alias::add \
+           @<ADDRESS_ALIASES_OBJECT_ID> \
+           @<MLDSA65_ADDRESS> \
+       --gas-budget 50000000
+   ```
+
+1. Sign a test transaction for `A` with `P` and confirm that it executes. This example sends `A`'s gas coin back to `A`:
+
+   ```sh
+   $ sui client ptb \
+       --transfer-objects "[gas]" @<ADDRESS_A> \
+       --sender @<ADDRESS_A> \
+       --gas-budget 50000000 \
+       --serialize-unsigned-transaction
+   ```
+
+   Sign the transaction bytes with `P`, then submit them with the full `suiSignature` from the JSON output:
+
+   ```sh
+   $ sui keytool sign --address <MLDSA65_ADDRESS> --data <TX_BYTES> --json
+   ```
+
+   ```sh
+   $ sui client execute-signed-tx --tx-bytes <TX_BYTES> --signatures <SUI_SIGNATURE>
+   ```
+
+1. Remove `A` from its own alias set. Build the transaction with `A` as the sender, then sign and submit it with `P` as in step 3:
+
+   ```sh
+   $ sui client ptb \
+       --move-call sui::address_alias::remove \
+           @<ADDRESS_ALIASES_OBJECT_ID> \
+           @<ADDRESS_A> \
+       --sender @<ADDRESS_A> \
+       --gas-budget 50000000 \
+       --serialize-unsigned-transaction
+   ```
+
+If `A` had no other aliases, its alias set is now `{P}`, and only signatures from `P` authorize transactions for `A`. Signatures from `A`'s original key fail with `Required Signature from <MLDSA65_ADDRESS> is absent`.
+
+To require both a classical and a post-quantum signature instead, add the address of a hybrid 2-of-2 multisig as the alias in step 2, and then remove `A`.
+
+In the TypeScript SDK, the alias calls are `moveCall` commands on `0x2::address_alias`. The SDK blocks this module by default. See [Build alias transactions with the TypeScript SDK](/develop/transactions/transaction-auth/address-aliases#how-do-i-build-alias-transactions-with-the-typescript-sdk). The following call builds the add-alias step, with `pq` from the multisig example. For steps 3 and 4, set the sender to `A` with `tx.setSender` and sign with `P`.
+
+```ts
+import { Transaction } from '@mysten/sui/transactions';
+
+const tx = new Transaction();
+tx.moveCall({
+	target: '0x2::address_alias::add',
+	arguments: [tx.object(addressAliasesId), tx.pure.address(pq.toSuiAddress())],
+});
+```
+
+## ML-DSA-65 signature requirements {#signature-requirements}
+
+An ML-DSA-65 signature must meet these requirements:
+
+- The signature commits to the 32-byte BLAKE2b-256 digest of the intent message, the same digest that the other schemes sign. See [Signature requirements](/develop/transactions/transaction-auth/auth-overview#signature-requirements).
+- You must produce the signature with ML-DSA-65 as defined in FIPS 204 (`ML-DSA.Sign`, Algorithm 2), with an empty context string. Sui does not accept HashML-DSA (pre-hash) signatures.
+- Use an ML-DSA-65 key only for Sui. Because the context string is empty, a signature that the key makes for another protocol can be a valid Sui signature. Within Sui, the intent separates transaction signatures from personal message signatures, so the same key can sign both. The TypeScript SDK signs personal messages with `signPersonalMessage` and verifies them with `verifyPersonalMessageSignature`, as for the other schemes.
+- The signature must be exactly 3,309 bytes and the public key exactly 1,952 bytes, encoded as FIPS 204 specifies.
+
+FIPS 204 defines a hedged signing mode, which mixes fresh randomness into each signature, and a deterministic mode. Sui accepts both. The Sui CLI and the TypeScript SDK use the hedged mode, so signing the same transaction twice gives 2 different valid signatures.
+
+## What are the limitations of ML-DSA-65 on Sui? {#limitations}
+
+- zkLogin does not accept an ML-DSA-65 key as its ephemeral key. zkLogin proofs rely on classical cryptography, so a post-quantum ephemeral key does not make a zkLogin address post-quantum.
+- Move has no ML-DSA-65 verification function. Sui verifies ML-DSA-65 signatures only as transaction signatures.
+- Validator keys do not change. Protocol keys stay BLS12-381, and network and worker keys stay Ed25519. Post-quantum validator keys are a separate effort.
+- The Sui Ledger app and the YubiKey external signer do not sign with ML-DSA-65 yet. Hardware wallets such as Ledger are actively working to bring ML-DSA signing to their devices in production, and Ledger's roadmap targets 2027. See [What Ledger Is Doing To Prepare for Post-Quantum Cryptography](https://www.ledger.com/blog-preparing-post-quantum-cryptography). Check that a wallet supports ML-DSA-65 signing before you create keys for it.
+- Wallets and explorers need updated SDKs to sign or display ML-DSA-65 signatures. Rust consumers need `sui-sdk-types` 0.5.0 or later, and `sui-crypto` 0.5.0 or later with the `mldsa65` feature. TypeScript consumers need `@mysten/sui` 2.38.0 or later.
+- Sui CLI versions before 1.86 report ML-DSA-65 signatures as invalid in `sui keytool decode-or-verify-tx` and `sui keytool decode-multi-sig`. The network still accepts these signatures.

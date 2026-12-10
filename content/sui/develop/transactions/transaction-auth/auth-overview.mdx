@@ -14,6 +14,8 @@ keywords:
   - multisig
   - zkLogin
   - passkey
+  - ML-DSA
+  - post-quantum
   - BIP-32
   - BIP-44
   - BIP-39
@@ -66,7 +68,7 @@ Transaction authentication on Sui involves three core concepts: cryptographic ke
 
 ## Keys and addresses
 
-Sui adheres to widely accepted wallet specifications in the cryptocurrency industry, including [BIP-32](https://github.com/bitcoin/bips/blob/master/bip-0032.mediawiki) and its variation [SLIP-0010](https://github.com/satoshilabs/slips/blob/master/slip-0010), [BIP-44](https://github.com/bitcoin/bips/blob/master/bip-0044.mediawiki), and [BIP-39](https://github.com/bitcoin/bips/blob/master/bip-0039.mediawiki), to facilitate key management for users. Sui supports pure Ed25519, ECDSA Secp256k1, ECDSA Secp256r1, and multisig for signed transactions.
+Sui adheres to widely accepted wallet specifications in the cryptocurrency industry, including [BIP-32](https://github.com/bitcoin/bips/blob/master/bip-0032.mediawiki) and its variation [SLIP-0010](https://github.com/satoshilabs/slips/blob/master/slip-0010), [BIP-44](https://github.com/bitcoin/bips/blob/master/bip-0044.mediawiki), and [BIP-39](https://github.com/bitcoin/bips/blob/master/bip-0039.mediawiki), to facilitate key management for users. Sui supports pure Ed25519, ECDSA Secp256k1, ECDSA Secp256r1, ML-DSA-65, and multisig for signed transactions.
 
 :::caution
 
@@ -79,6 +81,8 @@ The mnemonics and private keys shown on this page are illustrative placeholders.
 For managing wallets that support the Ed25519 (EdDSA) signing scheme, Sui follows [SLIP-0010](https://github.com/satoshilabs/slips/blob/master/slip-0010), which enforces wallets to always derive child private keys from parent private keys using the hardened key path.
 
 Sui follows BIP-32 for managing wallets that support the ECDSA Secp256k1 and ECDSA Secp256r1 signing schemes.
+
+For ML-DSA-65, Sui follows SLIP-0010 with the hardened key path and the master key string `ML-DSA-65 seed`. See [Post-Quantum Signatures](/develop/transactions/transaction-auth/post-quantum-signatures#derivation-path).
 
 BIP-32 defines the hierarchical deterministic wallet structure to logically associate a set of keys. Grouping keys in this manner reduces the overhead of keeping track of a large number of private keys. This method also allows custodians to issue distinct managed addresses for each user account under one source of control. Using BIP-32 decouples the private key derivation from the public key derivation, enabling the watch-only wallet use case, where you can derive a chain of public keys and their addresses while keeping the private key offline for signing.
 
@@ -100,9 +104,11 @@ The `purpose` level distinguishes different signing schemes:
 
 - `74` for Secp256r1
 
+- `94` for ML-DSA-65
+
 Bitcoin uses BIP-49 and BIP-84, for example, to identify script types. Sui chose `54` to indicate ECDSA Secp256k1 because there is no existing BIP under `54`, avoiding confusion with any Bitcoin standard.
 
-A repository of all other cryptocurrencies manages the `coin_type` value. Both signature schemes use Sui's registered `coin_type`: `784`.
+A repository of all other cryptocurrencies manages the `coin_type` value. All signature schemes use Sui's registered `coin_type`: `784`.
 
 The `account` level logically separates user accounts and creates specific account categories.
 
@@ -113,6 +119,7 @@ Account-based currencies define only the first 3 levels, while UTXO-based curren
 | Ed25519         | `m/44'/784'/{account}'/{change}'/{address}'` | Each level of the derivation path is hardened. |
 | ECDSA Secp256k1 | `m/54'/784'/{account}'/{change}/{address}`   | The first 3 levels are hardened.           |
 | ECDSA Secp256r1 | `m/74'/784'/{account}'/{change}/{address}`   | The first 3 levels are hardened.           |
+| ML-DSA-65       | `m/94'/784'/{account}'/{change}'/{address}'` | Each level of the derivation path is hardened. |
 
 ### Which mnemonics does Sui accept? {#mnemonics-support}
 
@@ -120,7 +127,7 @@ After Sui defines the deterministic way to derive the master key from a seed, Su
 
 ### How is a Sui address derived from a key? {#address-format}
 
-For deriving a 32-byte Sui address, Sui hashes the signature scheme flag 1-byte concatenated with public key bytes using the [BLAKE2b](https://www.blake2.net/) (256 bits output) hashing function. Sui addresses currently support pure Ed25519, Secp256k1, Secp256r1, and [multisig](/develop/transactions/transaction-auth/multisig) with corresponding flag bytes of 0x00, 0x01, 0x02, and 0x03, respectively.
+For deriving a 32-byte Sui address, Sui hashes the signature scheme flag 1-byte concatenated with public key bytes using the [BLAKE2b](https://www.blake2.net/) (256 bits output) hashing function. Sui addresses currently support pure Ed25519, Secp256k1, Secp256r1, [multisig](/develop/transactions/transaction-auth/multisig), and [ML-DSA-65](/develop/transactions/transaction-auth/post-quantum-signatures) with corresponding flag bytes of 0x00, 0x01, 0x02, 0x03, and 0x07, respectively.
 
 ## Signatures
 
@@ -148,12 +155,15 @@ The following table lists each signing scheme and its corresponding flag, signat
 | Multisig        | 0x03 | BCS serialized all signatures, size varies | BCS serialized all participating public keys, size varies |
 | zkLogin         | 0x05 | BCS serialized zkLogin inputs, max epoch and ephemeral signature, size varies | Concatenation of iss length, iss bytes, address seed padded to 32-bytes, size varies |
 | Passkey         | 0x06 | BCS serialized passkey inputs (`authenticatorData`, `clientDataJson`, `userSignature`), size varies | Compressed, 33 bytes |
+| ML-DSA-65       | 0x07 | FIPS 204 encoding, 3,309 bytes | FIPS 204 encoding, 1,952 bytes |
+
+The table skips flag `0x04`. That flag maps to the `BLS12381` scheme, which Sui does not support for user addresses. Validators use BLS12381 for [authority signatures](#protocol-pair).
 
 ### Signature requirements {#signature-requirements}
 
 The signature must commit to the hash of the intent message of the transaction data, which you can construct by appending the 3-byte intent before the BCS serialized transaction data. To learn more on what an intent is and how to construct an intent message, see [Intent Signing](/develop/transactions/transaction-auth/intent-signing).
 
-When invoking the signing API, you must first hash the intent message of the transaction data to 32 bytes using Blake2b. This external hashing is distinct from the hashing performed inside the signing API. To be compatible with existing standards and hardware secure modules (HSMs), the signing algorithms perform additional hashing internally. For ECDSA Secp256k1 and Secp256r1, you must use SHA-2 SHA256 as the internal hash function. For pure Ed25519, you must use SHA-512.
+When invoking the signing API, you must first hash the intent message of the transaction data to 32 bytes using Blake2b. This external hashing is distinct from the hashing performed inside the signing API. To be compatible with existing standards and hardware secure modules (HSMs), the signing algorithms perform additional hashing internally. For ECDSA Secp256k1 and Secp256r1, you must use SHA-2 SHA256 as the internal hash function. For pure Ed25519, you must use SHA-512. For ML-DSA-65, sign the digest with pure ML-DSA as defined in FIPS 204, with an empty context string.
 
 ### ECDSA signature requirements
 
@@ -183,19 +193,21 @@ For more information on advanced signature schemes:
 
 - **zkLogin:** See [zkLogin](/sui-stack/zklogin-integration) for details on zero-knowledge login signatures. The TypeScript SDK provides `ZkLoginSigner` (`@mysten/sui/zklogin`), which wraps an ephemeral signer and automatically produces zkLogin signatures. Its `getKeyScheme()` returns `'ZkLogin'` to distinguish it from other signing schemes.
 
-- **Passkey:** See [SIP-8](https://github.com/sui-foundation/sips/blob/main/sips/sip-9.md) for passkey implementation details.
+- **Passkey:** See [SIP-9](https://github.com/sui-foundation/sips/blob/main/sips/sip-9.md) for passkey implementation details.
 
 - **Multisig:** See [Multisig](/develop/transactions/transaction-auth/multisig) for multi-signature transactions.
+
+- **ML-DSA-65:** See [Post-Quantum Signatures](/develop/transactions/transaction-auth/post-quantum-signatures) for post-quantum keys, signatures, and signature requirements. To learn why Sui chose ML-DSA-65, see [How we chose Sui's post-quantum signature schemes](https://www.sui.io/blog/suis-post-quantum-signature-schemes).
 
 - **Offline signing:** See [Offline Signing](/develop/transactions/transaction-auth/offline-signing) for concrete examples of signing transactions offline.
 
 ## Authority signatures
 
-Sui's [collection of validators](/operators/validator) holds 3 distinctive key pairs for different purposes.
+Sui's [collection of validators](/operators/validator) holds 3 distinctive key pairs for different purposes. [ML-DSA-65](/develop/transactions/transaction-auth/post-quantum-signatures) applies only to user transactions and does not change these keys.
 
 ### Protocol key pair {#protocol-pair}
 
-The protocol key pair provides authority signatures on user-signed transactions if they pass verification. When a stake of the authorities that provide signatures on user transactions passes the required 2/3 threshold, Sui executes the transaction. Sui uses the BLS12381 scheme for its fast verification on aggregated signatures for a given number of authorities. In particular, Sui uses the minSig BLS mode, where each individual public key is 96 bytes, while the signature is 48 bytes. The latter is important as typically validators register their keys once at the beginning of each epoch and then they continuously sign transactions; thus, Sui optimizes on minimum signature size.
+The protocol key pair provides authority signatures on user-signed transactions if they pass verification. When a stake of the authorities that provide signatures on user transactions passes the required 2/3 threshold, Sui executes the transaction. Sui uses the BLS12381 scheme for its fast verification on aggregated signatures for a given number of authorities. In particular, Sui uses the minSig BLS mode, which keeps signatures smaller than public keys: each individual public key is 96 bytes, while the signature is 48 bytes. The latter is important as typically validators register their keys once at the beginning of each epoch and then they continuously sign transactions; thus, Sui optimizes on minimum signature size.
 
 As with the BLS scheme, you can aggregate independent signatures resulting in a single BLS signature payload. Sui also accompanies the aggregated signature with a bitmap to denote which of the validators signed. This effectively reduces the authorities signature size from (2f + 1) × `BLS_sig` size to just 1 `BLS_sig` payload. This has significant network cost benefits resulting in compressed transaction certificates independently on the validators set size.
 
@@ -305,11 +317,13 @@ import { SuiGrpcClient } from '@mysten/sui/grpc';
 import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
 import { Secp256k1Keypair } from '@mysten/sui/keypairs/secp256k1';
 import { Secp256r1Keypair } from '@mysten/sui/keypairs/secp256r1';
+import { MLDSA65Keypair } from '@mysten/sui/keypairs/mldsa65';
 import { Transaction } from '@mysten/sui/transactions';
 
 const kp_rand_0 = new Ed25519Keypair();
 const kp_rand_1 = new Secp256k1Keypair();
 const kp_rand_2 = new Secp256r1Keypair();
+const kp_rand_3 = new MLDSA65Keypair();
 
 const kp_import_0 = Ed25519Keypair.fromSecretKey(
 	fromHex('0xd463e11c7915945e86ac2b72d88b8190cfad8ff7b48e7eb892c275a5cf0a3e82'),
@@ -320,15 +334,20 @@ const kp_import_1 = Secp256k1Keypair.fromSecretKey(
 const kp_import_2 = Secp256r1Keypair.fromSecretKey(
 	fromHex('0xd463e11c7915945e86ac2b72d88b8190cfad8ff7b48e7eb892c275a5cf0a3e82'),
 );
+const kp_import_3 = MLDSA65Keypair.fromSecretKey(
+	fromHex('0xd463e11c7915945e86ac2b72d88b8190cfad8ff7b48e7eb892c275a5cf0a3e82'),
+);
 
 // $MNEMONICS refers to 12/15/18/21/24 words from the wordlist, for example, "retire skin goose will hurry this field stadium drastic label husband venture cruel toe wire". Refer to [Keys and Addresses](/develop/transactions/transaction-auth/auth-overview) for more.
 const kp_derive_0 = Ed25519Keypair.deriveKeypair('$MNEMONICS');
 const kp_derive_1 = Secp256k1Keypair.deriveKeypair('$MNEMONICS');
 const kp_derive_2 = Secp256r1Keypair.deriveKeypair('$MNEMONICS');
+const kp_derive_3 = MLDSA65Keypair.deriveKeypair('$MNEMONICS');
 
 const kp_derive_with_path_0 = Ed25519Keypair.deriveKeypair('$MNEMONICS', "m/44'/784'/1'/0'/0'");
 const kp_derive_with_path_1 = Secp256k1Keypair.deriveKeypair('$MNEMONICS', "m/54'/784'/1'/0/0");
 const kp_derive_with_path_2 = Secp256r1Keypair.deriveKeypair('$MNEMONICS', "m/74'/784'/1'/0/0");
+const kp_derive_with_path_3 = MLDSA65Keypair.deriveKeypair('$MNEMONICS', "m/94'/784'/1'/0'/0'");
 
 // replace `kp_rand_0` with the variable names above.
 const pk = kp_rand_0.getPublicKey();
@@ -411,6 +430,8 @@ There are various ways to instantiate a `SuiKeyPair` and to derive its public ke
 
 Next, sign transaction data constructed using an example programmable transaction with default gas coin, gas budget, and gas price. See [Building Programmable Transaction Blocks](/develop/transactions/ptbs/building-ptb) for more information.
 
+The following snippet assumes that `gas_coin` already holds a coin object that the sender owns and uses to pay for gas. The snippet does not show how to fetch that object.
+
 ```rust
     // construct an example programmable transaction.
     let pt = {
@@ -484,11 +505,10 @@ There are 3 ways to initialize a key:
 sui client new-address ed25519
 sui client new-address secp256k1
 sui client new-address secp256r1
+sui client new-address mldsa65
 
-# import the 32-byte private key to keystore.
-sui keytool import "0xd463e11c7915945e86ac2b72d88b8190cfad8ff7b48e7eb892c275a5cf0a3e82" ed25519
-sui keytool import "0xd463e11c7915945e86ac2b72d88b8190cfad8ff7b48e7eb892c275a5cf0a3e82" secp256k1
-sui keytool import "0xd463e11c7915945e86ac2b72d88b8190cfad8ff7b48e7eb892c275a5cf0a3e82" secp256r1
+# import a Bech32 private key that starts with `suiprivkey`. Convert a hex private key with `sui keytool convert` first.
+sui keytool import "$SUI_PRIVATE_KEY" ed25519
 
 # import the mnemonics (recovery phrase) with derivation path to keystore.
 # $MNEMONICS refers to 12/15/18/21/24 words from the wordlist, for example, "retire skin goose will hurry this field stadium drastic label husband venture cruel toe wire". Refer to [Keys and Addresses](/develop/transactions/transaction-auth/auth-overview) for more.
@@ -496,11 +516,12 @@ sui keytool import "0xd463e11c7915945e86ac2b72d88b8190cfad8ff7b48e7eb892c275a5cf
 sui keytool import "$MNEMONICS" ed25519
 sui keytool import "$MNEMONICS" secp256k1
 sui keytool import "$MNEMONICS" secp256r1
+sui keytool import "$MNEMONICS" mldsa65
 ```
 
 Create a transfer transaction in the CLI. Set the `$SUI_ADDRESS` to the one corresponding to the key pair used to sign. `$GAS_COIN_ID` refers to the ID of an object that the sender owns and uses as gas. `$GAS_BUDGET` refers to the budget used to execute transaction. Then sign with the private key corresponding to the sender address. `$MNEMONICS` refers to 12, 15, 18, 21, or 24 words from the wordlist, for example, `retire skin goose will hurry this field stadium drastic label husband venture cruel toe wire`. Refer to [Keys and Addresses](/develop/transactions/transaction-auth/auth-overview) for more.
 
-`$TX_BYTES` refers to the serialized unsigned transaction produced by the `sui client ptb ... --serialize-unsigned-transaction` command, and `$SERIALIZED_SIGNATURE` refers to the signature produced by the `sui keytool sign` command. Set each variable from the output of the preceding command before running the next one.
+`$TX_BYTES` refers to the serialized unsigned transaction produced by the `sui client ptb ... --serialize-unsigned-transaction` command, and `$SERIALIZED_SIGNATURE` refers to the `suiSignature` value produced by the `sui keytool sign` command. For an ML-DSA-65 key, add `--json` to `sui keytool sign`, because the table output can shorten the signature. Set each variable from the output of the preceding command before running the next one.
 
 To find a value for `$SUI_ADDRESS`, run `sui keytool list`. To find a value for `$GAS_COIN_ID`, use the output of `sui client gas`, the first command in the following sequence.
 

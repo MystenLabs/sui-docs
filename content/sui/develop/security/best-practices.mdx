@@ -51,12 +51,70 @@ questions:
   - What are the main smart contract security risks on Sui?
   - How do I protect capabilities and coins in Move?
   - How should I handle oracle and offchain data safely?
+  - Is the Sui framework audited?
+  - Do I need a reentrancy guard in Move?
+  - Which firms audit Move smart contracts on Sui?
 answer: Overview of security best practices on Sui.
 ---
 
 To build securely on Sui, audit and govern your packages, enforce access control with capabilities, protect coin capabilities and keys, use onchain randomness safely, validate offchain data, and apply the specific practices for Seal and Nautilus.
 
 The following security best practices apply when you develop applications on Sui. These recommendations are not comprehensive for all application types, use cases, or architectures. Do your own research and get thorough audits for production applications.
+
+## What does Sui give you to build on? {#secure-foundations}
+
+Before you write any Move code, 2 things already reduce your attack surface: the Sui framework, which provides tokens, NFTs, marketplaces, and access lists you can use instead of writing your own, and the Move language, which removes several classes of exploit that Ethereum contracts must guard against by hand. Neither replaces an audit of your own code. For the security properties of the network itself, such as ownership checks and finality, see [Sui Security](/develop/sui-architecture/sui-security).
+
+### Why build on the Sui framework? {#sui-framework}
+
+The [Sui framework](/references/sui-framework-reference) is the set of system packages every Sui network publishes at fixed addresses: the Move standard library at `0x1`, the Sui framework at `0x2`, and the Sui system package at `0x3`. Its source is in [`crates/sui-framework/packages`](https://github.com/MystenLabs/sui/tree/mainnet/crates/sui-framework/packages) in the Sui repository. No publisher holds an `UpgradeCap` for these packages. They change only when the network moves to a new protocol version at an epoch boundary, and the `ChangeEpoch` system transaction writes the new package versions.
+
+Use the framework modules instead of writing your own logic for the same job:
+
+- **Fungible tokens:** `coin_registry` and `coin` for creating a currency, minting, burning, and supply models. See [Currency Standard](/onchain-finance/fungible-tokens/currency).
+- **Blocklists and pausing:** A regulated currency with `DenyCapV2` and the global pause switch. See [Regulated Currencies](/onchain-finance/fungible-tokens/regulated-tokens).
+- **NFT trading and royalties:** `kiosk` and `transfer_policy`. See [Kiosk](/onchain-finance/kiosk).
+- **Restricted spending:** `token` for closed-loop tokens with a `TokenPolicy`. See [Closed-Loop Token](/onchain-finance/closed-loop-token).
+- **Time:** The `Clock` object at `0x6`, instead of trusting a timestamp that a caller passes in.
+
+Sui Foundation publishes third-party audit reports for Sui components in the [`sui-foundation/security-audits`](https://github.com/sui-foundation/security-audits) repository. The reports that cover the framework and the Move execution layer include:
+
+- **Sui framework, Kiosk, and the Sui verifier and adapter, among other components:** OtterSec, January to May 2023 ([report](https://github.com/sui-foundation/security-audits/blob/main/docs/sui_misc_audit.pdf)).
+- **Move bytecode verifier and programmable transaction blocks:** Zellic, May 2023 ([report](https://github.com/sui-foundation/security-audits/blob/main/docs/Move%20and%20Sui%20Security%20Assessment%20-%20Zellic%20Audit%20Report.pdf)).
+- **Sui system package (`sui-system`) at Sui v0.33.0:** FYEO, June 2023 ([report](https://github.com/sui-foundation/security-audits/blob/main/docs/Mysten%20Labs%20-%20Security%20Assessment%20for%20the%20SUI%20Blockchain%20sui-system%20v1.0.pdf)).
+- **Move VM:** OtterSec, July 2025 ([report](https://github.com/sui-foundation/security-audits/blob/main/docs/mysten_move_vm_audit_final.pdf)).
+- **Sui adapter:** OtterSec, October 2025 ([report](https://github.com/sui-foundation/security-audits/blob/main/docs/mysten_sui_vm_audit_final.pdf)).
+- **Move VM rewrite:** Zellic, December 2025 ([report](https://github.com/sui-foundation/security-audits/blob/main/docs/VM%20Rewrite%20-%20Zellic%20Audit%20Report.pdf)).
+
+Each report covers the commits it names. The framework has changed in later protocol versions, so read a report's scope before you rely on it for a specific module.
+
+The 2023 framework report predates several modules this page recommends, including the Coin Registry (`coin_registry`), `DenyCapV2`, and closed-loop `token`.
+
+### Which EVM exploit classes does Move remove? {#move-safety}
+
+The following table lists common Ethereum exploit classes and the Move or Sui property that prevents each one:
+
+| **Exploit class on Ethereum** | **What prevents it on Sui** |
+| --- | --- |
+| Reentrancy | Move has no dynamic dispatch: every call names its target module at compile time, and there are no fallback functions or `delegatecall`. The bytecode verifier rejects modules whose dependencies form a cycle ([`cyclic_dependencies.rs`](https://github.com/MystenLabs/sui/blob/mainnet/external-crates/move/crates/move-bytecode-verifier/src/cyclic_dependencies.rs)), so a module you call cannot call back into yours. Transferring an object or sending funds runs no code on the recipient's side. |
+| Integer overflow and underflow | Addition, subtraction, multiplication, and casts to a smaller type abort the transaction when the result does not fit, instead of wrapping. Left shift (`<<`) is the exception: it silently discards the high bits that overflow without aborting, so check the value before you shift ([The Move Book](https://move-book.com/move-basics/primitive-types)). |
+| Duplicated or lost tokens | Abilities control what a value can do. `Coin<T>` has only `key` and `store`, and `Balance<T>` has only `store`, so the compiler rejects code that copies a coin or drops one without spending it. |
+| Spending someone else's assets | A transaction can use an address-owned object only if the owner signs it, and the protocol checks this before your code runs. See [What stops someone else from using my assets on Sui?](/develop/sui-architecture/sui-security#addresses-and-ownership) |
+| Proxy storage collisions and `delegatecall` bugs | Sui has no proxies. Package upgrades are native, and an upgrade must keep existing struct layouts and public function signatures. See [Which changes are compatible with a package upgrade?](/develop/publish-upgrade-packages/upgrade#which-changes-are-compatible-with-a-package-upgrade) |
+| Unprotected or front-run initializers | A module's `init` function runs exactly once, inside the transaction that publishes the package, and nothing can call it afterward ([Module Initializer](https://move-book.com/programmability/module-initializer)). |
+
+These properties do not prevent logic errors. A [programmable transaction block](/develop/transactions/ptbs/prog-txn-blocks) can call your public functions in any order and pass them any objects the sender can access, a shared object accepts calls from anyone unless your code checks authorization, and an unexpected abort can still deny service. The practices in the rest of this page address those risks.
+
+### Which firms have audited Move code on Sui? {#auditors}
+
+The following firms have published audit reports of Move code deployed on Sui. The list is not complete and is not an endorsement. Ask any firm for its recent Sui work before you engage it.
+
+| **Firm** | **Public Sui audit reports** |
+| --- | --- |
+| FYEO | [Sui system package](https://github.com/sui-foundation/security-audits/blob/main/docs/Mysten%20Labs%20-%20Security%20Assessment%20for%20the%20SUI%20Blockchain%20sui-system%20v1.0.pdf) (2023) |
+| MoveBit | [Cetus concentrated liquidity protocol on Sui](https://github.com/movebit/Sampled-Audit-Reports/blob/main/reports/Cetus-Concentrated-Liquidity-Protocol-Sui-Contract-Audit-Report.pdf) (2023), with more in the [MoveBit sampled reports](https://github.com/movebit/Sampled-Audit-Reports) repository |
+| OtterSec | [Sui framework and Kiosk](https://github.com/sui-foundation/security-audits/blob/main/docs/sui_misc_audit.pdf) (2023), [DeepBook v3](https://github.com/sui-foundation/security-audits/blob/main/docs/mysten_deepbook_audit_final.pdf) (2024), [Walrus contracts](https://github.com/sui-foundation/security-audits/blob/main/docs/mysten_walrus_contracts_audit_final.pdf) (2025) |
+| Zellic | [DeepBook](https://github.com/sui-foundation/security-audits/blob/main/docs/DeepBook%20-%20Zellic%20Audit%20Report.pdf) (2023), [Sui Bridge v1](https://github.com/sui-foundation/security-audits/blob/main/docs/Sui_Bridge_v1_Zellic.pdf) (2024), [DeepBook Margin](https://github.com/sui-foundation/security-audits/blob/main/docs/Deepbook%20Margin%20-%20Zellic%20Audit%20Report.pdf) (2025) |
 
 ## What are the main smart contract security risks on Sui?
 
@@ -86,7 +144,7 @@ Move's type system, resource model, bytecode verifier, and checked arithmetic re
 
 #### Validate invariants and object relationships
 
-Many Sui bugs use a valid object in the wrong relationship. Inside every privileged function, validate amounts, object IDs, dynamic field keys, ownership expectations, and the relationships between objects, such as a capability matching the object it governs. Check zero and overflow edge cases even though Move arithmetic is checked, because an unexpected abort can still be a denial of service.
+Many Sui bugs use a valid object in the wrong relationship. Inside every privileged function, validate amounts, object IDs, dynamic field keys, ownership expectations, and the relationships between objects, such as a capability matching the object it governs. Check zero and overflow edge cases. Move aborts when `+`, `-`, or `*` overflows, and an unexpected abort can still be a denial of service. Left shift (`<<`) does not abort and silently drops the high bits, so check the value before you shift.
 
 #### Emit events for privileged actions
 
@@ -98,11 +156,11 @@ The following practices prevent callers from influencing or selectively rejectin
 
 #### Limit what follows a random call in a PTB
 
-Sui restricts which commands can follow a `MoveCall` that consumes `Random` in the same [programmable transaction block](/develop/transactions/ptbs/prog-txn-blocks) (PTB). Do not depend on post-random commands other than the allowed object transfers and coin merges. This prevents `test-and-abort` attacks, where an attacker inspects the result and aborts the transaction if the outcome is unfavorable. Sui rejects any command other than `TransferObjects` or `MergeCoins` after the random call with the `PostRandomCommandRestrictions` error. For the full rules, see [Commands allowed after using Random](#commands-allowed-after-using-random).
+Sui restricts which commands can follow a `MoveCall` that consumes `Random` in the same [programmable transaction block](/develop/transactions/ptbs/prog-txn-blocks) (PTB). Do not depend on post-random commands other than the allowed object transfers and coin merges. This prevents `test-and-abort` attacks, where an attacker inspects the result and aborts the transaction if the outcome is unfavorable. Sui rejects any command other than `TransferObjects` or `MergeCoins` after the random call with the `PostRandomCommandRestrictions` error. For the full rules, see [Why does a transaction fail with `PostRandomCommandRestrictions`?](#commands-allowed-after-using-random)
 
 #### Mark randomness-consuming functions as private `entry`
 
-Declare functions that consume randomness as private `entry` functions. A transaction can call a private `entry` function directly, but another Move module cannot, which prevents other modules from composing your randomness-consuming function into a larger call that enables a test-and-abort attack. This is not optional: the Move compiler enforces it by rejecting `public` functions that take `Random` or `RandomGenerator` as an argument.
+Declare functions that consume randomness as private `entry` functions. A transaction can call a private `entry` function directly, but another Move module cannot, which prevents other modules from composing your randomness-consuming function into a larger call that enables a test-and-abort attack. The Move compiler's `public_random` lint warns when a `public` function takes `Random` or `RandomGenerator` as an argument. To resolve the warning, declare the function as a private `entry` function.
 
 #### Never accept `RandomGenerator` as a parameter
 
@@ -306,6 +364,6 @@ Sui maintains its security properties as long as more than 2/3 of validators by 
 
 Every transaction and object on Sui is public and auditable, so anyone can inspect the activity of an address. To protect user privacy, consider using multiple addresses to separate unrelated activity.
 
-## Commands allowed after using Random
+## Why does a transaction fail with `PostRandomCommandRestrictions`? {#commands-allowed-after-using-random}
 
 After a command uses the `Random` object as an input, every later command in the same PTB must be a `TransferObjects` or a `MergeCoins` command. Sui's transaction input validation rejects any other command after that point, such as another `MoveCall`, `SplitCoins`, or `MakeMoveVec`, with the `PostRandomCommandRestrictions` error. Commands that come before the first use of `Random` have no such restriction. A transaction that uses `Random` also fails with `randomness is not enabled on this network` if the network's protocol configuration does not enable the random beacon.

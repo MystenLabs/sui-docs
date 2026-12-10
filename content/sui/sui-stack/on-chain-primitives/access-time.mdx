@@ -73,7 +73,7 @@ Timestamps from `sui::clock::Clock` follow two rules:
 
 Any transaction that requires access to `sui::clock::Clock` must go through consensus because the only available instance is a shared object. As a result, this technique is not suitable for transactions that must use the single-owner fastpath. See [Epoch timestamps](#epoch-timestamps) for a single-owner-compatible source of timestamps.
 
-Transactions that use this workflow must accept it as an immutable reference, not a mutable reference or value. This prevents contention, as transactions that access `sui::clock::Clock` can only read it, so they do not need sequencing relative to each other. Validators refuse to sign transactions that do not meet this requirement. Packages that include entry functions that accept `sui::clock::Clock` or `&mut Clock` fail to publish.
+Transactions that use this workflow must accept it as an immutable reference, not a mutable reference or value. This prevents contention, as transactions that access `sui::clock::Clock` can only read it, so they do not need sequencing relative to each other. Validators refuse to sign transactions that do not meet this requirement. Packages that include entry functions that accept `sui::clock::Clock` by value (`Clock`) or as a mutable reference (`&mut Clock`) fail to publish.
 
 The following functions test `sui::clock::Clock`-dependent code by manually creating a `Clock` object and manipulating its timestamp. This is only possible in test code:
 
@@ -104,3 +104,13 @@ Tests based on `sui::test_scenario` can use `later_epoch` to exercise time-sensi
 <ImportContent source="crates/sui-framework/packages/sui-framework/sources/test/test_scenario.move" mode="code" fun="later_epoch" noComments />
 
 `later_epoch` behaves like `sui::test_scenario::next_epoch` as it finishes the current transaction and epoch in the test scenario, but also increments the timestamp by `delta_ms` milliseconds to simulate the progress of time.
+
+## Timestamps in programmable transaction blocks
+
+A [programmable transaction block (PTB)](/develop/transactions/ptbs/prog-txn-blocks) is a single transaction, so every command in it reads the same `Clock` timestamp. This is the same behavior as the within-a-transaction rule. Only a system transaction sets the `Clock`, once each time consensus commits a schedule. Move calls can read the `Clock` only through an immutable reference (`&Clock`). As a result, no command in the block can change the value that a later command reads.
+
+## How do I check whether `sui::clock::borrow` is available?
+
+Protocol version 142 adds `sui::clock::borrow`. Each network upgrades its protocol version independently, so check the version of the network you target before you rely on the function.
+
+To find the protocol version a network currently runs, send a gRPC `GetProtocolConfigRequest` to a full node of that network without setting `version`. The node answers with the config for the current protocol version, which it reads from the system state, and the response includes the `protocol_version` field. If the network reports 142 or higher, `sui::clock::borrow` is available. A request for a version higher than the current one returns an error, because that version has not run on the chain yet.

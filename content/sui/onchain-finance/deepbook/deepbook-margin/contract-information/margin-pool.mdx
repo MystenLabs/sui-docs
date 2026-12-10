@@ -273,7 +273,7 @@ The system emits this event when you withdraw protocol fees.
 </details>
 
 <details>
-<summary>`ProtocolFeesIncreased`</summary>
+<summary>`ProtocolFeesIncreasedEvent`</summary>
 
 The system emits this event when it accrues protocol fees from interest payments.
 
@@ -295,3 +295,9 @@ Margin traders do not supply a `SupplierCap`. They borrow through a `MarginManag
 2. Call `client.deepbook.marginManager.borrowQuote(managerKey, amount)`. The contract rejects the borrow unless the resulting risk ratio stays at or above the pool's Min Borrow Risk Ratio, so size the borrow from the pool's risk parameters.
 3. Place orders through `client.deepbook.poolProxy.placeLimitOrder`, which keeps the borrow and the trade bound to the `MarginManager`.
 4. Call `client.deepbook.marginManager.repayQuote(managerKey, amount)` to repay the debt plus accrued interest. Pass an amount to repay part of the debt, or `undefined` to repay the full outstanding balance.
+
+## How does the min borrow risk ratio differ from `min_borrow`?
+
+The min borrow risk ratio (`minBorrowRiskRatio` in the SDK) is the lowest risk ratio a `MarginManager` can hold after a borrow. It is a different parameter from `min_borrow`, which sets the smallest borrow amount in the margin pool. The `MarginRegistry` stores this threshold per pool, and the margin admin (the `MarginAdminCap` holder) can change it with `update_risk_params`, so read it onchain with `getMinBorrowRiskRatio(poolKey)` instead of hardcoding it. The thresholds always satisfy `liquidationRiskRatio < minBorrowRiskRatio < minWithdrawRiskRatio`.
+
+`getMarginManagerState` returns your current risk ratio. It values your collateral and debt through the pool's Pyth oracles, so the ratio moves with prices and drifts down as interest accrues on your debt.
