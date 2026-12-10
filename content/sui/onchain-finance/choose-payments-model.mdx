@@ -88,7 +88,8 @@ In Payment Kit, a `PaymentRegistry` records each payment that it processes and r
 - If you need receipts or duplicate prevention, use [Payment Kit](#payment-kit), then choose a processing mode:
   - If you need duplicate prevention, or compliance, accounting, or retry safety requires payment history, use registry payments.
   - If an external system already tracks payments, you need no duplicate prevention, and you want lower gas cost, use ephemeral payments.
-- Then pick a [gas strategy](#gas-strategies). Each model works with any gas strategy.
+- If you want a payment processor to run checkout and settle stablecoin payments as fiat, use [Stripe](#stripe) instead of an onchain integration.
+- If you use a basic transfer or Payment Kit, pick a [gas strategy](#gas-strategies). Both work with any gas strategy.
 
 ## Basic transfer
 
@@ -166,6 +167,12 @@ Percent-encode every parameter value according to RFC 3986. The `amount` value i
 Verify the receiver, amount, coin type, and package ID against your own expected values rather than trusting client-supplied or URI-supplied data, and confirm payment against onchain receipts and events rather than client state. For broader guidance, see [Security Best Practices](/develop/security/best-practices).
 
 :::
+
+## Stripe {#stripe}
+
+If you already process payments with Stripe, you can accept stablecoins on Sui through Stripe's crypto payment method instead of building an onchain integration. Stripe's [June 24, 2026 changelog entry](https://docs.stripe.com/changelog/dahlia/2026-06-24/sui-network-and-usdsui-token-support) adds the Sui network and the USDsui token to that payment method, although the accepted-token list on Stripe's stablecoin payments page does not yet name Sui. The customer pays from their own wallet on a Stripe-hosted page, and Stripe settles the payment as fiat in your Stripe balance, so funds never reach a Sui address you control. Stripe also limits which business locations can accept stablecoin payments.
+
+Choose Stripe for fiat settlement and a hosted checkout. Choose a basic transfer or Payment Kit to receive the stablecoin onchain or to compose the payment with other Move calls. See [Accept Stablecoin Payments on Sui with Stripe](/onchain-finance/stripe-stablecoin-payments).
 
 ## Common payment pitfalls
 
@@ -253,7 +260,7 @@ Submit dual-signed transactions directly to a full node rather than through the 
 
 ## Gasless stablecoin minimum transfer amounts
 
-On Mainnet, the protocol sets the gasless minimum per token type in base units: each allowlisted stablecoin (USDC, USDSUI, SUI_USDE, USDY, FDUSD, AUSD, and USDB) has a minimum of `10_000` base units. All listed tokens have 6 decimals, so the minimum equals $0.01 of each stablecoin. The check applies to the net amount each recipient receives per token type in the transaction. A transfer below the minimum fails with an error of the form `Gasless transfer of {net_amount} to {recipient} is below minimum {min_amount} for token type {token_type}`.
+On Mainnet, the protocol sets the gasless minimum per token type in base units: each stablecoin on the gasless allowlist has a minimum of `10_000` base units. These tokens all have 6 decimals, so the minimum equals $0.01 of each stablecoin. The check applies to the net amount each recipient receives per token type in the transaction. A transfer below the minimum fails with an error of the form `Gasless transfer of {net_amount} to {recipient} is below minimum {min_amount} for token type {token_type}`.
 
 ## Choose `balance::send_funds` or `coin::send_funds`
 

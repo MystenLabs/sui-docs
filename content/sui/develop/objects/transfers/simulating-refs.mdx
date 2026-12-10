@@ -102,9 +102,9 @@ fun do_something(manager: &AssetManager) {
 }
 ```
 
-The 2 functions in `do_something` are not valid within a PTB, however, because PTBs do not support a reference returned by a function and passed to another function.
+Before protocol version 140, the 2 functions in `do_something` were not valid within a PTB, because a PTB could not pass a reference returned by one Move call into a later command.
 
-To make this operation valid within a PTB, you need to include functionality from the borrow module. Consequently, you could change the `another_module` code to the following:
+On those earlier versions, you needed functionality from the borrow module to make this operation valid within a PTB. You could change the `another_module` code to the following:
 
 ```move
 module another_module {
@@ -150,9 +150,9 @@ Using a `Referent` is a very explicit and intrusive change. Take this into consi
 
 :::
 
-Support for references in a PTB is planned, which is a much more natural and proper pattern for APIs.
+Passing references between PTB commands is a more natural pattern for APIs than the borrow module.
 
-You must consider the implications of using the borrow module and whether you have a mechanism to later move to a more natural, reference pattern.
+If you already use the borrow module, consider moving to the reference pattern now that PTBs support it.
 
 Finally, the `Referent` model forces the usage of a mutable reference and returns an object by value. Both have significant implications when designing an API. You must be careful in what logic your modules provide and how objects are exposed.
 
@@ -190,4 +190,17 @@ tx.moveCall({
     arguments: [ assetManager, asset, borrow ],
 });
 ...
+```
+
+## What happens if you do not return the borrowed object?
+
+`Borrow` declares no abilities, so a PTB cannot store, drop, or transfer it. The only way to finish the transaction is to pass it to `return_asset`, which calls `borrow::put_back`. If no command consumes the `Borrow`, the transaction fails with an `UnusedValueWithoutDrop` execution error, and none of its commands take effect.
+
+`put_back` also checks what you return. It aborts with `EWrongValue` if the object ID does not match the borrowed object, and with `EWrongBorrow` if the `Borrow` belongs to a different `Referent`:
+
+```move
+/// The `Borrow` does not match the `Referent`.
+const EWrongBorrow: u64 = 0;
+/// An attempt to swap the `Referent.value` with another object of the same type.
+const EWrongValue: u64 = 1;
 ```
