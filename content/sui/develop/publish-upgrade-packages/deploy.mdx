@@ -133,3 +133,13 @@ The multisig publish workflow runs in this order:
 3. The `[move].toolchain-version` field in the legacy `Move.lock`, for packages that older releases published (roughly v1.23 to v1.62).
 
 Releases before v1.23 record no toolchain version. For those packages, verification fails and asks you for `--toolchain-version`. The command verifies only the root package. To verify a dependency, run the command again against that dependency's source.
+
+## How do I combine multisig signatures?
+
+To combine the collected signatures, run `sui keytool multi-sig-combine-partial-sig --sigs <SIGS> --pks <PKS> --weights <WEIGHTS> --threshold <THRESHOLD>`. Pass the participating signatures (`flag || sig || pk` encoded in Base64), the threshold, and every public key and weight that define the multisig address. The command returns a valid multisig signature and its sender address. Use that signature when you submit the transaction with `sui client execute-signed-tx`. You can pass the signatures in any order. The sum of the weights of the signatures must be greater than or equal to the threshold.
+
+## What is `Published.toml`?
+
+`Published.toml` is the publication file that the Sui CLI keeps in your package root directory, next to `Move.toml`. It stores the addresses and metadata for your package's publications in each environment, such as the `published-at` address. The CLI also stores the upgrade capability in this file automatically. When the file contains it, you don't need to pass the upgrade capability on the command line, although you still can.
+
+If your project uses the legacy `Move.lock` format, the newer CLI converts the lockfile and moves the published addresses into `Published.toml` the first time you run it.

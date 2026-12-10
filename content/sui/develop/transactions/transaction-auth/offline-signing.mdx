@@ -192,3 +192,7 @@ encoded = base64(bytes([0x00]) + signature + public_key)
 | Proof of possession| `[5, 0, 0]` | Validator registration.    |
 
 The prefix exists for domain separation: it prevents a signature over a personal message from being reused as a transaction signature.
+
+## How do I combine offline multisig signatures?
+
+For a multisig address, each signer signs the same transaction bytes offline with their own key. Each signer produces a standard `flag || sig || pk` signature. Collect these signatures on one machine and combine them with the multisig public key into a single multisig signature. You can collect the signatures in any order, because Sui stores them in the order of the public keys in the multisig public key. Each public key can contribute only one signature, and a multisig public key holds at most 10 keys. The combined signature is the multisig flag `0x03` followed by the BCS bytes of the `MultiSig` struct. Sui checks every member signature against the same intent message digest. If any member signature is invalid, Sui rejects the whole multisig signature. Otherwise, Sui accepts it when the total weight of the signers reaches the threshold.
