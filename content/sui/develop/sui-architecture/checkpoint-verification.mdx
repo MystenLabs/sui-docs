@@ -92,4 +92,21 @@ The `sui-light-client` tool automates the committee-tracking part of this proces
 $ sui-light-client --config mainnet.yaml sync
 ```
 
-In this command, `mainnet.yaml` is the light client configuration file. The sync runs in 2 steps. First, it downloads the end-of-epoch checkpoint numbers into the `checkpoints.yaml` file, which must be present in the checkpoint summaries directory. Then it downloads the corresponding checkpoint summaries. Run `sync` regularly to pick up new checkpoints.
+In this command, `mainnet.yaml` is the light client configuration file. The sync runs in 2 steps. First, it downloads the end-of-epoch checkpoint numbers into the `checkpoints.yaml` file in the checkpoint summaries directory. Then it downloads the corresponding checkpoint summaries. Run `sync` regularly to pick up new checkpoints.
+
+## What does the light client configuration file contain?
+
+The light client configuration file is YAML and contains these fields:
+
+- `full_node_url`: URL of a full node, for example `https://fullnode.mainnet.sui.io:443`.
+- `checkpoint_summary_dir`: directory that caches checkpoint summaries. The directory must already exist and hold the genesis blob.
+- `genesis_filename`: name of the genesis blob inside that directory, for example `genesis.blob`.
+- `object_store_url`: URL of the checkpoint object store, for example `https://checkpoints.mainnet.sui.io`.
+- `graphql_url`: optional GraphQL endpoint, for example `https://sui-mainnet.mystenlabs.com/graphql`.
+- `archive_store_config`: optional archive store settings, for example the `mysten-mainnet-archives` S3 bucket.
+
+The `sui-light-client` crate includes ready-made `mainnet.yaml` and `testnet.yaml` files that you can use as a reference.
+
+## How does `sync` build the `checkpoints.yaml` file?
+
+The `checkpoints.yaml` file does not need to exist before the first run. `sync` fetches end-of-epoch checkpoint numbers from the checkpoint object store at `object_store_url` and, when you set `graphql_url`, from GraphQL. It merges both lists and writes the result to `checkpoints.yaml`, creating the file or replacing its earlier content. The GraphQL source only extends an existing, non-empty list in `checkpoints.yaml`, so on a first run without the file, only the checkpoint object store contributes checkpoint numbers. If neither source returns any checkpoints, `sync` fails with `Could not retrieve any checkpoints from configured sources`.
