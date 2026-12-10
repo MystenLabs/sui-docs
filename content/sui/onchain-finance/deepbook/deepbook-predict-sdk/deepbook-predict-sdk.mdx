@@ -41,11 +41,11 @@ questions:
   - What do the predict, account, and sessions subpaths of @mysten/deepbook-v3 export?
   - How do I handle errors and decode receipts from the DeepBook Predict SDK?
 answer: >-
-  Install @mysten/deepbook-v3 version 2.13.0 or later with the @mysten/sui
-  peer dependency it names, 2.39.1 or later, then register the Predict client
-  with client.$extend(predict({ network })). Version 2.13.0 is the first that
-  targets Predict protocol version 5 and Sessions protocol version 4 on both
-  networks. The client exposes transaction
+  Install @mysten/deepbook-v3 with the @mysten/sui peer dependency it names,
+  then register the Predict client with client.$extend(predict({ network })).
+  Mainnet needs version 2.13.0 or later, which requires @mysten/sui 2.39.1 or
+  later. Testnet needs version 3.2.0 or later, which requires @mysten/sui
+  3.1.1 or later. The client exposes transaction
   builders that return unsigned transactions, reads that simulate against a
   full node with no indexer, and pure decoders that turn an execution result's
   events into typed receipts. The SDK throws PredictInputError for input it
@@ -59,7 +59,7 @@ The DeepBook Predict SDK builds every Predict transaction, reads live Predict st
 
 ## How do I install the Predict SDK? {#install}
 
-Install `@mysten/deepbook-v3` version 2.13.0 or later from [npm](https://www.npmjs.com/package/@mysten/deepbook-v3), together with the `@mysten/sui` peer dependency at the version that release names: version 2.13 requires `@mysten/sui` 2.39.1 or later, and version 3.0 and later of `@mysten/deepbook-v3` require `@mysten/sui` 3.0 or later. The package requires Node.js 22 or later. Version 2.13.0 is the first release that targets Predict protocol version 5, `deepbook_predict_orders` version 2, and Sessions protocol version 4 on both networks, as [Create the client](#client) explains.
+Install `@mysten/deepbook-v3` from [npm](https://www.npmjs.com/package/@mysten/deepbook-v3), together with the `@mysten/sui` peer dependency at the version that release names. Mainnet needs version 2.13.0 or later, and Testnet needs version 3.2.0 or later, as [Create the client](#client) explains. Version 2.13 requires `@mysten/sui` 2.39.1 or later, version 3.0 requires `@mysten/sui` 3.0 or later, and version 3.2 requires `@mysten/sui` 3.1.1 or later. The package requires Node.js 22 or later.
 
 ```sh npm2yarn
 npm install @mysten/deepbook-v3 @mysten/sui
@@ -105,7 +105,7 @@ The Predict client exposes 3 groups of members:
 
 The client also carries `wrapperIdFor(owner)`, which [Predict Accounts SDK](/onchain-finance/deepbook/deepbook-predict-sdk/accounts) covers, `queueIdFor(marketId)`, which derives a market's queue ID, and `cfg`, the `PredictConfig` that the client uses.
 
-Both networks run Predict protocol version 5, where every mint and early sell is a queued order placed with `tx.enqueuePlan` and the other `enqueue*` builders, and `tx.mint`, its siblings, and `tx.claimSettled` always abort. Testnet works from version 2.10.0, the first release whose Testnet call targets compile Predict version 5, `deepbook_predict_orders` version 2, and Sessions version 4, and Mainnet needs version 2.13.0 or later. Version 2.12.0 resolves Mainnet's Predict version 5 and `deepbook_predict_orders` version 2 but still Sessions version 3, and earlier releases also resolve Predict protocol version 4 and `deepbook_predict_orders` version 1. The watermarks of 5, 2, and 4 retire those versions, so every version-gated call such a release builds there aborts with `EPackageVersionDisabled`. `packages.predictCurrentVersion` and `packages.predictOrdersCurrentVersion` record the versions each network's call targets compile, and `packages.accountLatest` is the account call target, because a transaction cannot call an account version older than the one Predict links. `client.predict.read.executionMode()` reports `'delayed'` once the configuration records the deployment. [Predict Positions SDK](/onchain-finance/deepbook/deepbook-predict-sdk/positions#queued-orders) covers the queued path.
+Mainnet runs Predict protocol version 5 and Testnet version 6. On both, every mint and early sell is a queued order placed with `tx.enqueuePlan` and the other `enqueue*` builders, and `tx.mint`, its siblings, and `tx.claimSettled` always abort. Testnet's watermarks of 6 for Predict, 3 for `deepbook_predict_orders`, and 5 for Sessions retire every earlier version, so Testnet needs version 3.2.0 or later, the first release whose Testnet call targets compile Predict version 6 and `deepbook_predict_orders` version 3. Mainnet needs version 2.13.0 or later. Version 2.12.0 resolves Mainnet's Predict version 5 and `deepbook_predict_orders` version 2 but still Sessions version 3, and earlier releases also resolve Predict protocol version 4 and `deepbook_predict_orders` version 1. The watermarks of 5, 2, and 4 retire those versions, so every version-gated call such a release builds there aborts with `EPackageVersionDisabled`. `packages.predictCurrentVersion` and `packages.predictOrdersCurrentVersion` record the versions each network's call targets compile, and `packages.accountLatest` is the account call target, because a transaction cannot call an account version older than the one Predict links. `client.predict.read.executionMode()` reports `'delayed'` once the configuration records the deployment. [Predict Positions SDK](/onchain-finance/deepbook/deepbook-predict-sdk/positions#queued-orders) covers the queued path.
 
 ## Configuration {#configuration}
 
@@ -289,7 +289,7 @@ The following table lists every decoder, the event it reads, and the page that d
 
 ## Compose your own transactions {#compose}
 
-Each `client.predict.tx` call creates and returns its own finished `Transaction`, so 2 facade calls cannot share 1 PTB. `tx.deposit` with `{ create: true }` is one composed flow the client builds: it creates, funds, and shares an account in a single PTB. To put a Predict call in a PTB with anything else, build that PTB yourself from what version 2.6.1 exports:
+Each `client.predict.tx` call creates and returns its own finished `Transaction`, so 2 facade calls cannot share 1 PTB. `tx.deposit` with `{ create: true }` is one composed flow the client builds: it creates, funds, and shares an account in a single PTB. To put a Predict call in a PTB with anything else, build that PTB yourself from what the `/predict` subpath exports:
 
 - `loadLivePricer(config, args)`: Adds the `expiry_market::load_live_pricer` command and returns its result, the market-bound `Pricer` that every live mint and live redeem borrows. The `/sessions` Predict wrappers take this result as their `pricer`.
 - `generateAuth(cfg)`: Adds the command that mints owner authority for the transaction sender, an `Auth` value that the next account-loading call in the same PTB must consume.
