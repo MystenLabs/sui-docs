@@ -24,8 +24,8 @@ keywords:
   - create_and_share_expiry_market_with_band
   - set_builder_fee_cap
   - set_template_fee_bands
-last_verified: 2026-11-17
-verified_against: deepbook-predict-mainnet 7b169bde; deepbook-predict-testnet 4d752fb8; deepbookv3 046ffd1e (predict protocol version 5 on both networks; Mainnet after its Version 5 cutover); Testnet cadence table and no_trade_window_ms re-read 2026-11-12 and its cadence terms 2026-11-13, at watermark 5, and Mainnet's cadence table, cadence terms, and no_trade_window_ms re-read 2026-11-17 at watermark 5 after its Version 5 cutover
+last_verified: 2026-12-10
+verified_against: deepbook-predict-mainnet 7b169bde; deepbook-predict-testnet 4d752fb8; deepbookv3 046ffd1e (predict protocol version 5 on Mainnet, after its Version 5 cutover); deepbookv3 53d2ebbe (predict protocol version 6 on Testnet, with its watermark, fee schedules, and registered underlyings read 2026-12-10); Testnet cadence table and no_trade_window_ms re-read 2026-11-12 and its cadence terms 2026-11-13, at watermark 5, and Mainnet's cadence table, cadence terms, and no_trade_window_ms re-read 2026-11-17 at watermark 5 after its Version 5 cutover
 goal:
   description: >-
     Reader can look up markets and cadence terms in the Predict Registry, and
@@ -146,7 +146,7 @@ Read the terms with the accessors rather than by field:
 	noComments
 />
 
-`cadence_enabled` reads no stored flag: a cadence counts as enabled exactly when its window size is greater than zero. Both deployments register one underlying, BTC. Each network's registry enables its own cadences. Both enable the 1m and 5m cadences, each with the same terms on both networks, and leave the 15m cadence disabled:
+`cadence_enabled` reads no stored flag: a cadence counts as enabled exactly when its window size is greater than zero. Mainnet registers one underlying, BTC, and Testnet registers 2, BTC and ETH. Each network's registry enables its own cadences. Both enable the 1m and 5m cadences, each with the same terms on both networks, and leave the 15m cadence disabled:
 
 | **Cadence** | **Enabled** | **`tick_size`** | **`admission_tick_size`** | **`max_expiry_allocation`** | **`initial_expiry_cash`** | **`window_size`** |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -387,6 +387,13 @@ Protocol version 5 adds 2 more, each version-gated and each stored as a dynamic 
 | `set_builder_fee_cap(config, admin_cap, cap, clock)` | Sets `builder_fee_cap`, the most a builder fee charges per contract, from `0` to `1000000000`, the whole 1 USDC payout, aborting with `config_constants::EInvalidBuilderFeeCap` outside that range. It defaults to `50000000`, 5 cents, until set. Admission reads it, so a change reaches the next order, and a pool flush does not block it. `builder_fee_cap` reads it. | `BuilderFeeCapUpdated` |
 | `set_template_fee_bands(config, admin_cap, bands, clock)` | Replaces the fee-band template with `bands`, flat `[low, high, multiplier]` triples in 1e9 scaling, aborting with `config_constants::EInvalidFeeBands` unless it holds at most 8 sorted, non-overlapping bands with `low < high <= 1000000000` and a multiplier from `1000000000` to `10000000000`. An empty vector clears it. Each market copies the template at creation, so a change reaches only later markets, and no public function returns a market's copy. | `FeeBandsUpdated` with the full table |
 
+Protocol version 6, which runs on Testnet, adds per-underlying fee schedules, stored as the dynamic fields `UnderlyingFeesKey` and `UnderlyingFeeBandsKey` keyed by Propbook underlying ID:
+
+| **Function** | **Effect** | **Event** |
+| --- | --- | --- |
+| `set_underlying_fees(config, admin_cap, propbook_underlying_id, base_fee, min_fee, expiry_fee_window_ms, expiry_fee_max_multiplier, fee_incentive_subsidy_rate, min_entry_probability, max_entry_probability, fee_bands, clock)` | Sets or replaces one underlying's own fee schedule. Markets created on it afterward snapshot these fee terms, entry band, and fee bands in place of the template's, and its subsidy rate applies at once to every mint on the underlying. Each value has its template setter's bounds, and an empty `fee_bands` means no bands. Version-gated, and aborts with `EUnderlyingFeesCutoverNotReached` until the watermark reaches 6. `fee_incentive_subsidy_rate_for(config, propbook_underlying_id)` reads the rate a market's mints use. | `UnderlyingFeesUpdated` |
+| `remove_underlying_fees(config, admin_cap, propbook_underlying_id, clock)` | Removes the schedule: the underlying's mints use the global subsidy rate at once, and later markets take the template again. Version-gated, and does nothing when the underlying has no schedule. | `UnderlyingFeesUpdated` with empty `fees` and `fee_bands`, only when a schedule existed |
+
 Protocol version 4 also retires the EWMA congestion penalty: `set_ewma_params` and `set_ewma_enabled` keep their signatures and abort with `EEwmaRetired`. The order-flow package's own policy lives on its `OrderDesk`, not on `ProtocolConfig`; see [The order-desk policy](/onchain-finance/deepbook/deepbook-predict/contract-information/predict).
 
 ## Errors
@@ -423,7 +430,7 @@ Abort codes restart at `0` in each module, so match a code together with the mod
 | `12` | `ECadencePeriodExists` | `add_cadence` with a period already in the table |
 | `13` | `ECadenceWindowBudgetExceeded` | `set_template_cadence_config` would raise the underlying's enabled window sizes above the pool's live-market cap of 24 |
 
-`deepbook_predict::protocol_config` raises 16 gate errors on protocol version 5. The registry's own functions reach only the first and the 2 version gates. The rest surface through the trade and flush calls that read the same object:
+`deepbook_predict::protocol_config` raises 16 gate errors on protocol version 5, and 17 on protocol version 6, which runs on Testnet. The registry's own functions reach only the first and the 2 version gates. The rest surface through the trade and flush calls that read the same object:
 
 | **Code** | **Name** | **Raised when** |
 | --- | --- | --- |
@@ -443,6 +450,7 @@ Abort codes restart at `0` in each module, so match a code together with the mod
 | `15` | `EOrderFlowNotAllowed` | An order-flow call came from a witness that is not allowlisted |
 | `16` | `EBuilderFeeCutoverNotReached` | An order named a builder before the watermark reached 5 |
 | `17` | `ESettledRedeemRetired` | `add_settled_redeem_keeper` or `remove_settled_redeem_keeper` ran. They always abort |
+| `18` | `EUnderlyingFeesCutoverNotReached` | Protocol version 6 only: `set_underlying_fees` ran before the watermark reached 6 |
 
 Codes `8` and `9` were the settled-redeem keeper allowlist errors through protocol version 4, and protocol version 5 no longer declares them.
 

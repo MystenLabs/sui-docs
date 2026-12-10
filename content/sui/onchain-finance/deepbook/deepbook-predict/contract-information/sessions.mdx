@@ -5,7 +5,7 @@ description: >-
   session key holds, granting and revoking grants on a canonical account,
   enumerating stored grants, and the Predict and DeepBook spot wrappers a
   session can call, including the queued-order wrappers, builder approvals,
-  and the spot pool allowlist of sessions protocol version 4.
+  and the spot pool allowlist that sessions protocol version 4 added.
 keywords:
   - deepbook predict sessions
   - session key
@@ -23,8 +23,8 @@ keywords:
   - allowed_pools
   - admin_allow_pool
   - EPoolNotAllowed
-last_verified: 2026-11-17
-verified_against: deepbookv3 046ffd1e (sessions protocol version 4 on both networks, linking predict protocol version 5; Mainnet after its Version 5 cutover); Testnet sessions v9 0x3bb8b2db read on chain as the latest of its family, Testnet SessionsConfig re-read 2026-11-12 at watermark 4 with a 7-pool spot allowlist, Mainnet sessions read 2026-11-16 at its fourth publish, recorded at deepbookv3 4869703f, and its SessionsConfig re-read 2026-11-17 after the Version 5 cutover at watermark 4 with a 25-pool spot allowlist, the same 25 pools that @mysten/deepbook-v3 2.13.0 lists for Mainnet; both DeepBook registries read for DeepbookCoreAccountApp; queued session example simulated on Testnet
+last_verified: 2026-12-10
+verified_against: deepbookv3 046ffd1e (sessions protocol version 4 on Mainnet, linking predict protocol version 5, after its Version 5 cutover); deepbookv3 53d2ebbe (sessions protocol version 5 on Testnet, linking predict protocol version 6, Testnet sessions v10 0x73dabcef read on chain 2026-12-10 as the latest of its family, with SessionsConfig at watermark 5); Testnet sessions v9 0x3bb8b2db read on chain as the latest of its family, Testnet SessionsConfig re-read 2026-11-12 at watermark 4 with a 7-pool spot allowlist, Mainnet sessions read 2026-11-16 at its fourth publish, recorded at deepbookv3 4869703f, and its SessionsConfig re-read 2026-11-17 after the Version 5 cutover at watermark 4 with a 25-pool spot allowlist, the same 25 pools that @mysten/deepbook-v3 2.13.0 lists for Mainnet; both DeepBook registries read for DeepbookCoreAccountApp; queued session example simulated on Testnet
 goal:
   description: >-
     Reader understands how much authority a DeepBook Predict session key holds,
@@ -66,11 +66,11 @@ The surface spans 2 modules:
 - `deepbook_sessions::sessions`: Grant storage, the lifecycle calls, and every trading wrapper ([source](https://github.com/MystenLabs/deepbookv3/blob/046ffd1e2af6ae511146a0fcb92f5eb8a7e843af/packages/sessions/sources/sessions.move)).
 - `deepbook_sessions::session_config`: The shared `SessionsConfig` object and the package version floor ([source](https://github.com/MystenLabs/deepbookv3/blob/046ffd1e2af6ae511146a0fcb92f5eb8a7e843af/packages/sessions/sources/session_config.move)).
 
-Sui Mainnet and Sui Testnet each run a separate deployment of the package, and the Move snippets on this page pin DeepBookV3 at `046ffd1e`. Both networks run `sessions` protocol version 4, which links Predict protocol version 5, keeps the [queued-order wrappers](#queued-wrappers) that protocol version 3 added, and adds [builder approvals](#queued-wrappers) and the [spot pool allowlist](#spot-wrappers). The immediate trade wrappers and the `redeem_settled` wrapper abort through Predict. Because of an upgrade, the package carries a call target and an original ID that differ, and the following table gives both. In TypeScript, `getSessionsConfig(network)` from `@mysten/deepbook-v3/sessions` returns the package call target and its original ID, the shared config, the account registry that authorizes the app, the Predict protocol config, and the 2 extra IDs the DeepBook spot wrappers take. Mainnet needs version 2.13.0 or later, as [DeepBook Predict SDK](/onchain-finance/deepbook/deepbook-predict-sdk#client) explains. The full tables are on [Contract Information](/onchain-finance/deepbook/deepbook-predict/contract-information#packages):
+Sui Mainnet and Sui Testnet each run a separate deployment of the package, and the Move snippets on this page pin DeepBookV3 at `046ffd1e`. Mainnet runs `sessions` protocol version 4, which links Predict protocol version 5, and Testnet runs `sessions` protocol version 5, which links Predict protocol version 6 and changes only the version constant. Both keep the [queued-order wrappers](#queued-wrappers) that protocol version 3 added, and adds [builder approvals](#queued-wrappers) and the [spot pool allowlist](#spot-wrappers). The immediate trade wrappers and the `redeem_settled` wrapper abort through Predict. Because of an upgrade, the package carries a call target and an original ID that differ, and the following table gives both. In TypeScript, `getSessionsConfig(network)` from `@mysten/deepbook-v3/sessions` returns the package call target and its original ID, the shared config, the account registry that authorizes the app, the Predict protocol config, and the 2 extra IDs the DeepBook spot wrappers take. Mainnet needs version 2.13.0 or later and Testnet version 3.2.0 or later, as [DeepBook Predict SDK](/onchain-finance/deepbook/deepbook-predict-sdk#client) explains. The full tables are on [Contract Information](/onchain-finance/deepbook/deepbook-predict/contract-information#packages):
 
 | **Object** | **Mainnet** | **Testnet** |
 |---|---|---|
-| `sessions` package, call target (`moveCall` target) | `0x6069298c3d0d2e435e6621a19669f66b242baeaaaed27365943d53dc6c1d9b42` | `0x3bb8b2db2727bcb401c922ea79456d2b454c149a7f67013c26499ccb00e6d951` |
+| `sessions` package, call target (`moveCall` target) | `0x6069298c3d0d2e435e6621a19669f66b242baeaaaed27365943d53dc6c1d9b42` | `0x73dabcef829b067b3095b2e91250d42948b67440dfb53eeda9e31ecb9c6a9c9c` |
 | `sessions` package, original ID (`SessionGrant` and dynamic-field key types) | `0x9a068beffa019ae756f4a6d2611e9899d3c6dd888812dd9eca87535d2ac55e2a` | `0x1908eee49d7a08d74a537d7f23766b363a145517fe0d3e0d85635d1682831ffd` |
 | `SessionsConfig` | `0xb2fba483748aac7508676020d4e691d68239b66f8bf7c5e7634dd1a76a329317` | `0xc096b97289821b27badfdf758d614bbbfa386f93d3faa409ecc1fcc6075d1186` |
 

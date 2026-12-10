@@ -43,8 +43,8 @@ answer: >-
   return a queue index, and a flush started by a PoolValuationCap holder freezes
   every market's pricer in one snapshot transaction, values each market in later
   transactions, and then fills both queues at that single frozen pool NAV.
-last_verified: 2026-11-17
-verified_against: deepbook-predict-mainnet 7b169bde; deepbook-predict-testnet 4d752fb8; deepbookv3 046ffd1e (predict protocol version 5 on both networks; Mainnet after its Version 5 cutover); Testnet FlushOperatorUpdated event read 2026-10-13; Testnet cadence terms re-read 2026-10-19; Testnet max_lp_pool_value re-read 2026-11-13, and Mainnet's re-read 2026-11-17 at 15,000 USDC after its Version 5 cutover; both networks' fee incentive live target and lifetime cap rates at 20 percent each, and both networks' cadence terms re-read after Mainnet's reopen; Testnet cadence terms re-read 2026-11-13 at 500 USDC on 1m and 1,000 USDC on 5m, and Mainnet's re-read 2026-11-17 at the same terms after its Version 5 cutover
+last_verified: 2026-12-10
+verified_against: deepbook-predict-mainnet 7b169bde; deepbook-predict-testnet 4d752fb8; deepbookv3 046ffd1e (predict protocol version 5 on Mainnet, after its Version 5 cutover); deepbookv3 53d2ebbe (predict protocol version 6 on Testnet, with both fee schedules' subsidy rates read 2026-12-10); Testnet FlushOperatorUpdated event read 2026-10-13; Testnet cadence terms re-read 2026-10-19; Testnet max_lp_pool_value re-read 2026-11-13, and Mainnet's re-read 2026-11-17 at 15,000 USDC after its Version 5 cutover; both networks' fee incentive live target and lifetime cap rates at 20 percent each, and both networks' cadence terms re-read after Mainnet's reopen; Testnet cadence terms re-read 2026-11-13 at 500 USDC on 1m and 1,000 USDC on 5m, and Mainnet's re-read 2026-11-17 at the same terms after its Version 5 cutover
 ---
 
 The Predict pool is the counterparty to every trade. Liquidity providers deposit USDC, receive PLP shares, and collectively back the payout liability of every active expiry. All of that capital sits in one shared object, `deepbook_predict::plp::PoolVault`.
@@ -611,7 +611,7 @@ You have 5 operations outside the ordinary supply and withdraw path:
 
 Protocol version 4 makes 3 incentive rates admin-set on `ProtocolConfig`, each read through its own getter:
 
-- **`fee_incentive_subsidy_rate`:** The share of each trading fee the subsidy covers, defaulting to 20 percent and bounded at 50 percent, so a trader always pays at least half of every trading fee. `protocol_config::set_fee_incentive_subsidy_rate` changes it.
+- **`fee_incentive_subsidy_rate`:** The share of each trading fee the subsidy covers, defaulting to 20 percent and bounded at 50 percent, so a trader always pays at least half of every trading fee. `protocol_config::set_fee_incentive_subsidy_rate` changes it. From protocol version 6, which runs on Testnet, an underlying with its own fee schedule uses that schedule's rate instead, and `fee_incentive_subsidy_rate_for` returns the rate a market's mints use.
 - **`fee_incentive_live_target_rate`:** The incentive balance a live market is topped up to, as a share of its `max_expiry_allocation`, defaulting to 2 percent. `set_fee_incentive_live_target_rate` changes it.
 - **`fee_incentive_lifetime_cap_rate`:** The most a market can receive over its life, as a share of its `max_expiry_allocation`, defaulting to 10 percent. It is a template value that each market snapshots when it registers with the pool, which emits `FeeIncentiveLifetimeCapSnapshotted`, and `set_template_fee_incentive_lifetime_cap_rate` changes it for later markets.
 
