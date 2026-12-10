@@ -163,7 +163,7 @@ Each Walrus blob has a corresponding `Blob` object on Sui. When your service upl
 
 The indexer monitors object changes in each checkpoint. When a `Metadata` dynamic field appears in the checkpoint output objects but not in the input objects, the field was just created. When it appears in both, it was mutated. When it appears only in the input objects, it was deleted or wrapped. The sequential pipeline commits each checkpoint atomically, so your database always reflects a consistent state.
 
-Your indexed rows store `blob_obj_id`, the ID of the Sui `Blob` object. A Walrus aggregator reads blob content directly from that object ID, so you do not need to resolve the `blob_id` from the `Blob` object contents first:
+Your indexed rows store `blob_obj_id`, the ID of the Sui `Blob` object. A Walrus aggregator might let you read blob content directly from that object ID, so you might not need to resolve the `blob_id` from the `Blob` object contents first. The following command shows one form of the request. The exact HTTP route depends on the Walrus version, so confirm it in [Reading Blobs with the HTTP API](https://docs.wal.app/docs/http-api/reading-blobs) before you use it:
 
 ```sh
 $ curl "$AGGREGATOR/v1/blobs/by-object-id/$BLOB_OBJ_ID" -o post.md
