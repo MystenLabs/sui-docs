@@ -64,6 +64,15 @@ The adapter exposes a single provider-neutral `Price`. A consumer that values co
 
 <ImportContent source="examples/oracle-adapter/move/sources/price_adapter.move" mode="code" struct="Price" />
 
+## What does normalization do to a Pyth price?
+
+Normalization does not rescale the price or convert it to a fixed-point type. The private `from_pyth_price` function reads the signed Pyth price and checks it:
+
+- A negative price aborts with `EPriceNegative` (code `1`).
+- A zero price aborts with `EZeroPrice` (code `2`).
+
+It then stores the positive magnitude as `mag` and splits the signed Pyth exponent into `expo_magnitude` and an `expo_negative` flag. It copies the confidence and the publish timestamp unchanged. The price a `Price` represents is `magnitude * 10^expo`, `conf` uses the same units as `mag`, and `timestamp` is the publish time in seconds.
+
 ## How do I read a price with a staleness bound?
 
 Pyth offers two readers that this page uses: `get_price_no_older_than`, which aborts if the feed is older than the bound you pass, and the unchecked `get_price_unsafe`, which does not gate on age. The primary reader delegates the staleness gate to Pyth's own `get_price_no_older_than`, then normalizes the result. A consumer picks the maximum age that suits it: the tightest freshness bound for a liquidation, because a liquidation acts on the price now, while a generous max-age is acceptable for a display, and the borrowing decision uses the same tight, checked read a liquidation does.
@@ -80,7 +89,7 @@ Pyth reports a price with a confidence interval. A wide interval means the sourc
 
 <ImportContent source="examples/oracle-adapter/move/sources/price_adapter.move" mode="code" fun="assert_confidence" />
 
-`assert_within_deviation` enforces the deviation bound against a reference price:
+`assert_within_deviation` enforces the deviation bound against a reference price; using a confidence and deviation bound together raises the cost of moving the price you act on:
 
 <ImportContent source="examples/oracle-adapter/move/sources/price_adapter.move" mode="code" fun="assert_within_deviation" />
 
@@ -101,6 +110,16 @@ A consumer gets a fresh price or a clear abort (a stale checked read aborts with
 ## How do I unit-test the guard branches?
 
 A Move test cannot mint a `PriceInfoObject`, so Testnet execution verifies the reads that touch one. Unit tests cover the guard logic and normalization on constructed prices, one test per branch: fresh and stale, confidence within and over the bound, deviation within and over, and a rejected negative and zero price.
+
+The suite in `tests/price_adapter_tests.move` contains these tests:
+
+- `is_fresh_within_bound` and `is_stale_beyond_bound`: call `is_fresh` with a 60-second bound on prices published 10 and 100 seconds before the test clock.
+- `assert_fresh_aborts_on_stale`: expects `EPriceStale`.
+- `confidence_within_bound_passes` and `confidence_blowout_aborts`: the second expects `EConfidenceTooWide`.
+- `deviation_within_bound_passes` and `deviation_beyond_bound_aborts`: the second expects `EPriceDeviates`.
+- `normalize_positive_price`, `normalize_rejects_negative`, and `normalize_rejects_zero`: the last 2 expect `EPriceNegative` and `EZeroPrice`.
+
+The guard tests build a `Price` with `pa::new_for_testing`, and the freshness tests set the clock with the `clock_at` helper. The normalization tests build a raw Pyth price with `pa::pyth_price_for_testing` and pass it to `pa::normalize_for_testing`.
 
 The `confidence_blowout_aborts` test in `tests/price_adapter_tests.move` covers the branch where confidence is over the bound:
 
