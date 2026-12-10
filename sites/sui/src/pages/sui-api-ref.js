@@ -17,11 +17,10 @@ export default function JsonRpc() {
             Legacy API removed
           </p>
           <p>
-            Sui Foundation disabled JSON-RPC on Mainnet full nodes the week of
-            July&nbsp;27,&nbsp;2026, and Sui no longer includes a JSON-RPC
-            server. This page is an archive of the JSON-RPC API as of Sui
-            1.81.1, the last Mainnet release whose full nodes served it. Use it
-            to identify the legacy methods your application still calls, not to
+            Sui Foundation&apos;s public Mainnet full nodes no longer serve
+            JSON-RPC, and Sui no longer includes a JSON-RPC server. This page
+            is an archive of the JSON-RPC API as of Sui 1.81.1, the last
+            Mainnet release whose full nodes served it. Use it to identify the legacy methods your application still calls, not to
             build new integrations. Call{" "}
             <a href="/develop/accessing-data/grpc">gRPC</a> or{" "}
             <a href="/develop/accessing-data/graphql/graphql-rpc">

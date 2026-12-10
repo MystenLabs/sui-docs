@@ -284,6 +284,7 @@ export default {
   onchainFinanceSidebar: [
       'onchain-finance',
       'onchain-finance/types-of-assets',
+      'onchain-finance/stablecoins',
       {
         type: 'category',
         label: 'Asset Custody',
@@ -338,6 +339,7 @@ export default {
             ],
           },
           'onchain-finance/fungible-tokens/regulated-tokens',
+          'onchain-finance/fungible-tokens/erc-3643-compliance-patterns',
           'onchain-finance/fungible-tokens/token-vesting-strategies',
           'onchain-finance/fungible-tokens/sui-bridging',
         ],
@@ -360,6 +362,7 @@ export default {
         items: [
           'onchain-finance/choose-payments-model',
           'onchain-finance/payment-kit',
+          'onchain-finance/stripe-stablecoin-payments',
           'onchain-finance/payment-intents',
           'onchain-finance/agent-payments',
           'onchain-finance/funding-wallets',
@@ -738,6 +741,7 @@ suiStackSidebar: [
         'sui-stack/nautilus/using-nautilus',
         'sui-stack/nautilus/customize-nautilus',
         'sui-stack/nautilus/nautilus-weather-oracle',
+        'sui-stack/nautilus/automation-offchain-compute',
         'sui-stack/nautilus/seal',
         'sui-stack/nautilus/community-dev-tools',
       ],

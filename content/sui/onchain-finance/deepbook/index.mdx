@@ -28,7 +28,7 @@ The current version, DeepBookV3, is a Move package on Sui Mainnet, and every int
 
 - **Move package dependency:** Depend on the DeepBookV3 Move package from your own Move module.
 - **TypeScript SDK composition:** Compose transactions with the TypeScript SDK (`@mysten/deepbook-v3`).
-- **Read-only market data:** Read market data without signing transactions.
+- **Read-only market data:** Query the DeepBookV3 Indexer or a Sui RPC endpoint to display prices, order books, or trade history without signing a transaction.
 
 See [Choose your integration model](/onchain-finance/deepbook/deepbookv3/deepbook#which-integration-model-should-i-choose) to compare the options.
 
@@ -39,3 +39,10 @@ import DocCardList from '@theme/DocCardList';
 Each card below links to a page in the DeepBook section.
 
 <DocCardList />
+
+## How does DeepBook support margin trading and prediction markets?
+
+Beyond spot trading on the order book, DeepBook adds these mechanisms:
+
+- **Margin trading:** You borrow funds against collateral in a margin manager. A pool supports margin only if the margin registry enables it, and each side of the pool (base and quote) borrows from a separate margin pool with its own interest rate and supply limits. The registry sets each pool's risk ratios. While you have an outstanding loan, a withdrawal must leave your risk ratio at or above the pool's minimum withdraw risk ratio, and a position whose risk ratio falls below the liquidation risk ratio can be liquidated.
+- **Prediction markets:** DeepBook Predict creates markets on a fixed cadence, and every market has an absolute expiry timestamp. Settlement is permissionless and unrewarded, so a market past its expiry stays unsettled until someone settles it.
