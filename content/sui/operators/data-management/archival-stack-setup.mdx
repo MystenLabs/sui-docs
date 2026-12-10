@@ -52,7 +52,8 @@ See [Archival Store and Service](/develop/accessing-data/archival-store) for mor
 
 ```mermaid
 graph LR
-    A[Sui Fullnode] --> B[sui-kvstore-alt]
+    A[GCS checkpoint bucket] -->|history| B[sui-kvstore-alt]
+    F[Sui full node] -->|live checkpoints| B
     B --> C[Bigtable]
     C --> D[sui-kv-rpc]
     D --> E[gRPC Clients]
@@ -190,6 +191,8 @@ sui-kvstore-alt \
     --remote-store-gcs mysten-mainnet-checkpoints-use4 \
     --streaming-url http://my-fullnode:9000
 ```
+
+In this command, `my-bigtable-instance` is the positional `<INSTANCE_ID>` argument. Replace it with your Bigtable instance ID.
 
 For Testnet, use `--chain testnet` with `--remote-store-gcs mysten-testnet-checkpoints-use4`.
 
@@ -364,7 +367,7 @@ Run `sui-kv-rpc --config-schema` to print the full JSON Schema with per-field do
 | Setting | Default | Description |
 |---------|---------|-------------|
 | `instance-id` | none | **Required.** Bigtable instance ID. |
-| `address` | `[::1]:8000` | gRPC listen address. |
+| `address` | See `sui-kv-rpc --config-schema` | gRPC listen address. Set it explicitly. |
 | `metrics-host` | `127.0.0.1` | Prometheus bind host. Set `0.0.0.0` to be scrapable. |
 | `metrics-port` | `9184` | Prometheus bind port. |
 | `credentials` | ADC | Service account JSON key path. |
