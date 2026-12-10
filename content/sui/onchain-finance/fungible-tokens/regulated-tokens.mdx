@@ -219,7 +219,7 @@ If your legacy coin still uses the original `DenyCap`, migrate it to `DenyCapV2`
 
 :::info
 
-`MigratedKey`, `ComplianceCap`, `migrate_to_compliance_cap`, and `make_compliance_regulated` are available on Devnet only and are not yet on Testnet or Mainnet.
+`MigratedKey`, `ComplianceCap`, `migrate_to_compliance_cap`, and `make_compliance_regulated` are available on Devnet and Testnet but not yet on Mainnet.
 
 :::
 
@@ -244,4 +244,16 @@ Before you migrate, consider these points:
 - After migration, the framework ignores the legacy deny list for `T`. Any denied address that you leave out of `frozen_addresses` becomes unrestricted unless you freeze it in the same transaction.
 - About 500 addresses fit in one call. If you have more, pause `T` first.
 
-On Devnet, `make_regulated` is deprecated for new currencies. Call `make_compliance_regulated` on the `CurrencyInitializer<T>` instead. It takes the same `allow_global_pause` flag and returns a `ComplianceCap<T>` rather than a `DenyCapV2<T>`.
+## Create a currency with `make_compliance_regulated`
+
+On Devnet and Testnet, the framework deprecates `make_regulated` in favor of `make_compliance_regulated`. Call it on the `CurrencyInitializer<T>` before `finalize()`, the same way you call `make_regulated`. It takes the same `allow_global_pause` flag, but it returns a `ComplianceCap<T>` instead of a `DenyCapV2<T>`:
+
+```move
+public fun make_compliance_regulated<T>(
+    init: &mut CurrencyInitializer<T>,
+    allow_global_pause: bool,
+    ctx: &mut TxContext,
+): ComplianceCap<T> {
+```
+
+For example, `init.make_compliance_regulated(true, ctx)` creates a currency that allows global pause. The function aborts with `EDenyCapAlreadyCreated` if the currency is already regulated. To move an existing regulated currency to a `ComplianceCap`, call `coin_registry::migrate_to_compliance_cap` with its `DenyCapV2<T>`. If the currency still uses the original `DenyCap`, call `coin::migrate_regulated_currency_to_v2` first.
