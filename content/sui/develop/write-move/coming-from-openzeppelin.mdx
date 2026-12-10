@@ -1,0 +1,140 @@
+---
+title: Coming from OpenZeppelin and Solidity
+description: >-
+  Map OpenZeppelin contracts such as ERC-20, ERC-721, Ownable, AccessControl,
+  Pausable, ReentrancyGuard, VestingWallet, and ERC-2771 to their Sui framework
+  modules and Move patterns.
+keywords:
+  - OpenZeppelin
+  - Solidity
+  - ERC-20
+  - ReentrancyGuard
+  - migrate to Move
+goal:
+  description: >-
+    Solidity developer can find the Sui framework module or Move pattern that
+    replaces each OpenZeppelin contract they use, and understands why some
+    OpenZeppelin guards are not needed in Move
+  requires:
+    - has_frontmatter:
+        - title
+        - description
+        - keywords
+      label: Has required frontmatter fields
+    - has_tables: true
+      min: 1
+      label: Has a mapping table
+    - min_words: 600
+      label: Needs more content depth
+    - has_questions: true
+      label: Needs questions for AI search visibility
+    - has_answer: true
+      label: Needs answer summary for AI citation
+questions:
+  - What is the Sui equivalent of OpenZeppelin?
+  - What replaces ERC-20 and ERC-721 on Sui?
+  - How do I make a pausable token or blocklist addresses on Sui?
+  - Do I need a ReentrancyGuard in Move?
+  - What replaces Ownable and AccessControl in Move?
+  - How do I support meta-transactions or relayers like ERC-2771 on Sui?
+answer: >-
+  On Sui, the Sui framework plays the role of the OpenZeppelin library. ERC-20
+  maps to the Currency Standard (`sui::coin_registry` and `sui::coin`), ERC-721
+  maps to objects with Display and Kiosk, Pausable and blocklists map to a
+  regulated currency and the deny list, Ownable and AccessControl map to
+  capability objects, and ERC-2771 relayers map to sponsored transactions.
+  Move does not need a ReentrancyGuard because modules cannot form dependency
+  cycles and Move has no dynamic dispatch.
+---
+
+On Sui, the [Sui framework](/references/sui-framework-reference) plays the role that the OpenZeppelin Contracts library plays on Ethereum. The framework is a set of Move packages that every Sui network publishes at fixed addresses (`0x1` for the Move standard library, `0x2` for the Sui framework), so you call them directly instead of copying a library into your own contract. Fungible tokens, NFTs, marketplaces, deny lists, and time are all framework modules.
+
+For the broader differences between the EVM and Sui, such as accounts compared with objects and proxies compared with package upgrades, see [Ethereum -> Sui](/getting-started/sui-for-ethereum). This page maps individual OpenZeppelin contracts to the Sui module or Move pattern that replaces them.
+
+## Which Sui module replaces each OpenZeppelin contract? {#mapping}
+
+The following table lists common OpenZeppelin contracts, what to use on Sui instead, the guide for that replacement, and the framework reference page for the module:
+
+| **OpenZeppelin contract** | **Sui equivalent** | **Guide** | **Framework reference** |
+| --- | --- | --- | --- |
+| `ERC20` | A currency created through the Coin Registry. `coin_registry::new_currency_with_otw` registers a `Currency<T>`, and the `TreasuryCap<T>` it returns controls minting and burning. Holders own `Coin<T>` objects or an [address balance](/onchain-finance/asset-custody/address-balances). | [Create Fungible Tokens](/onchain-finance/fungible-tokens/create-a-fungible-token) | [`coin_registry`](/references/framework/sui_sui/coin_registry), [`coin`](/references/framework/sui_sui/coin) |
+| `ERC20Capped`, `ERC20Burnable` | The supply model of the currency. `make_supply_fixed` consumes the `TreasuryCap`, and a burn-only supply lets holders burn without allowing new mints. | [How do I configure the supply model?](/onchain-finance/fungible-tokens/create-a-fungible-token#how-do-i-configure-the-supply-model) | [`coin_registry`](/references/framework/sui_sui/coin_registry) |
+| `ERC20` `approve` and `transferFrom` | Usually not needed: the owner passes a `Coin<T>` into your function in the same transaction. For delegated, recurring spending, use a native allowance. | [Allowances](/onchain-finance/allowances) | [`allowance`](/references/framework/sui_sui/allowance) |
+| `ERC721`, `ERC721URIStorage` | A Move object with the `key` and `store` abilities. Object Display defines how wallets and explorers render it. | [Create a Non-Fungible Token](/onchain-finance/tokenized-assets/create-nft), [Object Display](/develop/objects/display) | [`object`](/references/framework/sui_sui/object), [`display_registry`](/references/framework/sui_sui/display_registry) |
+| `ERC1155` | No single multi-token contract. Create one currency per fungible type and one object type per unique item, or use the asset tokenization pattern for fractional assets. | [Asset Tokenization](/onchain-finance/tokenized-assets/asset-tokenization) | [`coin_registry`](/references/framework/sui_sui/coin_registry) |
+| `ERC2981` royalties and marketplace logic | Kiosk for listing and trading. Each purchase returns a `TransferRequest` that the transaction must confirm against the creator's `TransferPolicy`, so royalty and other rules run on every sale. | [Kiosk](/onchain-finance/kiosk) | [`kiosk`](/references/framework/sui_sui/kiosk), [`transfer_policy`](/references/framework/sui_sui/transfer_policy) |
+| `Pausable` (token) | A regulated currency created with global pause allowed. The `DenyCapV2<T>` holder calls `coin::deny_list_v2_enable_global_pause` to stop the coin type from being used as a transaction input. | [Regulated Currencies](/onchain-finance/fungible-tokens/regulated-tokens) | [`coin`](/references/framework/sui_sui/coin), [`deny_list`](/references/framework/sui_sui/deny_list) |
+| Blocklist or `ERC20` blacklist extensions | A regulated currency. The holder of `DenyCapV2<T>` adds and removes addresses with `coin::deny_list_v2_add` and `coin::deny_list_v2_remove`. | [How do I manage the deny list?](/onchain-finance/fungible-tokens/regulated-tokens#how-do-i-manage-the-deny-list) | [`coin`](/references/framework/sui_sui/coin), [`deny_list`](/references/framework/sui_sui/deny_list) |
+| `Ownable`, `Ownable2Step` | A capability object, such as an `AdminCap`, that `init` creates and transfers to the publisher. Functions that need the owner take `&AdminCap` as a parameter. Transfer the capability to transfer ownership. | [Access control](/getting-started/sui-for-ethereum#access-control-how-do-i-restrict-who-can-call-a-function) | [`transfer`](/references/framework/sui_sui/transfer) |
+| `AccessControl` roles | One capability type per role, such as `MinterCap` and `PauserCap`. Granting a role transfers a capability; revoking it needs a revocation path that you design. | [How do I enforce access control in Move?](/develop/security/best-practices#access-control) | [`transfer`](/references/framework/sui_sui/transfer) |
+| `ReentrancyGuard` | Not needed. See [Why doesn't Move need a ReentrancyGuard?](#reentrancy) | [Move Best Practices](/develop/write-move/move-best-practices) | Not applicable |
+| `SafeMath`, `SafeERC20` | Not needed for `+`, `-`, and `*`, which abort on overflow and underflow, or for casts, which abort when the value does not fit. Left shift (`<<`) does not abort on overflow: it silently drops the high bits, so check the operand before you shift. Framework coin functions abort instead of returning `false`. | [Move Best Practices](/develop/write-move/move-best-practices) | [`balance`](/references/framework/sui_sui/balance) |
+| `VestingWallet` | A wallet object that holds a `Balance<T>` and releases it against the `Clock` object. | [Token Vesting Strategies](/onchain-finance/fungible-tokens/token-vesting-strategies) | [`clock`](/references/framework/sui_sui/clock), [`balance`](/references/framework/sui_sui/balance) |
+| `TimelockController` for upgrades | A custom upgrade policy that wraps the `UpgradeCap` and enforces a delay or approvals before an upgrade. | [Custom Upgrade Policies](/develop/publish-upgrade-packages/custom-policies) | [`package`](/references/framework/sui_sui/package) |
+| Proxy contracts (`TransparentUpgradeableProxy`, `UUPSUpgradeable`) | Native package upgrades controlled by the `UpgradeCap`. An upgrade publishes a new package ID, and existing types keep their original ID. | [Upgrading Packages](/develop/publish-upgrade-packages/upgrade) | [`package`](/references/framework/sui_sui/package) |
+| Escrow contracts | An escrow object that holds an item until the counterparty provides the matching item. | [Escrow, Vesting, Revenue Split, and Vault Patterns](/onchain-finance/examples-patterns/move-native-patterns) | [`dynamic_object_field`](/references/framework/sui_sui/dynamic_object_field) |
+| `ERC4626` tokenized vault | A shared vault object that holds a `Balance<T>` and issues share objects. | [Escrow, Vesting, Revenue Split, and Vault Patterns](/onchain-finance/examples-patterns/move-native-patterns#vault) | [`balance`](/references/framework/sui_sui/balance) |
+| `PaymentSplitter` | A frozen splitter object that divides each payment by share and sends each part to the payee's address balance. | [Escrow, Vesting, Revenue Split, and Vault Patterns](/onchain-finance/examples-patterns/move-native-patterns#revenue-split) | [`balance`](/references/framework/sui_sui/balance) |
+| `ERC2771Context` and trusted forwarders | Sponsored transactions. The user signs the transaction and a sponsor pays the gas, so your contract needs no forwarder logic and `ctx.sender()` is still the user. Qualified stablecoin transfers can also run without gas. | [Sponsored Transactions](/develop/transaction-payment/sponsor-txn), [Gasless Stablecoin Transfers](/develop/transaction-payment/gasless-stablecoin-transfers) | [`tx_context`](/references/framework/sui_sui/tx_context) |
+
+## Why doesn't Move need a ReentrancyGuard? {#reentrancy}
+
+A reentrancy attack on Ethereum works because a contract hands control to unknown code, for example by sending ETH to a contract whose fallback function calls back into the sender before the sender updates its state. Move removes each part of that sequence:
+
+- **No dynamic dispatch:** Every function call in Move names its target module at compile time. There are no fallback or receive functions, no interfaces resolved at runtime, and no `delegatecall`. A Move function cannot call code that it did not declare as a dependency.
+
+- **No dependency cycles:** The Move bytecode verifier rejects any module whose dependencies lead back to itself ([`cyclic_dependencies.rs`](https://github.com/MystenLabs/sui/blob/mainnet/external-crates/move/crates/move-bytecode-verifier/src/cyclic_dependencies.rs)). Because every module your function calls cannot depend on your module, none of them can call back into it during the same call.
+
+- **Transfers run no code:** `transfer::public_transfer` and `balance::send_funds` change who owns a value. They do not execute anything on the recipient's side, so paying someone cannot hand control to them.
+
+- **Assets cannot be copied:** `Coin<T>` has only the `key` and `store` abilities and `Balance<T>` has only `store`, so neither can be copied or silently dropped. A function that takes a `Coin<T>` by value owns it, and the compiler rejects code that loses it.
+
+The Move Book lists reentrancy among the issues Move prevents by construction ([Foreword](https://move-book.com/foreword)).
+
+:::caution
+
+Move still lets a [programmable transaction block](/develop/transactions/ptbs/prog-txn-blocks) (PTB) call your public functions in any order, any number of times, in one transaction. Keep every invariant true at the end of each public function, and use the [hot potato pattern](https://move-book.com/programmability/hot-potato-pattern) when a later call must happen in the same transaction, as a flash loan repayment does.
+
+:::
+
+## How do I port an ERC-20 token? {#erc-20}
+
+Create the currency in the module's `init` function with a One-Time Witness, then keep the `TreasuryCap` that `coin_registry::new_currency_with_otw` returns. The following example from the Sui repository creates a regulated currency, which also returns a `DenyCapV2` for blocklisting and pausing:
+
+<ImportContent source="examples/move/coin/sources/regcoin_new.move" mode="code" fun="init" noComments />
+
+Leave out the `make_regulated` call for a currency without a deny list. For the full walkthrough, including metadata, supply models, and minting, see [Create Fungible Tokens](/onchain-finance/fungible-tokens/create-a-fungible-token).
+
+On Ethereum, an `ERC20` contract stores every balance in a mapping. On Sui, each holder owns their own `Coin<T>` objects or address balance, so a transfer is a [transaction](/develop/transactions/txn-overview) that moves the holder's value. Your package does not need a `transfer` function.
+
+## How do I replace Ownable with a capability? {#ownable}
+
+Create a capability object in `init` and transfer it to the publisher. Any function that only the owner can call takes a reference to the capability:
+
+```move
+module my_package::admin;
+
+/// Whoever owns this object can call the admin functions.
+public struct AdminCap has key, store { id: UID }
+
+fun init(ctx: &mut TxContext) {
+    transfer::public_transfer(AdminCap { id: object::new(ctx) }, ctx.sender());
+}
+
+/// Only callable by a transaction that provides the `AdminCap`.
+public fun set_fee(_: &AdminCap, config: &mut Config, fee_bps: u64) {
+    config.fee_bps = fee_bps;
+}
+
+public struct Config has key { id: UID, fee_bps: u64 }
+```
+
+The protocol checks that the transaction sender owns the `AdminCap` before your function runs, so the function needs no `require(msg.sender == owner)` check. To transfer ownership, transfer the `AdminCap`. To renounce ownership permanently, add a function that unpacks and deletes the capability. Do not freeze a capability: a frozen object is readable by every transaction, so anyone could pass `&AdminCap`. Because the capability has `store`, other code can also wrap it, for example in a multisig or timelock object. Remove `store` if you want only your module to control how it moves.
+
+For more on choosing between capabilities and address checks, see the [capability pattern](https://move-book.com/programmability/capability) in The Move Book and [How do I enforce access control in Move?](/develop/security/best-practices#access-control).
+
+## How do I support relayers and meta-transactions? {#erc-2771}
+
+On Ethereum, ERC-2771 lets a relayer submit a transaction on a user's behalf and a trusted forwarder passes the original sender to the contract. On Sui, the protocol supports this directly. In a [sponsored transaction](/develop/transaction-payment/sponsor-txn), the user signs the transaction data and the sponsor signs to pay the gas. `ctx.sender()` returns the user's address, so your Move code does not change.
+
+For payments in qualified stablecoins, [gasless stablecoin transfers](/develop/transaction-payment/gasless-stablecoin-transfers) let the sender transfer without holding SUI at all.

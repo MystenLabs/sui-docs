@@ -55,7 +55,7 @@ answer: >-
 
 DeepBook Predict is an expiry-based prediction market protocol on Sui. Each market covers one underlying and one expiry timestamp, and every position is a range contract: it pays a fixed amount when the settlement price lands inside a chosen strike range, and nothing otherwise. Liquidity providers supply USDC to a shared pool, receive `PLP` shares, and take the other side of every trade.
 
-Predict runs on Sui Mainnet as `deepbook-predict-mainnet` and on Sui Testnet as `deepbook-predict-testnet`. The Mainnet publish comes from DeepBookV3 source commit [`7b169bde`](https://github.com/MystenLabs/deepbookv3/tree/7b169bde2c2a25fee3ac9aa4686e346309bfe570/packages/predict) and Testnet from `4d752fb8`. Both run protocol version 5. Every trade is a [queued order](/onchain-finance/deepbook/deepbook-predict/contract-information/predict#queued-orders) that a keeper either fills at Pyth's signed price for its price instant or refunds, and an app that builds an order can name a [builder fee](/onchain-finance/deepbook/deepbook-predict/contract-information/predict#builder-fees) on it. The price instant is the placement time plus about 800 ms, rounded down to the price feed's tick. The [`@mysten/deepbook-v3`](https://www.npmjs.com/package/@mysten/deepbook-v3) package ships a `/predict` subpath that builds every transaction and answers every read, so trading needs no indexer. Mainnet needs version 2.13.0 or later, as [DeepBook Predict SDK](/onchain-finance/deepbook/deepbook-predict-sdk#client) explains. The Predict examples select a network with one constant and default to Testnet.
+Predict runs on Sui Mainnet as `deepbook-predict-mainnet` and on Sui Testnet as `deepbook-predict-testnet`. The Mainnet publish comes from DeepBookV3 source commit [`7b169bde`](https://github.com/MystenLabs/deepbookv3/tree/7b169bde2c2a25fee3ac9aa4686e346309bfe570/packages/predict) and Testnet from `4d752fb8`. Both run protocol version 5. Every trade is a [queued order](/onchain-finance/deepbook/deepbook-predict/contract-information/predict#queued-orders) that a keeper either fills at Pyth's signed price for its price instant or refunds, and an app that builds an order can name a [builder fee](/onchain-finance/deepbook/deepbook-predict/contract-information/predict#builder-fees) on it. The price instant is the placement time plus about 800 ms, rounded down to the price feed's tick. The [`@mysten/deepbook-v3`](https://www.npmjs.com/package/@mysten/deepbook-v3) package ships a `/predict` subpath that builds every transaction and answers every read, so trading needs no indexer. Mainnet needs version 2.13.0 or later, as [DeepBook Predict SDK](/onchain-finance/deepbook/deepbook-predict-sdk#install) explains. The Predict examples select a network with one constant and default to Testnet.
 
 :::caution
 
@@ -83,7 +83,7 @@ The Predict client lives on the `@mysten/deepbook-v3/predict` subpath. You do no
 
 You need 2 assets on Testnet, from 2 separate sources. Neither one substitutes for the other:
 
-- **SUI for gas:** Every transaction on this page pays gas in SUI, including the ones that only move the quote coin. Request SUI from a [Sui Testnet faucet](/getting-started/onboarding/get-coins), which lists the browser, Discord, and cURL routes.
+- **SUI for gas:** Every transaction on this page pays gas in SUI, including the ones that only move the quote coin. Request SUI from a [Sui Testnet faucet](/getting-started/onboarding/get-coins), which lists the web faucet, community faucets, and the TypeScript SDK.
 - **Test USDC as the quote asset:** Predict denominates deposits, premiums, payouts, and pool supplies in its quote coin. On Testnet that is a test coin with the type `0xc028557a1ed49e42ed091e115aedefd70a442b184c18fbec5c48d5b6c0b8c184::usdc::USDC`, which wallets display as DUSDC. Request it through the [DeepBook Predict Testnet token request form](https://tally.so/r/Xx102L). The quote coin never pays gas, so an address that holds it but no SUI cannot submit a Predict transaction.
 
 On Mainnet the quote asset is Circle's native USDC, and there is no faucet. Read the exact type for either network from `getConfig(network).quoteCoinType` rather than from a symbol: the 2 coins share the `usdc::USDC` module path but live in different packages.
@@ -96,7 +96,7 @@ Treat 1 SUI as a starting reserve, not a budget. Before you rely on a fixed gas 
 
 #### How do I request more SUI?
 
-Check your balance with `sui client gas` before you request. Faucets rate-limit per address and per IP, so request only when the balance actually runs low. If the browser faucet rate-limits you, use the Discord or cURL routes under [alternative methods for getting SUI tokens](/getting-started/onboarding/get-coins). When you finish testing, return unused Testnet SUI to the faucet pool.
+Check your balance with `sui client gas` before you request. Faucets rate-limit per address and per IP, so request only when the balance actually runs low. If the browser faucet rate-limits you, use a community faucet or the TypeScript SDK, both covered in [Get SUI from Faucet](/getting-started/onboarding/get-coins). When you finish testing, return unused Testnet SUI to the faucet pool.
 
 ### 3. Set the configuration block
 
@@ -148,7 +148,7 @@ A mint is a queued order. Plan it first: `client.predict.read.planMint` quotes t
 
 A directional position is a one-sided range: `side: 'up'` pays when settlement lands above the strike, and `side: 'down'` pays when settlement lands at or below it, `$1` per contract. Slippage is cents per contract, never a percentage: `slippageCents: 10` lets a contract quoted at 42 cents all in, before the fee subsidy, fill at up to 52 cents.
 
-3 rules decide whether the order lands:
+Admission is the set of checks Predict runs on a mint, once when the order is placed and again at its fill price. An order that fails admission at the fill is refunded, and the order fee is kept. When a plan reports `plan.accepting` as false, read its typed `refusal` first. 3 rules decide whether the order lands:
 
 - **A strike near the money.** Admission refuses an entry probability outside the market's band, `0.15` to `0.75` on both networks, or narrower on a market created with a narrower band, and a window's reference strike drifts away from the money as the price moves. The sample reads the market's own band with `read.feePolicy`, aims the side's probability at the middle of it, snaps the strike onto the admission grid, and checks that the snapped strike still prices inside the band.
 - **A premium of at least 1 USDC.** The premium is the quantity multiplied by the entry probability, so admission refuses a budget too small to buy 1 USDC of premium.
@@ -168,7 +168,7 @@ The samples above pass compile checks, but nothing runs them against Testnet. Co
 6. Confirm `client.predict.read.executionMode()` returns `'delayed'`, then plan an order of about 5 USDC and confirm `plan.accepting` is `true`.
 7. Queue it, confirm the effects report a success status and an `OrderEnqueued` event, whose `account_id` field is the canonical account ID, then confirm `read.waitForOutcome` ends `'filled'` within a few seconds.
 
-## Key features
+## What features does DeepBook Predict provide?
 
 DeepBook Predict provides the following capabilities:
 

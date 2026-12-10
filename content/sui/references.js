@@ -130,6 +130,7 @@ const references = [
 		},
 		items: [
 			'references/sdk-comparison',
+			'references/sui-developer-stack',
 			{
 				type: 'link',
 				label: 'TypeScript SDK v1 -> v2 Migration Guide',

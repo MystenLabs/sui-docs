@@ -56,8 +56,8 @@ To run a Sui validator, you must set up and configure a Sui validator node. Spec
 Suggested minimum hardware specifications to run a Sui validator node:
 
 - CPU: 24 physical cores (or 48 virtual cores)
-- Memory: 128 GB
-- Storage: 4 TB NVME
+- Memory: 128GB
+- Storage: 4TB NVME
 - Network: 1 Gbps
 
 <ImportContent source="staking-pool-reqs" mode="snippet" />
@@ -68,7 +68,7 @@ To set up staking on your validator node:
 
 1. Call `request_add_validator_candidate` to become a candidate. This creates the onchain validator information and initializes a staking pool for delegators to contribute to.
 
-2. Acquire 30M SUI by staking to the validator staking pool you created in the previous step. Call `request_add_stake` with the address of the validator (this is not the same as the staking pool ID).
+2. Stake enough SUI to the validator staking pool you created in the previous step to meet the minimum joining voting power. See [How much stake does a validator need to join?](#min-joining-stake). Call `request_add_stake` with the address of the validator (this is not the same as the staking pool ID).
 
 3. Call `request_add_validator` to have the validator become a pending validator. At the next epoch, it joins the validator set. Before the next epoch, deploy and configure your validator node so that it can participate when the epoch changes. See [Deployment](#deployment), [Configuration](#configuration), and [Connectivity](#connectivity).
 
@@ -183,12 +183,22 @@ $ sudo sysctl -a | egrep [rw]mem
 
 ## How do tallying rules work?
 
-Tallying rules let validators report peers that perform poorly. At the end of each epoch, Sui first computes each validator's reward share from its voting power. It then uses the tallying rule report records for the epoch to determine which validators to slash, and applies the reward slashing rate to their rewards.
+Tallying rules let validators report peers that perform poorly. At the end of each epoch, Sui first computes each validator's reward share from its voting power. It then slashes every validator reported by validators that together hold at least 2/3 of the voting power, reducing that validator's staking and storage fund rewards by the reward slashing rate.
 
 To report a validator, run the `report-validator` subcommand with the Sui address of the validator you are reporting. You can also undo an existing report with the same subcommand. When the sender is not the reporting validator itself, provide the Operation Cap ID, which you can find with the `display-metadata` subcommand.
 
 ## Update the gas price survey
 
-Submit your gas price quote with the `update-gas-price` subcommand, passing the gas price in MIST. Sui uses this quote to calculate the reference gas price. If you send the transaction from the validator address that holds the Operation Cap, the Operation Cap ID is optional. Otherwise, provide it. Find the ID with the `display-metadata` subcommand.
+Submit your gas price quote with the `update-gas-price` subcommand, passing the gas price in MIST. At the epoch boundary, Sui observes the gas price quotes across the validator set and sets the 2/3 percentile weighted by stake as the reference gas price for the next epoch. If you send the transaction from the validator address that holds the Operation Cap, the Operation Cap ID is optional. Otherwise, provide it. Find the ID with the `display-metadata` subcommand.
 
 The quote you submit applies from the next epoch, when Sui copies the next epoch gas price into the validator's active gas price. The gas price you set must be lower than 100,000 MIST.
+
+## How much stake does a validator need to join? {#min-joining-stake}
+
+[SIP-39](https://github.com/sui-foundation/sips/blob/main/sips/sip-39.md) replaces the fixed minimum SUI stake for joining the validator set with a minimum voting power. `request_add_validator` succeeds only if the candidate's stake gives it enough voting power, which Sui derives from the candidate's stake and the total stake after it joins.
+
+Voting power is measured out of a total of 10,000. The minimum joining voting power drops in phases. Phases 1 and 2 each last 14 epochs, and phase 3 applies from then on:
+
+- Phase 1: 12 voting power (0.12% of total stake)
+- Phase 2: 6 voting power (0.06% of total stake)
+- Phase 3: 3 voting power (0.03% of total stake)

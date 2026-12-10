@@ -17,6 +17,11 @@ keywords:
   - signature schemes
   - signature verification fastcrypto
   - onchain verification
+  - BLS12-381
+  - signature verification
+  - fastcrypto
+  - sigs-cli
+  - ecrecover
 goal:
   description: >-
     Reader understands sui supports verification within Move smart contracts
@@ -61,7 +66,7 @@ answer: >-
   signature schemes.
 ---
 
-Move contracts in Sui support verifications for several signature schemes onchain. Not every signature scheme that Move supports for onchain verification works for user signature verification. See [Sui Signatures](/develop/transactions/transaction-auth/auth-overview) for valid signature schemes for transaction authorization.
+Move contracts in Sui support verifications for several signature schemes onchain. Not every signature scheme that Move supports for onchain verification works for user signature verification, and the reverse also holds: Sui accepts [ML-DSA-65](/develop/transactions/transaction-auth/post-quantum-signatures) signatures for transactions, but Move has no ML-DSA-65 verification function. See [Sui Signatures](/develop/transactions/transaction-auth/auth-overview) for valid signature schemes for transaction authorization.
 
 :::caution
 
@@ -98,6 +103,8 @@ cargo build --bin sigs-cli
 ## How do I sign with the CLI and verify the signature onchain?
 
 Each scheme below follows the same two steps: generate a key and sign a message with `sigs-cli`, then pass the results to the matching Move method. In the Move snippets, replace `$MSG`, `$PK`, and `$SIG` with the hex values from Step 1; the `x"..."` literal represents those inputs as bytes in hex format. The verify methods return a `bool`, and the ecrecover methods return the recovered public key; in both cases the `assert!` aborts with error code `0` if the signature is not valid.
+
+Each Step 1 block contains 2 commands that you run in order: `keygen` prints the private key `$SK` and the public key `$PK`, then `sign` uses `$SK` to sign `$MSG`. In the Step 2 Move snippets for Secp256k1 and Secp256r1, the last argument `1` tells the verify or ecrecover function that the message was hashed with SHA256, the hash function `sigs-cli` uses when signing. See [Hash function identifiers for ECDSA signatures](#hash-function-identifiers-for-ecdsa-signatures) for the full mapping and for when to pass `0` instead.
 
 ### Ed25519 signature (64 bytes)
 
@@ -315,3 +322,5 @@ The last argument of the Secp256k1 and Secp256r1 verify and ecrecover functions 
 - `1`: SHA256
 
 Pass the value that matches how the signer hashed the message. For example, Ethereum signatures use the Keccak256 hash of the message, so you pass `0` when you recover an Ethereum signer.
+
+Any other value is rejected. The `secp256k1_verify` and `secp256r1_verify` functions return `false`, and the `secp256k1_ecrecover` and `secp256r1_ecrecover` functions abort with `EFailToRecoverPubKey` (error code `0`). The `sui::ecdsa_k1` and `sui::ecdsa_r1` modules name these values `KECCAK256` and `SHA256`, but the constants are private, so pass the literal `0` or `1` from your own module.

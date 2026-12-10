@@ -729,3 +729,13 @@ Transaction Digest: 3NnJGryz2k2BJzjpndDVqVcdZmmefNMB8SJ9bCEQct22
 </details>
 
 The result provides a new ID for the upgraded package. The package system automatically updates `Published.toml` with the new package address and version. You do not need to manually edit any manifest files after upgrading.
+
+## Upgrade policy values
+
+The `policy` argument to `authorize_upgrade` is a `u8` that the `sui::package` module defines as one of these constants:
+
+- `0` (`COMPATIBLE`): Change function implementations, add new functions or types, and change dependencies.
+- `128` (`ADDITIVE`): Add new functions or types or change dependencies. Existing functions cannot change.
+- `192` (`DEP_ONLY`): Change dependencies only.
+
+A higher value is more restrictive. The `policy` field of an `UpgradeCap` holds the most permissive upgrade that the cap authorizes. `authorize_upgrade` aborts with `ETooPermissive` when you request a policy less restrictive than the cap's `policy`. To restrict a cap permanently, call `only_additive_upgrades` or `only_dep_upgrades`. To stop all upgrades, call `make_immutable`, which deletes the `UpgradeCap`.

@@ -30,6 +30,14 @@ const SPEC_PATHS = [
   "crates/sui-open-rpc/spec/openrpc.json",
 ];
 
+// Every release branch is now past that removal (mainnet since 4 November
+// 2026), so the reference is an archive: when mainnet has no spec, the
+// mainnet spec comes from the last Mainnet release that served JSON-RPC from
+// its full nodes. A tag does not move, so this download cannot start failing
+// the way the branches did. Its spec is the full node's 56 methods; the
+// indexer-alt spec of mainnet-v1.82.3 has only 26 of them.
+const ARCHIVE_TAG = "mainnet-v1.81.1";
+
 const fetchSpec = async (branch) => {
   let lastError;
   for (const specPath of SPEC_PATHS) {
@@ -44,7 +52,7 @@ const fetchSpec = async (branch) => {
   throw lastError;
 };
 
-const downloadFile = async (branch) => {
+const downloadFile = async (branch, ref = branch) => {
   const branchDir = path.join(topdir, branch);
   const specDir = path.join(topdir, branch);
   const specFile = path.join(specDir, "openrpc.json");
@@ -59,7 +67,7 @@ const downloadFile = async (branch) => {
   }
 
   try {
-    const res = await fetchSpec(branch);
+    const res = await fetchSpec(ref);
 
     if (fs.existsSync(backupFile)) {
       fs.unlinkSync(backupFile);
@@ -72,13 +80,13 @@ const downloadFile = async (branch) => {
     }
 
     fs.writeFileSync(specFile, JSON.stringify(res.data, null, 2), "utf8");
-    console.log(`Downloaded ${branch} spec.`);
+    console.log(`Downloaded ${branch} spec${ref === branch ? "" : ` from ${ref}`}.`);
     return true;
   } catch (err) {
     const status = err.response?.status;
     if (status === 404) {
       console.warn(
-        `No OpenRPC spec on the ${branch} branch of MystenLabs/sui (404 at every known path): ` +
+        `No OpenRPC spec at ${ref} in MystenLabs/sui (404 at every known path): ` +
           `that network no longer publishes a JSON-RPC spec, so the reference will not offer it.`,
       );
     } else {
@@ -92,6 +100,15 @@ const downloadFile = async (branch) => {
   const available = [];
   for (const network of NETWORKS) {
     if (await downloadFile(network)) available.push(network);
+  }
+  if (!available.includes("mainnet")) {
+    if (await downloadFile("mainnet", ARCHIVE_TAG)) {
+      available.push("mainnet");
+    } else {
+      // Without this the reference has nothing to render, and a spec left in
+      // the build cache is the only thing that hides it.
+      throw new Error(`No mainnet OpenRPC spec, not even the archived one at ${ARCHIVE_TAG}.`);
+    }
   }
   // Served at /open-spec/networks.json next to the specs. The network switch
   // lists only these.

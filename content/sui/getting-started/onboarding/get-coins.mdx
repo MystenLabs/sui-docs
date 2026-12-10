@@ -47,6 +47,7 @@ goal:
       label: Needs answer summary for AI citation
 questions:
   - How do I get SUI tokens from the faucet?
+  - How do I request SUI from the CLI with sui client faucet?
   - How do I request Testnet or Devnet SUI tokens?
   - How do I verify my SUI token balance?
   - Why does sui client gas show no coins after I use the faucet?
@@ -101,6 +102,25 @@ $ sui client new-address ed25519
 </TabItem>
 </Tabs>
 
+## How do I request SUI from the CLI? {#cli-faucet}
+
+The fastest way to fund your active address is the Sui CLI. It needs no signup, browser, or wallet. With Testnet or Devnet as the active environment, run:
+
+```sh
+$ sui client faucet
+```
+
+The CLI solves the proof-of-work challenge that the faucet requires, then prints the amount and the transaction digest:
+
+```
+Finding the solution to the proof of work required by the faucet, please wait.
+Request successful. The faucet sent 1 SUI to the address balance of 0xb2c4...50d2 in transaction 99Sw...Z77k.
+```
+
+To fund a different address, pass `--address` with the address or its alias. For a local network, see [Use the local faucet](/getting-started/onboarding/local-network#use-the-local-faucet).
+
+For a complete path from an empty machine to a published package that you call from TypeScript, all on free public infrastructure, see [Deploy Your First Contract for Free](/getting-started/onboarding/first-contract).
+
 ## How do I request SUI from the faucet? {#online-faucet}
 
 Visit the [online faucet](https://faucet.sui.io/) to request SUI tokens.
@@ -151,7 +171,7 @@ If you do not have a balance, repeat the [request SUI tokens from faucet](#onlin
 
 ### Why does `sui client gas` show no coins? {#address-balance}
 
-The faucet credits the SUI to your address balance rather than creating a coin object. The Sui CLI pays gas from an address balance, so publishing and calling packages work as usual, but `sui client gas` lists no coins for a wallet funded only by the faucet:
+The faucet credits the SUI to your [address balance](/onchain-finance/asset-custody/address-balances/using-address-balances) rather than creating a coin object. The Sui CLI pays gas from an address balance, so publishing and calling packages work as usual, but `sui client gas` lists no coins for a wallet funded only by the faucet:
 
 ```
 $ sui client gas --json
@@ -168,7 +188,7 @@ Tools that pay from coin objects cannot spend an address balance. The Walrus cli
 $ sui client ptb --split-coins gas "[600000000]" --assign coin --transfer-objects "[coin]" @YOUR_ADDRESS --gas-budget 20000000
 ```
 
-This creates a `Coin<SUI>` object worth 0.6 SUI and leaves the rest in your address balance. Run `sui client gas` again to confirm the coin is listed, then retry the tool. See [Using address balances](/onchain-finance/asset-custody/address-balances/using-address-balances) for how address balances work.
+This creates a `Coin<SUI>` object worth 0.6 SUI and leaves the rest in your address balance. Run `sui client gas` again to confirm the coin is listed, then retry the tool.
 
 ### Return unused Testnet SUI
 
@@ -192,22 +212,11 @@ Every method to obtain SUI tokens for Testnet and Devnet has rate limits. If you
 
 <Tabs>
 
-<TabItem value="discord" label="Discord">
-
-1. Join [Discord](https://discord.gg/sui).
-   
-   If you try to join the Sui Discord channel using a newly created Discord account, you might need to wait a few days for validation.
-1. Request SUI tokens in the Sui [`#devnet-faucet`](https://discord.com/channels/916379725201563759/971488439931392130) or [`#testnet-faucet`](https://discord.com/channels/916379725201563759/1037811694564560966) Discord channels. Send the following message to the channel, replacing `<YOUR SUI ADDRESS>` with your client address:
-   ```sh
-   !faucet <YOUR SUI ADDRESS>
-   ```
-
-</TabItem>
 <TabItem value="curl" label="cURL">
 
 The public Testnet faucet accepts only proof-of-work requests: a client fetches a challenge from `/v3/challenge`, solves it, and submits the solution to `/v3/gas`. The SDK and CLI use the same API on Devnet. cURL cannot solve the challenge, so use `sui client faucet` or the TypeScript SDK for Testnet. A local faucet serves `/v2/gas`, which needs no proof of work.
 
-Use the following cURL commands to set console variables and request tokens directly from a local faucet server.
+The following cURL commands work only with a local faucet server, not with the public Testnet or Devnet faucets. Use them to set console variables and request tokens directly from your local faucet.
 
 ```sh
 $ ADDRESS=$(sui client active-address)

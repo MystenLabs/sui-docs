@@ -1,6 +1,6 @@
 ---
 title: Programmable Transaction Blocks
-description: Programmable transaction blocks (PTBs) compose up to 7 command types into one atomic Sui transaction. Links to conceptual, cookbook, and SDK subtopics.
+description: 'Programmable transaction blocks (PTBs) compose commands into one atomic Sui transaction. Each command is one of 7 types: MoveCall, TransferObjects, SplitCoins, MergeCoins, MakeMoveVec, Publish, and Upgrade. Links to conceptual, cookbook, and SDK subtopics.'
 keywords:
   - programmable transaction blocks
   - transaction blocks
@@ -56,3 +56,14 @@ Each command in a PTB is one of 7 types:
 - `MakeMoveVec`: Constructs a vector from values of the same type.
 - `Publish`: Publishes a Move package.
 - `Upgrade`: Upgrades a Move package.
+
+## How do I use the result of an earlier command?
+
+A command argument is one of 4 kinds:
+
+- `GasCoin`: The coin that pays for gas.
+- `Input(i)`: The input at index `i`.
+- `Result(i)`: The result of the command at index `i`.
+- `NestedResult(i, j)`: Value `j` of the results of the command at index `i`, for commands that return more than one value.
+
+`MoveCall`, `TransferObjects`, `SplitCoins`, `MergeCoins`, `MakeMoveVec`, and `Upgrade` all take arguments, so each of them can consume the result of an earlier command. `Publish` takes no arguments. A `Result` or `NestedResult` must refer to a command that runs before the current one. Sui rejects the transaction with an `InvalidArgumentIndex` error if the index refers to the current command or a later one.
