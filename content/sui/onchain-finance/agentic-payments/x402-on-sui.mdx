@@ -306,7 +306,7 @@ For the full list, see the reason code appendix in [x402 PR #3081](https://githu
 
 ## SuiPay and the `exact` scheme
 
-The [SuiPay gateway](/onchain-finance/agentic-payments#payment-roles) uses an x402 v2 dialect on Sui, but it does not follow the proposed x402 `exact` scheme for Sui. A client that follows the scheme exactly can settle only against a SuiPay gateway that has no `ExclusionDirectory` object configured, and every deployed SuiPay gateway has one. The differences are:
+The [SuiPay gateway](/onchain-finance/agentic-payments#payment-roles) uses an x402 v2 dialect on Sui, but it does not follow the proposed x402 `exact` scheme for Sui. A client that follows the scheme exactly can settle only against a SuiPay gateway that has no `ExclusionDirectory` object configured. The differences are:
 
 - **Guarded Move call instead of any transfer.** When the gateway has an `ExclusionDirectory` object configured, each offer it issues commits to an onchain exclusion marker, and the payment must settle through a `suipay` Move function, such as `payment::settle`, that consumes the marker before it moves funds. The gateway refuses a plain transfer to `payTo` for such an offer. It accepts a plain transfer only for an offer with no marker, and only when the transfer pays exactly 1 recipient, `payTo`.
 - **Event check instead of effects-only verification.** For the `payment::settle` path, the gateway matches the `PaymentMade` event that the Move call emits against the offer, rather than checking balance changes alone.
