@@ -107,6 +107,15 @@ Best practices for writing Move smart contracts on Sui.
 
 Pick a dynamic field-backed collection based on value types, object visibility, and ordering:
 
+| **If you need** | **Use** |
+|---|---|
+| Values of different types in one collection | `Bag` or `ObjectBag` |
+| One key type and one value type for every entry | `Table` or `ObjectTable` |
+| Values that are objects and still exist in storage for external tools | `ObjectBag` or `ObjectTable` |
+| Entries kept in order | `LinkedTable` |
+
+The collections differ in these ways:
+
 - `Bag` and `ObjectBag` are heterogeneous map-like collections, so one bag holds values of different types.
 - `Table` and `ObjectTable` take type parameters for the key and value (for example, `ObjectTable<K, V>`), so every entry shares one key type and one value type.
 - `ObjectBag` and `ObjectTable` require values that are objects (`V: key + store`). The values still exist in storage, which matters for external tools. Within Move, the difference is otherwise not observable.
