@@ -190,7 +190,7 @@ The swap examples in this section pass `0` as the minimum output. A minimum outp
 
 ### Swap, save, and send
 
-Compose 3 operations (a swap, a DeFi deposit, and a transfer) into one signed transaction:
+Compose 3 operations (a swap, a DeFi deposit, and a transfer) into one signed transaction. The example reuses the `USDC` constant from [Coin selection with `coinWithBalance`](#coin-selection). Before you run it, declare `aliceAddress` as the address of the recipient, Alice, and `senderAddress` as the address of the sender:
 
 ```tsx
 import { Transaction, coinWithBalance } from '@mysten/sui/transactions';
@@ -254,6 +254,8 @@ Use this table to pick the right gas strategy for your transaction. Answer the q
 | 2 | Does your app want to pay gas on behalf of the user? | Use [sponsored transactions](/develop/transaction-payment/sponsor-txn). Consider address-balance sponsorship for simpler flows. | Go to step 3. |
 | 3 | Does the user have a SUI address balance? | Use address balance gas (`tx.setGasPayment([])`). No coin lookup needed. | Use standard gas. The SDK auto-selects coin objects. |
 
+To answer step 3 in code, see the balance-query fields in [Migrating from Coin to Address Balances](/onchain-finance/asset-custody/address-balances/migrate-address-balances).
+
 For most transactions, use `coinWithBalance` for non-gas coins, and the SDK handles coin-vs-balance selection for you. The exception is [gasless stablecoin transfers](/develop/transaction-payment/gasless-stablecoin-transfers), which use `tx.balance()` with `balance::send_funds` so the transaction stays eligible for zero gas.
 
 ## What is `tx.balance()`?
@@ -271,4 +273,15 @@ tx.moveCall({
 
 ## Setting the gas price for offline builds
 
-Set `gasPrice` (in MIST) to at least the current reference gas price (RGP). Validators do not sign a transaction priced under the reference, so it fails with `Gas price {gas_price} under reference gas price (RGP) {reference_gas_price}` instead of executing. When the Sui CLI builds a transaction without an explicit gas price, it reads the current reference gas price from RPC, so query that value before you build offline. A gas price above the reference gives the transaction priority when it accesses congested shared objects.
+Set `gasPrice` (in MIST) to at least the current reference gas price (RGP). Validators do not sign a transaction priced under the reference, so it fails with the `GasPriceUnderRGP` error, `Gas price {gas_price} under reference gas price (RGP) {reference_gas_price}`, instead of executing. When the Sui CLI builds a transaction without an explicit gas price, it reads the current reference gas price from RPC, so query that value before you build offline. A gas price above the reference gives the transaction priority when it accesses congested shared objects.
+
+## `ValidDuring` expiration fields
+
+`ValidDuring` is a variant of a transaction's `TransactionExpiration` setting. Transactions that pay gas from an address balance use it for replay protection. It carries these fields, shown as the Rust name with the TypeScript name in parentheses:
+
+- `min_epoch` (`minEpoch`) and `max_epoch` (`maxEpoch`): Optional epoch bounds.
+- `min_timestamp` (`minTimestamp`) and `max_timestamp` (`maxTimestamp`): Optional time bounds, in Unix seconds, inclusive.
+- `chain`: The chain identifier of the network the transaction targets, which prevents cross-chain replay.
+- `nonce`: A `u32` value that differentiates otherwise identical transactions.
+
+When the gas payment is empty (address balance gas) and you have not set an expiration, the SDK sets a `ValidDuring` expiration for you when you build with a connected client. It covers the current and next epoch and uses a random nonce. When you build offline, set it yourself with `tx.setExpiration()`.

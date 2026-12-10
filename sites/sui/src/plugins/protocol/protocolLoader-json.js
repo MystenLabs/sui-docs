@@ -141,6 +141,12 @@ const protocolInject = async function (source) {
     return final.join("\n");
   };
 
+  // Render comma-separated protobuf generic type examples as text, not MDX tags.
+  // Leave existing inline code spans and links alone.
+  const escapeFieldGenerics = (text) => text.replace(
+    /(`+)(.*?)\1|(?<=\w)<(\w+(?:,\s*\w+)+)>/g,
+    (match, ticks, _code, args) => ticks ? match : `&lt;${args}&gt;`,
+  );
   const hasText = (v) => String(v ?? "").trim().length > 0;
 
   const content = [`<Protocol toc={${JSON.stringify(tocSorted)}}/>`];
@@ -251,7 +257,7 @@ const protocolInject = async function (source) {
         for (const f of displayFields) {
           const typePart = (f.type && f.type !== "") ? ` <a href="#${createId(f.fullType)}">${f.type}</a>` : '';
           const labelPart = f.label === 'optional' ? ' *(optional)*' : f.label === 'repeated' ? ' *(repeated)*' : '';
-          const descPart = hasText(f.description) ? ` — ${handleCurlies(f.description).replace(/\n\/?/g, ' ').replace(/<(http.*)>/g, '$1')}` : '';
+          const descPart = hasText(f.description) ? ` — ${escapeFieldGenerics(handleCurlies(f.description).replace(/\n\/?/g, ' ').replace(/<(http.*)>/g, '$1'))}` : '';
           content.push(`<div class="${cellKey}">${f.name}</div><div class="${cellVal}">${typePart}${labelPart}${descPart}</div>`);
         }
 
@@ -264,7 +270,7 @@ const protocolInject = async function (source) {
             for (const f of oneofFields) {
               if (f.oneofdecl !== declaration) continue;
               const typePart = (f.type && f.type !== "") ? ` <a href="#${createId(f.fullType)}">${f.type}</a>` : '';
-              const descPart = hasText(f.description) ? ` — ${handleCurlies(f.description).replace(/\n\/?/g, ' ').replace(/<(http.*)>/g, '$1')}` : '';
+              const descPart = hasText(f.description) ? ` — ${escapeFieldGenerics(handleCurlies(f.description).replace(/\n\/?/g, ' ').replace(/<(http.*)>/g, '$1'))}` : '';
               content.push(`<div class="${cellKey}">${f.name}</div><div class="${cellVal}">${typePart}${descPart}</div>`);
             }
           }

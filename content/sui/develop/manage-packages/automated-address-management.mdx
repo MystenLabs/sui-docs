@@ -65,7 +65,7 @@ When you publish or upgrade a package, the `Move.lock` file tracks its address. 
 
 When you publish or upgrade your package on multiple Sui networks (Mainnet, Testnet, Devnet), automated address management tracks separate addresses for each chain. Tracking depends on your active environment. You can run `sui client active-env` to see your current environment. For example, if your active environment is `testnet` and you publish a package, the `Move.lock` records the address for that package and associates it with `testnet`.
 
-Automated address management works for one package published to one or more Sui networks. If you republish a package to a network, the new addresses overwrite the tracked addresses for that network.
+Automated address management works for one package published to one or more Sui networks. If you publish a package to a network again as a new package, rather than upgrading it, the new addresses overwrite the tracked addresses for that network.
 
 ## How do I adopt automated address management? {#adopting-automated-address-management}
 
@@ -81,7 +81,7 @@ sui client --switch --env <YOUR-CHAIN-ENVIRONMENT>
 
 ```sh
 sui move manage-package --environment "$(sui client active-env)" \
-                        --network "$(sui client chain-identifier)" \
+                        --network-id "$(sui client chain-identifier)" \
                         --original-id 'ORIGINAL-ADDRESS' \
                         --latest-id 'LATEST-ADDRESS' \
                         --version-number 'VERSION-NUMBER'

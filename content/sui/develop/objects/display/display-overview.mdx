@@ -86,3 +86,7 @@ Each type has only one V2 display, so a second migration for the same type abort
 ```move
     let (display, cap) = registry.new_with_publisher<T>(&mut publisher, scenario.ctx());
 ```
+
+## How do you access the display registry?
+
+`DisplayRegistry` is a singleton shared object. The system creates and shares it at the hardcoded ID `0xd` through an end-of-epoch transaction sent from `0x0`, so you never create it yourself. Registry functions such as `migrate_v1_to_v2` take it as a `registry: &mut DisplayRegistry` parameter. To call one, pass the shared object at `0xd` as the registry input of your transaction, the same way you pass other system shared objects such as the `Clock` at `0x6`.

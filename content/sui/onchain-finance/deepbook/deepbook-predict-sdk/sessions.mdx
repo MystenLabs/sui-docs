@@ -346,7 +346,7 @@ Revocation removes a grant and frees its slot immediately, and the revoked addre
 
 ### `revokeSession` {#revoke-session}
 
-Use `revokeSession` to remove the grant for `session`. It returns a `(tx: Transaction) => void` function that adds the `revoke_session` call, and the owner must sign it. The call takes no `SessionsConfig` object and has no version gate, so it keeps working after a watermark bump retires the package version. A watermark bump advances the package version floor through [`bumpVersionWatermark`](#session-config-move-calls).
+Use `revokeSession` to remove the grant for `session`. It returns a `(tx: Transaction) => void` function that adds the `revoke_session` call, and the owner must sign it. The call takes no `SessionsConfig` object and has no version gate, so it keeps working after a watermark bump retires the package version. A version gate is a check that aborts a call from a package version below the version floor in `SessionsConfig`. A watermark bump advances that floor through [`bumpVersionWatermark`](#session-config-move-calls).
 
 Revoking an address that holds no grant is a silent no-op: the call neither aborts nor emits `SessionRevoked`, so a successful transaction does not prove that the call removed a grant. Read `sessionExpirationMs` before and after when the difference matters. The Sessions page explains [why the transaction result cannot confirm a revocation](/onchain-finance/deepbook/deepbook-predict/contract-information/sessions).
 
