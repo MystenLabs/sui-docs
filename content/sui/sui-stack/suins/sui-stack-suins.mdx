@@ -86,7 +86,7 @@ SuiNS has 3 main use cases in app development:
 - **Name-based transfers:** Send assets to a name rather than a raw address. The SuiNS registry resolves the name to the correct target address at transaction time.
 - **App-specific subnames:** Create subnames under a domain you control (for example, `alice.myapp.sui`) to use as per-user or per-resource identifiers within your app.
 
-Sui Messenger uses the third pattern. The app registers a subname for each user under `sui-stack.sui`, giving every participant a unique identity that the channel UI displays in place of their wallet address.
+Sui Messenger uses the third pattern. The app registers a subname for each user under `sui-stack.sui`, giving every participant a unique identity that the channel UI displays in place of their wallet address. Each of these is a leaf subname, which has no NFT of its own and which the parent domain's NFT holder controls (see [Subname types](#subname-types)).
 
 ### Resolution architecture
 
@@ -125,7 +125,7 @@ flowchart LR
     LEAF -->|"resolves onchain"| REG
 ```
 
-## Resolution types
+## What resolution types does SuiNS support?
 
 SuiNS supports 2 types of resolution:
 
@@ -134,7 +134,7 @@ SuiNS supports 2 types of resolution:
 
 Both resolution types are available onchain in Move and offchain through the Sui RPC.
 
-## Address types
+## What address types does SuiNS use?
 
 Lookups work with 2 types of addresses:
 
@@ -143,7 +143,7 @@ Lookups work with 2 types of addresses:
 
 When you display names in your UI, use the default address (reverse lookup) rather than the target address. The onchain record guarantees the default address because the wallet owner explicitly signed a transaction to set it.
 
-### Default address reset behavior
+### When does a default name reset?
 
 The default name for a wallet address resets automatically any time the target address of that name changes. This prevents stale mappings where a name displays for an address it no longer points to.
 
@@ -172,7 +172,7 @@ Do not use SuiNS NFT ownership as a resolution method. A SuiNS NFT acts as a cap
 
 ## Onchain resolution
 
-Use the SuiNS core package to resolve names from within a Move module. Add the dependency to your `Move.toml`, choosing the tab that matches the network you deploy your package to:
+Use the SuiNS core package to resolve names from within a Move module. Add the dependency to your `Move.toml`, choosing the tab that matches the network you deploy your package to. The `rev` values are tags in the `suins-contracts` repository that pin the core package release for each network:
 
 <Tabs groupId="network">
 <TabItem value="mainnet" label="Mainnet">
@@ -244,7 +244,7 @@ Pass the `SuiNS` [shared object](/develop/objects/object-ownership/shared) as an
 For offchain resolution in a TypeScript or JavaScript app, you have 2 options:
 
 - **`@mysten/sui` client methods:** Every Sui client provides `resolveNameServiceAddress` for name-to-address lookup and `defaultNameServiceName` for the reverse.
-- **`@mysten/suins` SDK extension:** The SuiNS SDK adds higher-level methods like `getNameRecord` to any Sui client through the `$extend` pattern. Use this when you need name record details beyond the target address (expiration, metadata, avatar).
+- **`@mysten/suins` SDK extension:** The SuiNS SDK adds higher-level methods like `getNameRecord` to any Sui client through the `$extend` pattern, which returns a client that exposes the extension under its name, such as `client.suins.getNameRecord()`. Use this when you need name record details beyond the target address (expiration, metadata, avatar).
 
 ### Lookup with `@mysten/sui`
 
@@ -348,7 +348,7 @@ When you display a name for an address in your UI, use reverse lookup (`defaultN
 
 For queries beyond a single name or address lookup (for example, all subnames under a parent domain, or all names pointing to a given address), run your own instance of the [`suins-indexer`](https://github.com/MystenLabs/sui/tree/main/crates/suins-indexer). See the [custom indexer documentation](/develop/accessing-data/custom-indexer) for setup instructions.
 
-## Subnames
+## What are subnames?
 
 Subnames are nested names under a parent name. For example, `alice.myapp.sui` is a subname under `myapp.sui`. Creating subnames has no cost. The maximum nesting depth is 8 subname levels below the second-level domain (SLD), or 10 levels in total when you count the SLD and the top-level domain (TLD).
 
@@ -380,7 +380,7 @@ Choose the subname type based on how you want to manage ownership and lifecycle:
 - **Use leaf subnames** when your app creates and manages subnames on behalf of users. Leaf subnames are lighter (no NFT overhead), the parent holder controls them fully, and you can revoke them at any time. This is the right choice for app-assigned identities.
 - **Use node subnames** when you want the subname holder to have independent control. Node subnames have their own NFT, so the holder can update the target address, create child subnames, and transfer ownership without the parent's involvement.
 
-### Creating subnames
+### How do I create subnames?
 
 You can create subnames through 3 methods:
 
