@@ -50,7 +50,7 @@ To create NFTs that can be rented, use the following workflows:
 - **First-time borrower:** Create a kiosk if one does not exist for the user, then install the extension in the kiosk.
 - **First-time lender:** Create a kiosk if one does not exist for the user, then install the extension in the kiosk.
 
-For background on kiosks and kiosk extensions, see [Kiosk Apps](/onchain-finance/kiosk/kiosk-apps).
+The rental extension is a permissioned kiosk app: the `kiosk_extension` module provides a set of functions that enable you to perform certain actions in the kiosk without the kiosk owner's involvement and have a guarantee that no one tampers with the storage of the app. For background on kiosks and kiosk extensions, see [Kiosk Apps](/onchain-finance/kiosk/kiosk-apps).
 
 ## What does the NFT rental example module contain?
 
@@ -97,7 +97,7 @@ To add rental support to an existing NFT type, follow these steps:
 3. **List for renting.** The lender calls `list` to make their NFT available for rent. The listing specifies the rental duration and fee (denominated in SUI or another coin type).
 4. **Rent the NFT.** The borrower calls `rent`, paying the rental fee. The NFT remains in the lender's kiosk but the borrower gains access through the extension.
 5. **Use the rented NFT.** The borrower accesses the NFT in one of two ways. Use `borrow` (an immutable reference) when read-only access is enough. Use `borrow_val` (the item itself, which arrives with a `Promise` the caller must resolve in the same transaction) for use cases where the NFT state changes during rental.
-6. **Reclaim after expiry.** After the rental period ends, the lender calls `reclaim` to regain full control of the NFT. The NFT can then be sold, rented again, or transferred normally.
+6. **Reclaim after expiry.** After the rental period ends, the lender calls `reclaim` to regain full control of the NFT. The NFT can then be sold, rented again, or transferred normally. To uninstall the extension with `remove`, the extension storage in that kiosk must be empty. A lender empties it by calling `delist` on items that are listed but not rented. Items rented into a borrower's kiosk stay in that kiosk's extension storage until the lender calls `reclaim` after the rental period ends.
 
 
 [View the full example on GitHub](https://github.com/MystenLabs/sui/tree/main/examples/move/nft-rental/sources/nft_rental.move).
