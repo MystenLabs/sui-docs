@@ -52,6 +52,22 @@ docusaurus build 2>&1 | while IFS= read -r line; do
   echo "$line"
   echo "$line" >> "$LOG"
 done
+# Read the exit status here: PIPESTATUS only holds the last pipeline's, so
+# reading it after the steps below would report the last step instead.
+BUILD_EXIT=${PIPESTATUS[0]}
+
+ERRORS=$(grep -iE '\[ERROR\]|fatal|Can'\''t resolve|MDX compilation failed|Missing file for ImportContent|Missing or invalid snippet' "$LOG" || true)
+
+if [ $BUILD_EXIT -ne 0 ] || [ -n "$ERRORS" ]; then
+  echo ""
+  echo "❌ Build failed or contained errors (docusaurus build exited $BUILD_EXIT):"
+  echo ""
+  echo "$ERRORS"
+  echo ""
+  grep -iE 'Cause:|"reason":|"message":' "$LOG" || true
+  rm -f "$LOG"
+  exit 1
+fi
 
 ## Generate markdown, llms.txt, and check relative link files 
 node scripts/copy-markdown-files.js || { echo "❌ copy-markdown-files failed"; exit 1; }
@@ -61,21 +77,6 @@ cp static/llms-full.txt build/llms-full.txt
 node scripts/create-markdown-index-duplicates.js || { echo "❌ create-markdown-index-duplicates failed"; exit 1; }
 node scripts/link-markdown-alternates.mjs build markdown || { echo "❌ link-markdown-alternates failed"; exit 1; }
 node src/shared/js/check-links.mjs "$CONTENT_DIR" || { echo "❌ check-links failed"; exit 1; }
-
-BUILD_EXIT=${PIPESTATUS[0]}
-
-ERRORS=$(grep -iE '\[ERROR\]|fatal|Can'\''t resolve|MDX compilation failed|Missing file for ImportContent|Missing or invalid snippet' "$LOG" || true)
-
-if [ $BUILD_EXIT -ne 0 ] || [ -n "$ERRORS" ]; then
-  echo ""
-  echo "❌ Build failed or contained errors:"
-  echo ""
-  echo "$ERRORS"
-  echo ""
-  grep -iE 'Cause:|"reason":|"message":' "$LOG" || true
-  rm -f "$LOG"
-  exit 1
-fi
 
 rm -f "$LOG"
 echo "✅ Build succeeded"
