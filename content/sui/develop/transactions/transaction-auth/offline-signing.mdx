@@ -168,7 +168,7 @@ If you sign transactions in a TEE, HSM, or any environment without the Sui SDK, 
 1. **Serialize** the `TransactionData` to BCS bytes.
 1. **Prepend** the 3-byte intent prefix: `[0, 0, 0]` for transactions (see [Intent prefix reference](#intent-prefix-reference) for why the prefix exists).
 1. **Hash** the prefixed bytes with Blake2b-256 (producing 32 bytes).
-1. **Sign** the hash with your Ed25519 private key (producing a 64-byte signature). Before you rely on your HSM or TEE signer, check that its signatures are valid for the same transaction bytes and public key as a signature from `sui keytool sign`, as described in [How do I sign the serialized data?](#sign).
+1. **Sign** the 32-byte hash as the message with your Ed25519 private key, using standard Ed25519 (RFC 8032 PureEdDSA) and producing a 64-byte signature. Use a normal Ed25519 sign call, not the prehashed Ed25519ph variant.
 1. **Encode** the signature as `flag_byte || signature_bytes || public_key_bytes`, then Base64 encode the result.
 
 The flag byte indicates the signature scheme: `0x00` for Ed25519, `0x01` for Secp256k1, `0x02` for Secp256r1, `0x07` for ML-DSA-65. For ML-DSA-65, step 4 signs the 32-byte hash with pure ML-DSA-65 and an empty context string, producing a 3,309-byte signature, and step 5 appends the 1,952-byte public key. To learn more about the signature schemes Sui accepts, see [Sui Signatures](/develop/transactions/transaction-auth/auth-overview).
