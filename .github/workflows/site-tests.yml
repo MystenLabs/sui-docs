@@ -1,0 +1,36 @@
+name: Site tests
+
+# Unit tests for the parts of docs.sui.io that run outside Docusaurus: the
+# Vercel middleware (agent traffic log, markdown for Accept: text/markdown) and
+# the post-build scripts. Vercel builds the site on every pull request but runs
+# none of these, so a change could break them unseen. They need no install and
+# no build, so this job takes seconds.
+
+on:
+  pull_request:
+    paths:
+      - "sites/sui/middleware.js"
+      - "sites/sui/scripts/**"
+      - ".github/workflows/site-tests.yml"
+  push:
+    branches: [main]
+    paths:
+      - "sites/sui/middleware.js"
+      - "sites/sui/scripts/**"
+      - ".github/workflows/site-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Middleware and build script tests
+        working-directory: sites/sui
+        run: node --test scripts/test-agent-traffic.mjs scripts/test-markdown-alternates.mjs
