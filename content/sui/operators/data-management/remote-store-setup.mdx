@@ -112,7 +112,7 @@ Replace `http://my-fullnode:9000` with your full node's gRPC endpoint and `my-ch
 
 ## How to run at steady state
 
-Once the backfill has caught up to the network tip, switch to full node gRPC streaming for the lowest latency. Pass your full node's gRPC endpoint to both `--rpc-api-url` and `--streaming-url`:
+Once the backfill has caught up to the network tip, switch to full node gRPC streaming for the lowest latency. Use `--rpc-api-url` for checkpoint fetching and `--streaming-url` for live streaming:
 
 ```sh
 sui-checkpoint-blob-indexer \
@@ -137,7 +137,7 @@ Writes are idempotent, so multiple indexer instances can safely write to the sam
 |------|-------------|
 | `--s3 <BUCKET>` | Write to AWS S3. Environment variables: `AWS_ENDPOINT`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION`. |
 | `--gcs <BUCKET>` | Write to Google Cloud Storage. Environment variables: `GOOGLE_SERVICE_ACCOUNT_PATH`. |
-| `--http <URL>` | Write to an HTTP endpoint. This reference does not cover authentication, environment variables, or the protocol the endpoint must implement for this destination. |
+| `--http <URL>` | Write to an HTTP endpoint that supports WebDAV-style `PUT` requests, through the `object_store` HTTP store. To add headers such as `Authorization`, use `--store-header <NAME>:<VALUE>`, which you can repeat. |
 
 ### Source flags (mutually exclusive, one required)
 
