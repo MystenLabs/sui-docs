@@ -81,6 +81,22 @@ test('a markdown request logs one md hit, and its subrequest is marked', async (
   assert.equal(sub.opts.headers['x-agent-subrequest'], '1');
 });
 
+test('a markdown response drops the encoding headers of the already-decoded file', async () => {
+  // What fetch() hands the middleware for a compressed file: the body decoded,
+  // the headers still describing the compressed bytes.
+  const { res } = await run(
+    'https://docs.sui.io/guides/developer',
+    { 'user-agent': 'axios/1.7.2', accept: 'text/markdown', 'accept-encoding': 'gzip, br' },
+    async (u) => (String(u).includes('/markdown/')
+      ? new Response('# Page\n', { status: 200, headers: { 'content-encoding': 'br', 'content-length': '5' } })
+      : new Response('')),
+  );
+  assert.equal(res.headers.get('content-encoding'), null);
+  assert.equal(res.headers.get('content-length'), null);
+  assert.equal(res.headers.get('x-markdown-tokens'), '2');
+  assert.equal(await res.text(), '# Page\n');
+});
+
 test('the markdown subrequest itself is not counted', async () => {
   const { hits } = await run('https://docs.sui.io/markdown/guides/developer.md', { 'user-agent': 'axios/1.7.2', 'x-agent-subrequest': '1' });
   assert.equal(hits.length, 0);
