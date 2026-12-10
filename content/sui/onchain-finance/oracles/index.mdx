@@ -94,9 +94,9 @@ To choose between them:
 
 Whichever provider you choose, put its reads behind one adapter module, so you can add a second provider or swap the first without touching consumers. The [Move Adapter Pattern](/onchain-finance/oracles/move-adapter#how-do-i-add-a-second-provider) shows how. Its `price_adapter` module provides the functions that the [lending example](#lending-protocol-example) calls:
 
-- `price_from_pyth`: Takes a `PriceInfoObject`, the `Clock`, and a maximum age in seconds, and returns the price. Aborts if the price is older than the bound.
-- `assert_confidence`: Takes the price and a maximum confidence width in basis points. Aborts if the confidence interval is wider.
-- `magnitude` and `confidence`: Return the price value and its confidence interval.
+- `price_from_pyth`: Takes a `PriceInfoObject`, the `Clock`, and a maximum age in seconds, and returns a normalized `Price`. Aborts if the price is older than the bound, negative, or zero.
+- `assert_confidence`: Takes the price and a maximum confidence width in basis points of the price. Aborts if the confidence interval is wider than that share of the price.
+- `magnitude` and `confidence`: Return the price's fixed-point magnitude, without its exponent, and its confidence interval in the same units.
 
 Take package and object IDs from the provider's own page, not from a copy, because they can change. For example, Pyth replaced its original Sui contract with the Pyth Core Compatible contract.
 
