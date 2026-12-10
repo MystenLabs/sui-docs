@@ -78,7 +78,7 @@ The validator then checks each transaction individually, with two possible outco
 - The whole request fails if any transaction cannot be deserialized, fails its validity check, or has an invalid signature.
 - Otherwise, a transaction that the validator cannot admit, for example because it is already executed or the validator is overloaded, is recorded as rejected for its position only and does not fail the rest of the bundle.
 
-The SIP originally specified stricter bundle-level rules, such as requiring every transaction to access a shared object and use the same gas price, but the current implementation does not enforce those as rejection rules. The current implementation does not enforce those as rejection rules. The same gas price still matters for ordering, as described in [How soft bundles work](#how-soft-bundles-work).
+The SIP originally specified stricter bundle-level rules, such as requiring every transaction to access a shared object. The current implementation does not require shared objects, but it does require the members to agree. The whole request fails with `GasPriceMismatchError` if the transactions use different gas prices, or with `InvalidExpiration` if they name different allowed proposers. The shared gas price also keeps the transactions in order after consensus, as described in [How soft bundles work](#how-soft-bundles-work).
 
 Separately, owned-object locks are exclusive. If two transactions in the same bundle lock the same owned object, such as a shared gas object, the bundle cannot succeed. Give each transaction its own gas object. For the exact admission behavior of a specific service, see that service's documentation, such as the [Shio documentation](https://docs.getshio.com).
 
@@ -94,7 +94,7 @@ Most integrations today submit through an MEV service rather than calling a vali
 
 Soft bundle submission belongs to the validator submission API, not the public full-node `sui.rpc.v2` API. You submit a bundle through the validator `SubmitTransaction` gRPC method, with the request's submission type set to `SoftBundle` and the signed transactions included in the request. The response returns one result per transaction, where each result reports that the validator submitted the transaction to consensus, already executed it, or rejected it.
 
-The Sui TypeScript SDK does not wrap the validator submission API. Its public gRPC `TransactionExecutionService` executes single transactions through `ExecuteTransaction` only. Direct integration therefore requires you to build gRPC requests against the validator proto definitions for the Sui version your target validators run, sign each transaction, and submit them as a single request. The exact proto file and service path depend on that version.
+The Sui TypeScript SDK does not wrap the validator submission API. Its public gRPC `TransactionExecutionService` executes single transactions through `ExecuteTransaction` only. Direct integration therefore requires you to build the request yourself. Call `/sui.validator.Validator/SubmitTransaction`. Sui defines its messages as Rust `prost` types in `crates/sui-types/src/messages_grpc.rs`, not in a `.proto` file. In `RawSubmitTxRequest`, set `transactions` (field 1) to the BCS-serialized signed transactions and `submit_type` (field 2) to `SoftBundle` (2).
 
 Because no first-party SDK exposes this API today, most teams integrate through an MEV service instead.
 
