@@ -113,7 +113,7 @@ public fun unset<T>(display: &mut Display<T>, cap: &DisplayCap<T>, name: String)
 public fun clear<T>(display: &mut Display<T>, cap: &DisplayCap<T>);
 ```
 
-When the display is ready, share it with `display_registry::share(display)`. Unlike V1, V2 does not rely on emitting an event and then scanning historical events to discover the display.
+When the display is ready, share it with `display_registry::share(display)`. The function takes only the `Display<T>` by value and returns nothing, so you keep the `DisplayCap<T>` and can transfer it to the account that manages future updates. Unlike V1, V2 does not rely on emitting an event and then scanning historical events to discover the display.
 
 ## Object Display patterns
 
@@ -194,3 +194,9 @@ The deterministic ID comes from Sui derived objects. A derived object gets a det
 ## Where do you find the display registry?
 
 The `DisplayRegistry` that `new_with_publisher` requires is a shared singleton object. It has the system-generated address `0xd`. Pass it to the call as a mutable shared object input.
+
+## How do I delete a legacy display?
+
+`delete_legacy` belongs to the `sui::display_registry` module. The `display` argument is a reference to the shared V2 `Display<T>`, and `legacy` is the V1 display object (`LegacyDisplay<T>`, the `Display<T>` from `sui::display`) that the function destroys. The call aborts with `ECapNotClaimed` until someone claims the `DisplayCap<T>` for the type, so claim the capability first.
+
+<ImportContent source="crates/sui-framework/packages/sui-framework/sources/registries/display_registry.move" mode="code" fun="delete_legacy" />

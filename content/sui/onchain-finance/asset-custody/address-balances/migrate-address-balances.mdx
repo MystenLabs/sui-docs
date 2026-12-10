@@ -202,3 +202,13 @@ The first entry in the gas payment list is the smash target. The network smashes
 ## Withdrawal inputs in PTBs
 
 The `withdrawal<T>` entry in the example is a transaction input, not a PTB command. The PTB command set (`MoveCall`, `MakeMoveVec`, `TransferObjects`, `SplitCoins`, `MergeCoins`, `Publish`, and `Upgrade`) has no withdrawal command. The input gives Move a `Withdrawal<T>` value, a struct that records the owner of the funds and a withdrawal limit. You create a `Withdrawal` as a PTB input for the transaction sender. At signing, the network checks that the limit is less than or equal to the balance. Pass the input to a `redeem_funds` function to get a `Coin<T>` or `Balance<T>`. To take part of a withdrawal, call `withdrawal_split`.
+
+## Coin reservation digest layout
+
+A coin reservation digest is a standard 32-byte `ObjectDigest`, but it is not a hash. Its bytes follow a fixed layout:
+
+- Bytes `[0..8]`: the reservation amount as a little-endian `u64`.
+- Bytes `[8..12]`: the epoch as a little-endian `u32`.
+- Bytes `[12..32]`: a 20-byte magic number with every byte set to `0xac`.
+
+Validators recognize a reservation by checking whether the last 20 bytes of the digest match the magic number. The object ID in the reference is the accumulator object ID XORed with the chain identifier (the genesis checkpoint digest), which prevents cross-chain replay. The protocol does not use the version number. It typically holds the version of the accumulator root object to help the caching behavior of older clients.
