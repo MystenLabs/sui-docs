@@ -95,7 +95,7 @@ To add rental support to an existing NFT type, follow these steps:
 1. **Set up the rentable type.** Call `setup_renting` for your NFT type. This creates the rental infrastructure and a `TransferPolicy` with an optional lock rule that keeps the NFT in the kiosk during the rental period.
 2. **Install the kiosk extension.** Both the lender and borrower must install the rental extension in their respective kiosks. If a user does not have a kiosk, create one first. The kiosk owner installs it by calling `install`, which calls `kiosk_extension::add` to request the extension's permissions. Because the signature of `kiosk_extension::add` requires the app witness, you cannot install the extension without an explicit implementation in the extension's own module.
 3. **List for renting.** The lender calls `list` to make their NFT available for rent. The listing specifies the rental duration and fee (denominated in SUI or another coin type).
-4. **Rent the NFT.** The borrower calls `rent`, paying the rental fee. The NFT remains in the lender's kiosk but the borrower gains access through the extension.
+4. **Rent the NFT.** The borrower calls `rent`, paying the rental fee. `rent` moves the NFT out of the lender's kiosk and into the borrower's kiosk, where the extension holds it under a `Rented` key until the lender reclaims it.
 5. **Use the rented NFT.** The borrower accesses the NFT in one of two ways. Use `borrow` (an immutable reference) when read-only access is enough. Use `borrow_val` (the item itself, which arrives with a `Promise` the caller must resolve in the same transaction) for use cases where the NFT state changes during rental.
 6. **Reclaim after expiry.** After the rental period ends, the lender calls `reclaim` to regain full control of the NFT. The NFT can then be sold, rented again, or transferred normally.
 
@@ -109,25 +109,3 @@ To withdraw a listed NFT before anyone rents it, call `delist` with your `Kiosk`
 `delist` only removes items that the extension stores under the `Listed` key. When a borrower rents an item, the item is no longer under that key, so you cannot delist an item while a rental is active. Requesting an item that is not in the extension's bag aborts with `EObjectNotExist`.
 
 If the transfer policy has a lock rule, `delist` locks the object back into your kiosk. Otherwise, it places the object in your kiosk.
-
-## How does the rental period expire?
-
-The rental period uses the onchain `Clock` object, not epochs. When the lender calls `reclaim`, the function reads the current timestamp from the clock and compares it with the rental start date plus the rented duration:
-
-```move
-    let start_date_ms = *option::borrow(&start_date);
-    let current_timestamp = clock.timestamp_ms();
-    let final_timestamp = start_date_ms + duration * SECONDS_IN_A_DAY;
-    assert!(current_timestamp > final_timestamp, ERentingPeriodNotOver);
-```
-
-If the period is not over, the call aborts with `ERentingPeriodNotOver`.
-
-The module has no sub-day pricing. `rent` multiplies the daily price by the duration, and the coin you pass must match that total exactly, or the call aborts with `ENotEnoughCoins`:
-
-```move
-    let total_price = rentable.price_per_day * rentable.duration;
-
-    let coin_value = coin.value();
-    assert!(coin_value == total_price, ENotEnoughCoins);
-```
