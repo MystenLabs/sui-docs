@@ -72,7 +72,7 @@ Because the update and the read are commands in the same [programmable transacti
 
 In outline, a pull integration follows these steps:
 
-1. Offchain, fetch a signed price update from the Hermes service.
+1. Offchain, fetch a signed price update from Hermes, the Pyth service that provides the signed updates your transaction applies.
 2. In your PTB, apply the update to the feed's `PriceInfoObject`.
 3. In the same PTB, after the update command, read the price and confirm it is fresh: `pyth::get_price_no_older_than` rejects a price older than the bound you pass.
 
@@ -92,7 +92,13 @@ To choose between them:
 - **You need a feed that no provider publishes, or you want to control its sources:** Use Switchboard On-Demand and define the feed's jobs yourself. Switchboard's Sui repository states that its oracle code and core logic are audited and that the audit of its Sui onchain adapter is pending.
 - **Your app already reads Supra feeds on another chain:** Supra lists Sui package IDs on its networks page, so you can keep the same provider.
 
-Whichever provider you choose, put its reads behind one adapter module, so you can add a second provider or swap the first without touching consumers. The [Move Adapter Pattern](/onchain-finance/oracles/move-adapter#how-do-i-add-a-second-provider) shows how. Take package and object IDs from the provider's own page, not from a copy, because they can change. For example, Pyth replaced its original Sui contract with the Pyth Core Compatible contract.
+Whichever provider you choose, put its reads behind one adapter module, so you can add a second provider or swap the first without touching consumers. The [Move Adapter Pattern](/onchain-finance/oracles/move-adapter#how-do-i-add-a-second-provider) shows how. Its `price_adapter` module provides the functions that the [lending example](#lending-protocol-example) calls:
+
+- `price_from_pyth`: Takes a `PriceInfoObject`, the `Clock`, and a maximum age in seconds, and returns the price. Aborts if the price is older than the bound.
+- `assert_confidence`: Takes the price and a maximum confidence width in basis points. Aborts if the confidence interval is wider.
+- `magnitude` and `confidence`: Return the price value and its confidence interval.
+
+Take package and object IDs from the provider's own page, not from a copy, because they can change. For example, Pyth replaced its original Sui contract with the Pyth Core Compatible contract.
 
 If you are porting a contract from an EVM chain that reads a push-style price feed, the main change is the order of operations. On Sui, your transaction updates the price object first and then reads it, so you do not depend on a keeper's update schedule. For other oracle providers, see [Oracles](/getting-started/tooling#oracles) in the tooling directory.
 
