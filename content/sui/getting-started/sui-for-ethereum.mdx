@@ -56,7 +56,7 @@ For a contract-by-contract mapping of OpenZeppelin contracts, such as `ERC20`, `
 | Data storage | The smart contract stores data. | Move objects store data. |
 | Inheritance | Supports multiple inheritance, including polymorphism. | No inheritance and no interfaces. Move supports parametric polymorphism through generics, like `Type<T>`. |
 | Dynamic dispatch | Allowed | Not allowed |
-| Asset or token accessibility | Bound to smart contract. | Anyone can access shared objects. Only the object owner can access owned objects. |
+| Asset or token accessibility | Bound to smart contract. | Any address can use a shared object, subject to Move checks, and consensus assigns its versions. Only the object owner can access address-owned objects. |
 | Access control | Identity or role-based access control through `Ownable` and `AccessControl` contract. | Mostly [capability based access control](https://move-book.com/programmability/capability) through owned objects. Identity or role-based access control is possible. |
 | Contract upgrades | Proxy contract forwards user transactions. | When you upgrade a package, the new version must be [layout-compatible](/develop/publish-upgrade-packages/upgrade#which-changes-are-compatible-with-a-package-upgrade) with the old one. Need to consider versioning shared objects. |
 | Development environment | Hardhat, Foundry | [Move VSCode extension](https://marketplace.visualstudio.com/items?itemName=mysten.move), Sui CLI. |
@@ -72,8 +72,8 @@ For simplicity, you can think of objects as assets or NFTs. Objects have ownersh
 
 There are some nuances to object ownership, but key types include:
 
-- **Address-owned objects:** A single address owns these objects. You can transfer or receive these objects without interacting with a smart contract. For example, currency, NFTs, or tokens gating access to certain functions.
-- **Shared objects:** Publicly accessible objects that any address can use, subject to Move checks. Mutating the data stored in these objects typically involves defining rules in the smart contract.
+- **Address-owned objects:** A single address owns these objects. Only the owner can use them, and the sender names the version in the object reference rather than waiting for consensus to assign one. You can transfer or receive these objects without interacting with a smart contract. For example, currency, NFTs, or tokens gating access to certain functions.
+- **Shared objects:** Publicly accessible objects that any address can use, subject to Move checks. Consensus assigns the versions of the shared objects that a transaction uses. Mutating the data stored in these objects typically involves defining rules in the smart contract.
 
 For all types of ownership on Sui, see [Object Ownership](/develop/objects/object-ownership).
 
