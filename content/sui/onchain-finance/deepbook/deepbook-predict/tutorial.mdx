@@ -135,7 +135,7 @@ A queued order uses the oracles twice. Placement snapshots the Block Scholes spo
 
 `read.market({ underlying, expiryMs })` returns the same fields plus `nav`, the market's current net asset value, and returns `null` when no market exists at that expiry. [Predict Markets and Pricing SDK](/onchain-finance/deepbook/deepbook-predict-sdk/markets) documents every market and pricing read.
 
-Each network's registry enables its own cadences for BTC, with 2 expiries of each enabled cadence live at once, and a market-lifecycle call creates each market. Both networks enable the 1m and 5m cadences and disable the 1h, 1d, 1w, 1mo, and 15m cadences, and an admin can change any of that, so read `registry::cadence_configs` for the network you target. `tickSize` is `$0.01` and `admissionTickSize` is `$1` on every enabled cadence, so every finite strike lands on a whole dollar.
+Each network's registry enables its own cadences for each underlying, and a market-lifecycle call creates each market. Both networks enable the 1m, 5m, 15m, and 1h cadences, with 2 live expiries each of 1m and 5m and 1 each of 15m and 1h, and disable the 1d, 1w, and 1mo cadences. Testnet ETH uses half BTC's sizes, 250 USDC on 1m and 500 USDC on the others. An admin can change any of that, so read `registry::cadence_configs` for the network you target. `tickSize` is `$0.01` and `admissionTickSize` is `$1` on every enabled cadence, so every finite strike lands on a whole dollar.
 
 The soonest expiry is a poor default for 3 reasons, and the sample's `tradeableMarket(minTtlMs = 30_000)` handles the first 2:
 

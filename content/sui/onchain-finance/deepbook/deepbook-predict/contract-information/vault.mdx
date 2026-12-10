@@ -490,14 +490,16 @@ sweep_threshold  = max(required_cash * (1 + 2 * band), initial_expiry_cash)
 
 `band` is `expiry_rebalance_pct`, which is `100_000_000` at 1e9 scale, or 10 percent. Below `target_cash` the pool tops the market up, and above `sweep_threshold` it pulls the excess back to idle. `payout_liability` and `inventory_impact_reserve` are the market's backing terms, which [Per-expiry backing](#max-payout) defines.
 
-Both floors are the market's own `initial_expiry_cash`, snapshotted from its cadence at market creation, not one protocol-wide constant. Each network's registry sets its own cadences, and both networks run these terms on their 2 enabled cadences, 1m and 5m:
+Both floors are the market's own `initial_expiry_cash`, snapshotted from its cadence at market creation, not one protocol-wide constant. Each network's registry sets its own cadences for each underlying. BTC runs these terms on its 4 enabled cadences on both networks:
 
 | **Cadence** | **`initial_expiry_cash` raw** | **Reads as** | **`max_expiry_allocation` raw** | **Reads as** |
 |---|---|---|---|---|
 | 1m | `500_000_000` | 500 USDC | `500_000_000` | 500 USDC |
 | 5m | `1_000_000_000` | 1,000 USDC | `1_000_000_000` | 1,000 USDC |
+| 15m | `1_000_000_000` | 1,000 USDC | `1_000_000_000` | 1,000 USDC |
+| 1h | `1_000_000_000` | 1,000 USDC | `1_000_000_000` | 1,000 USDC |
 
-The 1h, 1d, 1w, 1mo, and 15m cadences are disabled on both networks, with every term at zero. Read `registry::cadence_config` for the network you target.
+Testnet ETH runs half those terms on the same 4 cadences: 250 USDC on 1m and 500 USDC on 5m, 15m, and 1h. The 1d, 1w, and 1mo cadences are disabled on both networks, with every term at zero. Read `registry::cadence_config` for the network you target.
 
 From protocol version 5 an enabled cadence takes any positive `initial_expiry_cash` up to its `max_expiry_allocation`, and cadence validation aborts with `EInvalidCadenceConfig` only for one above that cap. The market floors its rebalance at whatever figure its cadence carried at creation. Read the live figures with `registry::cadence_config`, and see the cadence table on [Contract Information](/onchain-finance/deepbook/deepbook-predict/contract-information#cadences).
 
@@ -615,7 +617,7 @@ Protocol version 4 makes 3 incentive rates admin-set on `ProtocolConfig`, each r
 - **`fee_incentive_live_target_rate`:** The incentive balance a live market is topped up to, as a share of its `max_expiry_allocation`, defaulting to 2 percent. `set_fee_incentive_live_target_rate` changes it.
 - **`fee_incentive_lifetime_cap_rate`:** The most a market can receive over its life, as a share of its `max_expiry_allocation`, defaulting to 10 percent. It is a template value that each market snapshots when it registers with the pool, which emits `FeeIncentiveLifetimeCapSnapshotted`, and `set_template_fee_incentive_lifetime_cap_rate` changes it for later markets.
 
-Both networks set the live target rate and the lifetime cap rate to 20 percent each. A 1m market, at its 500 USDC maximum expiry allocation, tops its incentive balance up to 100 USDC, which is also the most it receives over its life. A 5m market, at 1,000 USDC, gets 200 USDC on both counts.
+Both networks set the live target rate and the lifetime cap rate to 20 percent each. A 1m market, at its 500 USDC maximum expiry allocation, tops its incentive balance up to 100 USDC, which is also the most it receives over its life. A 5m, 15m, or 1h market, at 1,000 USDC, gets 200 USDC on both counts. A Testnet ETH market, at half those allocations, gets half those amounts.
 
 `withdraw_fee_incentives` lets an `AdminCap` holder take USDC back out of the pool-level reserve as a `Coin<USDC>`. It never touches a market's balance, aborts with `EInsufficientFeeIncentiveReserve` above the reserve, and emits `FeeIncentivesWithdrawn`. On protocol version 4, a queued mint reserves its subsidy from the market's balance when its price is committed, and returns any unused part at the fill or refund.
 
