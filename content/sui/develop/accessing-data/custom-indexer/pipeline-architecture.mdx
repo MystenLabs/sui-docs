@@ -666,3 +666,9 @@ Tuning guidelines:
 - **`max_chunk_size`:** Larger values faster pruning, but longer database transactions.
 - **`prune_concurrency`:** Do not exceed database connection limits.
 - **`delay_ms`:** Increase for safety, decrease for aggressive storage optimization.
+
+## `Handler` commit and prune signatures
+
+The framework's concurrent `Handler` trait declares both `commit` and `prune` as methods that take `&self`. Each receives the connection as `&mut <Self::Store as Store>::Connection<'a>`, so the connection type depends on the store you use, and each returns `anyhow::Result<usize>`. `prune` is optional and defaults to returning `Ok(0)`, which prunes nothing.
+
+The Postgres-specific `Handler` trait differs. Its `commit` is an associated function without `&self`, declared as `async fn commit<'a>(values: &[Self::Value], conn: &mut Connection<'a>)`. Its `prune` takes `&self`. Both use the concrete Postgres `Connection` type. A blanket implementation adapts any type that implements the Postgres `Handler` trait to the framework's concurrent `Handler` trait.
