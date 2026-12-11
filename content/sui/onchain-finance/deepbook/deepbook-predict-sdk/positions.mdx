@@ -77,7 +77,7 @@ A queued order differs from an immediate trade in 4 ways:
 
 - **Placement and fill are separate transactions.** The enqueue debits the order's budget and a flat order fee into the order's escrow and returns a record ID. The fill lands about a second later in another caller's transaction. Unused budget comes back at the fill.
 - **The slippage is cents per contract.** `slippageCents` bounds how far the all-in price per `$1` of payout might rise above the quote's price without the fee subsidy, so `slippageCents: 10` lets a contract quoted at 42 cents before the subsidy fill at up to 52 cents, fees included. It is never a percentage. `'auto'` sizes it from a model of the price's movement until τ.
-- **A filled mint is an Open record.** It stays in the market's queue rather than entering the account, so `read.positions` does not list it. Follow it by its record ID, sell it with another queued order, and let the queue's settlement walk pay it after expiry. The settlement walk is the pass in which the queue's keeper, after it settles the market, pays each Open record and deletes it, as the [`read.settlement` and `cost.settledPayout`](#settlement) section describes.
+- **A filled mint is an Open record.** It stays in the market's queue rather than entering the account, so `read.positions` does not list it. Follow it by its record ID, sell it with another queued order, and let the queue's settlement walk pay it after expiry.
 - **A refund is a normal outcome.** An order that misses its limits at τ, or that the market cannot cover, gets a refund with a reason code, and a refund for the order's own limits or for admission keeps the order fee.
 
 ### `read.executionMode` {#execution-mode}
@@ -149,7 +149,7 @@ Use `read.order(m, recordId)` and `read.orders(m, recordIds)` to read records wi
 
 They take these parameters:
 
-- `m`: The market descriptor.
+- `m`: The market's `underlying`, `expiryMs`, and optional `marketId`.
 - `recordId`: The record ID to read, for `read.order`.
 - `recordIds`: The record IDs to read, for `read.orders`.
 
@@ -177,7 +177,7 @@ Keepers refund an order still unfinished 5 seconds after its τ, so these builde
 
 They take these parameters:
 
-- `m`: The market descriptor, for all 3 builders.
+- `m`: The market's `underlying`, `expiryMs`, and optional `marketId`, for all 3 builders.
 - `recordId`: The record ID that `decode.enqueue` returns, for `tx.claimParked` and `tx.payOpen`.
 - The second argument of `tx.refund`: An object with `maxOrders`.
 
