@@ -71,13 +71,13 @@ Every function is a member of `client.predict`, which [DeepBook Predict SDK](/on
 
 ## How do queued orders work? {#queued-orders}
 
-A mint or an early sell is a queued order. You place it with its limits and its money, it waits in its market's queue until Pyth Lazer publishes its signed price for the order's price instant, τ, about 800 ms after placement, and a keeper or any other caller then fills it at that price or refunds it.
+A mint or an early sell is a queued order. Each queued order has a price instant, τ (tau), about 800 ms after placement: the moment whose Pyth Lazer price decides the fill. You place it with its limits and its money, it waits in its market's queue until Pyth Lazer publishes its signed price for τ, and a keeper or any other caller then fills it at that price or refunds it.
 
 A queued order differs from an immediate trade in 4 ways:
 
 - **Placement and fill are separate transactions.** The enqueue debits the order's budget and a flat order fee into the order's escrow and returns a record ID. The fill lands about a second later in another caller's transaction. Unused budget comes back at the fill.
 - **The slippage is cents per contract.** `slippageCents` bounds how far the all-in price per `$1` of payout might rise above the quote's price without the fee subsidy, so `slippageCents: 10` lets a contract quoted at 42 cents before the subsidy fill at up to 52 cents, fees included. It is never a percentage. `'auto'` sizes it from a model of the price's movement until τ.
-- **A filled mint is an Open record.** It stays in the market's queue rather than entering the account, so `read.positions` does not list it. Follow it by its record ID, sell it with another queued order, and let the queue's settlement walk pay it after expiry.
+- **A filled mint is an Open record.** It stays in the market's queue rather than entering the account, so `read.positions` does not list it. Follow it by its record ID, sell it with another queued order, and let the queue's settlement walk pay it after expiry. The settlement walk is the pass in which the queue's keeper, after it settles the market, pays each Open record and deletes it, as the [`read.settlement` and `cost.settledPayout`](#settlement) section describes.
 - **A refund is a normal outcome.** An order that misses its limits at τ, or that the market cannot cover, gets a refund with a reason code, and a refund for the order's own limits or for admission keeps the order fee.
 
 ### `read.executionMode` {#execution-mode}
@@ -137,13 +137,21 @@ Use `decode.enqueue` to read the record ID, τ, deadline, escrow, and order fee 
 
 <ImportContent source="packages/deepbook-v3/src/predict/client.ts" mode="code" org="MystenLabs" repo="ts-sdks" branch="26f6fdfae9604d08f27ebe150f1533fb95800422" lines="3047-3048" />
 
-### `read.waitForOutcome`, `read.order`, and `read.orders` {#wait-for-outcome}
+### `read.waitForOutcome` {#wait-for-outcome}
 
 Use `read.waitForOutcome` to poll a record until it is filled, refunded, or closed. It returns a `Promise<QueuedOrderOutcome>` whose `outcome` is `'filled'`, `'refunded'`, `'closed'`, `'gone'`, or `'timeout'`, with the record's `order` view. It polls every 250 ms by default for up to 30 seconds, and keeps polling a record the full node does not show yet. After expiry, `'gone'` for a filled record means the queue paid it out and deleted it, not that you lost the order.
 
 <ImportContent source="packages/deepbook-v3/src/predict/client.ts" mode="code" org="MystenLabs" repo="ts-sdks" branch="26f6fdfae9604d08f27ebe150f1533fb95800422" lines="2872-2876" />
 
-`read.order(m, recordId)` and `read.orders(m, recordIds)` read records without waiting. Each record's `view.state` is `'placed'`, `'priced'`, `'refunding'`, `'filled'`, `'refunded'`, or `'closed'`. A filled record's `view.position` carries the packed `orderId` and the held quantity, and `view.sellable` reports whether you can sell it now. The record ID identifies the queued order in its market's queue, and the order ID identifies the position the record holds, which `cost.settledPayout` takes. A keeper that commits a price and fills in one transaction moves an order from `'placed'` straight to `'filled'`, so do not count on seeing `'priced'`.
+### `read.order` and `read.orders` {#read-order}
+
+Use `read.order(m, recordId)` and `read.orders(m, recordIds)` to read records without waiting. Each record's `view.state` is `'placed'`, `'priced'`, `'refunding'`, `'filled'`, `'refunded'`, or `'closed'`. A filled record's `view.position` carries the packed `orderId` and the held quantity, and `view.sellable` reports whether you can sell it now. The record ID identifies the queued order in its market's queue, and the order ID identifies the position the record holds, which `cost.settledPayout` takes. A keeper that commits a price and fills in one transaction moves an order from `'placed'` straight to `'filled'`, so do not count on seeing `'priced'`.
+
+They take these parameters:
+
+- `m`: The market descriptor.
+- `recordId`: The record ID to read, for `read.order`.
+- `recordIds`: The record IDs to read, for `read.orders`.
 
 ### `read.planSell` {#plan-sell}
 
@@ -167,6 +175,12 @@ Keepers refund an order still unfinished 5 seconds after its τ, so these builde
 - **`tx.claimParked(m, recordId)`** sends a finished record's parked USDC, a refund or change its receive address could not take while denied, to that address once it is clear.
 - **`tx.payOpen(m, recordId)`** pays a settled Open record that the settlement walk skipped.
 
+They take these parameters:
+
+- `m`: The market descriptor, for all 3 builders.
+- `recordId`: The record ID that `decode.enqueue` returns, for `tx.claimParked` and `tx.payOpen`.
+- The second argument of `tx.refund`: An object with `maxOrders`.
+
 <ImportContent source="packages/deepbook-v3/src/predict/client.ts" mode="code" org="MystenLabs" repo="ts-sdks" branch="26f6fdfae9604d08f27ebe150f1533fb95800422" lines="2012-2015" />
 
 ### `read.settlement` and `cost.settledPayout` {#settlement}
@@ -177,7 +191,7 @@ After expiry, `read.market`, `read.price`, and the quotes abort with `ELivePrici
 
 ### Queue decoders {#queue-decoders}
 
-`decode.queueEvents` returns every queue event in a result, tagged and in chain order, and `queue.reduceOrderEvents` folds a stream of them into the same order states the reads return, for an indexer or an event feed. The typed decoders are `decode.cohortCommits`, `decode.queuedFills`, `decode.queuedRefunds`, `decode.openRecordPayouts`, `decode.marketPayoutsCompleted`, `decode.recordFunds`, and `decode.queueOps`. They match the order-flow package's events against its original ID, and `decode.queuedFills` sits beside `decode.mints` and `decode.redeems`, which still read the Predict `OrderMinted` and `LiveOrderRedeemed` that every fill emits.
+`decode.queueEvents` returns every queue event in a result, tagged and in chain order, and `queue.reduceOrderEvents` folds a stream of them into the same order states the reads return, for an indexer or an event feed. The typed decoders are `decode.cohortCommits`, `decode.queuedFills`, `decode.queuedRefunds`, `decode.openRecordPayouts`, `decode.marketPayoutsCompleted`, `decode.recordFunds`, and `decode.queueOps`. They match the order-flow package's events against its original ID. `decode.queuedFills` sits beside `decode.mints` and `decode.redeems`, which still read the Predict events that fills emit: `decode.mints` reads the `OrderMinted` event that each mint fill emits, and `decode.redeems` reads the `LiveOrderRedeemed` event that each sell fill emits.
 
 ### Queued-order examples {#queued-examples}
 
