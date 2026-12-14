@@ -73,7 +73,7 @@ A Predict pricing call involves 4 shared objects:
 | `BlockScholesValueStore` | `propbook::block_scholes_store` | The 10 most recent Block Scholes spot observations, the latest forward per expiry, and exact minute-boundary spot history for one underlying |
 | `BlockScholesSVIStore` | `propbook::block_scholes_store` | Block Scholes stochastic volatility inspired (SVI) surface parameters per expiry for one underlying |
 
-There is one `OracleRegistry` per deployment, one `PythFeed` per Pyth source, and one value store and one SVI store per underlying. Every function here is a `public fun` invoked as a `moveCall`.
+There is one `OracleRegistry` per deployment, one `PythFeed` per Pyth source, and one value store and one SVI store per underlying. Every function here is a `public fun` invoked as a `moveCall`. The package ID in each `moveCall` target depends on the network and the deployment, so take it from the package table on [Contract Information](/onchain-finance/deepbook/deepbook-predict/contract-information) rather than assuming one value.
 
 ## The oracle registry
 
@@ -509,7 +509,7 @@ After the binding and expiry checks pass, the pricer resolves its inputs in this
 1. It reads the latest Block Scholes forward for the market's expiry. With no forward, loading aborts with `pricing::EBlockScholesPriceUnavailable`, code `12`.
 2. It calls `recent_spot_at` with that forward's source timestamp. With no matching spot in the recent spot history, loading aborts with the same code `12`. Pricing never falls back to the latest spot or to the minute-boundary history.
 3. It checks the paired forward and spot against `block_scholes_price_freshness_ms`, then reads the SVI observation for the expiry and checks it against `block_scholes_svi_freshness_ms`.
-4. It checks the pricing-safe envelope, including the basis bound between the forward and the paired spot, and rolls the SVI surface down to the current time. [Pricing errors](#pricing-errors) lists every bound in the envelope under `EBlockScholesInputsInvalid`.
+4. It checks the pricing-safe envelope, including the basis bound between the forward and the paired spot, and rolls the SVI surface down to the current time. The exact roll-down transformation is internal to `deepbook_predict::pricing`. [Pricing errors](#pricing-errors) lists every bound in the envelope under `EBlockScholesInputsInvalid`.
 5. It reads the latest Pyth spot and reanchors the forward on it only when `use_pyth_spot_for_forward` is on and that spot is fresh.
 
 Pairing by source timestamp means the basis, the ratio of the forward to the spot, always compares 2 observations that carry the same provider time, however the spot and forward batches interleave onchain. It also means the pricer's `block_scholes_spot_source_timestamp_ms` always equals its `block_scholes_forward_source_timestamp_ms`, so trade events report the same value in both fields.
