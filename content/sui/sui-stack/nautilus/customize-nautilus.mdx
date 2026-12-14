@@ -211,3 +211,13 @@ $ sha256sum root.pem
 
 6eb9688305e4bbca67f44b59c29a0661ae930f09b5945b5d1d9ae01125c8d6c0 # check it matches from the one downloaded from the Sui repo
 ```
+
+## How to find the OTW name
+
+A One-Time Witness (OTW) is a struct that Sui guarantees has only one instance. Its type name is always the name of its module in uppercase. It has only the `drop` ability, and the module's `init` function receives it as its first parameter. For example, the `sui::verifier_tests` module declares this OTW:
+
+```move
+public struct VERIFIER_TESTS has drop {}
+```
+
+To find the value for `$OTW_NAME`, take the module name you pass as `$MODULE_NAME` and write it in uppercase. You can confirm it by checking the first parameter of the `init` function in your app's Move module.
