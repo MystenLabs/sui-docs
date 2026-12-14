@@ -97,7 +97,7 @@ Signature verification through the RPC services checks the signature against the
 - **gRPC:** Set `check_address_aliases` to `true` in `VerifySignatureRequest` on `SignatureVerificationService`, and set `address` in the same request. The request fails if `address` is missing. The response sets `address_aliases_checked` when the server applied the check.
 - **TypeScript SDK:** From `@mysten/sui` 3.0, `client.verifySignature` checks aliases by default whenever you pass `address`. Pass `checkAddressAliases: false` to accept only the address's own key. The `verifyPersonalMessageSignature` and `verifyTransactionSignature` helpers from `@mysten/sui/verify` check aliases when you pass a `client`. With `offline: true`, they verify locally and reject a signature from an alias. These helpers can return the public key of an alias, so use `address` as the account's identity, not `publicKey.toSuiAddress()` ([source](https://sdk.mystenlabs.com/sui/cryptography#verifying-signatures)).
 
-The following example verifies a signed personal message for an address on the node, accepting a signature from any of the address's current aliases ([source](https://sdk.mystenlabs.com/sui/cryptography#verifying-signatures)):
+The following example verifies a signed personal message for an address on the node, accepting a signature from any of the address's current aliases. Parameter names can change between SDK versions, so confirm them in the [SDK documentation](https://sdk.mystenlabs.com/sui/cryptography#verifying-signatures) for the version you use:
 
 ```ts
 const { valid } = await client.verifySignature({
@@ -200,4 +200,4 @@ You can then sign the transaction offline and submit it separately. See [Sui Cli
 
 ## Vector arguments in alias commands
 
-A literal vector passed directly to `--move-call` becomes a pure Move vector value, so you can pass a list of alias addresses inline without a separate `--make-move-vec` command. Literal vectors can contain only pure values, such as addresses and numbers. If a literal vector contains an object value, the CLI rejects it. To build a vector of objects, use `--make-move-vec` instead.
+A literal vector passed directly to `--move-call` becomes a pure Move vector value, so you can pass a list of alias addresses inline without a separate `--make-move-vec` command. Pure values are values that are not objects, such as addresses and numbers. Literal vectors can contain only pure values. If a literal vector contains an object value, the CLI rejects it. To build a vector of objects, use `--make-move-vec` instead.
