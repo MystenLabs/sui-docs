@@ -81,6 +81,18 @@ Example object types created by Move smart contracts include the `EnclaveConfig`
 
 2. They verify signed responses. The Move app logic calls `verify_signature()` inside the Nautilus Move library. If the call is valid, the app accepts the data and logic continues. This guarantees that the app only accepts data from a real, authenticated enclave.
 
+### How does a Move contract verify the attestation document? {#verify-attestation}
+
+Onchain attestation means a Move contract checks proof of what code runs inside the TEE. The enclave produces an AWS Nitro attestation document. The Sui framework entry function `load_nitro_attestation` takes the document bytes and the `Clock` object, verifies the document, and returns a `NitroAttestationDocument`. The function aborts if verification fails. Your contract then reads the document's fields to decide whether to trust the enclave:
+
+- `pcrs`: Platform configuration register (PCR) entries, each with an index and value, that identify the enclave code.
+- `public_key`: An optional public key that the enclave includes in the document.
+- `user_data`: Optional application data from the enclave.
+- `nonce`: An optional nonce.
+- `module_id`, `timestamp`, and `digest`: Metadata about the attestation.
+
+In the Nautilus template, a PTB calls `0x2::nitro_attestation::load_nitro_attestation` and passes the result to `enclave::register_enclave`, which aborts with `EInvalidPCRs` unless PCR0, PCR1, and PCR2 match the `EnclaveConfig`.
+
 ## Nautilus workflows
 
 Nautilus involves two main participants: app developers who build and deploy the system, and users who interact with it. The framework establishes a trust model that allows users to verify computations without trusting the developer.
