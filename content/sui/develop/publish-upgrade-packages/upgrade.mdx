@@ -739,3 +739,16 @@ The `policy` argument to `authorize_upgrade` is a `u8` that the `sui::package` m
 - `192` (`DEP_ONLY`): Change dependencies only.
 
 A higher value is more restrictive. The `policy` field of an `UpgradeCap` holds the most permissive upgrade that the cap authorizes. `authorize_upgrade` aborts with `ETooPermissive` when you request a policy less restrictive than the cap's `policy`. To restrict a cap permanently, call `only_additive_upgrades` or `only_dep_upgrades`. To stop all upgrades, call `make_immutable`, which deletes the `UpgradeCap`.
+
+## What does `make_immutable` do onchain?
+
+The `make_immutable` function takes the `UpgradeCap` by value, discards its `package`, `version`, and `policy` fields, and deletes the object:
+
+```move
+public entry fun make_immutable(cap: UpgradeCap) {
+    let UpgradeCap { id, package: _, version: _, policy: _ } = cap;
+    id.delete();
+}
+```
+
+The function returns no value and emits no event, so no receipt exists to inspect afterward. To observe the change, check the transaction effects, which list the `UpgradeCap` among the deleted objects. Because no `UpgradeCap` remains, nobody can call `authorize_upgrade` for the package again. If you need an event for monitoring, emit one from your own code in the same transaction.
