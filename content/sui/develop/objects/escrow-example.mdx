@@ -52,7 +52,7 @@ module escrow::lock {
 }
 ```
 
-Any `T: store` can be locked to get a `Locked<T>` and a corresponding `Key`. The `unlock` function takes the `Key` by value, so unlocking consumes the key. Each `Escrow` object records the ID of a key, so you can detect any tampering with the locked value by monitoring that key's ID.
+Any `T: key + store` can be locked to get a `Locked<T>` and a corresponding `Key`. The `unlock` function takes the `Key` by value and deletes it, so locking the value again with `lock` produces a new `Key` with a different ID. Each `Escrow` records, in `exchange_key`, the ID of the key that locks the object its sender wants. If the counterparty unlocks and relocks that object, its key ID changes, and `swap` aborts with `EMismatchedExchangeObject`.
 
 View the [complete code](https://github.com/MystenLabs/sui/blob/main/examples/trading/contracts/escrow/sources/lock.move) on GitHub.
 
