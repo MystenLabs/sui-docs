@@ -21,8 +21,8 @@ keywords:
   - no-trade window
   - queued order
   - delayed execution
-last_verified: 2026-12-10
-verified_against: deepbook-predict-mainnet 7b169bde; deepbook-predict-testnet 4d752fb8; predict protocol version 5 on Mainnet (deepbookv3 046ffd1e, after its Version 5 cutover) and version 6 on Testnet (deepbookv3 53d2ebbe, watermark 6, entry band and ETH underlying re-read 2026-12-10); Testnet entry band, cadences, and no-trade window re-read 2026-11-12 at watermark 5, and Mainnet's re-read 2026-11-17 at watermark 5 after its Version 5 cutover; '@mysten/deepbook-v3' 2.7.0 and 2.8.0 (ts-sdks 82a8cdb6, which changes only the Mainnet config); queued-order examples at MystenLabs/sui 856527de type-checked against @mysten/deepbook-v3 2.11.0 (strike selection reads each market's own entry band); Mainnet block_scholes_svi_freshness_ms read after its cutover, and both networks' cadences and entry band re-read after Mainnet's reopen
+last_verified: 2026-12-14
+verified_against: deepbook-predict-mainnet 7b169bde; deepbook-predict-testnet 4d752fb8; predict protocol version 5 on Mainnet (deepbookv3 046ffd1e, after its Version 5 cutover) and version 6 on Testnet (deepbookv3 53d2ebbe, watermark 6, entry band and ETH underlying re-read 2026-12-10); Testnet entry band, cadences, and no-trade window re-read 2026-11-12 at watermark 5, and Mainnet's re-read 2026-11-17 at watermark 5 after its Version 5 cutover; '@mysten/deepbook-v3' 2.7.0 and 2.8.0 (ts-sdks 82a8cdb6, which changes only the Mainnet config); queued-order examples at MystenLabs/sui 856527de type-checked against @mysten/deepbook-v3 2.11.0 (strike selection reads each market's own entry band); Mainnet block_scholes_svi_freshness_ms read after its cutover, and both networks' cadences and entry band re-read after Mainnet's reopen; Testnet ETH admission_tick_size re-read 2026-12-14 at 10000000 (0.01 USD) after its 2026-12-14 CadenceConfigUpdated, with BTC still at 1000000000 on both networks
 goal:
   description: >-
     Reader can complete a full DeepBook Predict flow against the selected
@@ -135,7 +135,7 @@ A queued order uses the oracles twice. Placement snapshots the Block Scholes spo
 
 `read.market({ underlying, expiryMs })` returns the same fields plus `nav`, the market's current net asset value, and returns `null` when no market exists at that expiry. [Predict Markets and Pricing SDK](/onchain-finance/deepbook/deepbook-predict-sdk/markets) documents every market and pricing read.
 
-Each network's registry enables its own cadences for each underlying, and a market-lifecycle call creates each market. Both networks enable the 1m, 5m, 15m, and 1h cadences, with 2 live expiries each of 1m and 5m and 1 each of 15m and 1h, and disable the 1d, 1w, and 1mo cadences. Testnet ETH uses half BTC's sizes, 250 USDC on 1m and 500 USDC on the others. An admin can change any of that, so read `registry::cadence_configs` for the network you target. `tickSize` is `$0.01` and `admissionTickSize` is `$1` on every enabled cadence, so every finite strike lands on a whole dollar.
+Each network's registry enables its own cadences for each underlying, and a market-lifecycle call creates each market. Both networks enable the 1m, 5m, 15m, and 1h cadences, with 2 live expiries each of 1m and 5m and 1 each of 15m and 1h, and disable the 1d, 1w, and 1mo cadences. Testnet ETH uses half BTC's sizes, 250 USDC on 1m and 500 USDC on the others. An admin can change any of that, so read `registry::cadence_configs` for the network you target. `tickSize` is `$0.01` on every enabled cadence. `admissionTickSize` is `$1` for BTC, so every finite BTC strike lands on a whole dollar, and `$0.01` for Testnet ETH.
 
 The soonest expiry is a poor default for 3 reasons, and the sample's `tradeableMarket(minTtlMs = 30_000)` handles the first 2:
 
