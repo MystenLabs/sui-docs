@@ -185,6 +185,12 @@ You can claim the capability in either of 2 ways:
 - **Publisher** using `claim_with_publisher`: Use this if you hold the `Publisher` object. It proves type ownership through `publisher.from_package<T>()`.
 - **Legacy Display** using `claim`: Use this if you hold the V1 `Display<T>` object. Pass it in; it is consumed and you receive the `DisplayCap<T>`.
 
+Both functions take the shared V2 `Display<T>` by mutable reference and return a new `DisplayCap<T>`:
+
+<ImportContent source="crates/sui-framework/packages/sui-framework/sources/registries/display_registry.move" mode="code" fun="claim,claim_with_publisher" />
+
+Each function aborts with `ECapAlreadyClaimed` if someone already claimed the capability. `claim_with_publisher` also aborts with `ENotValidPublisher` if the `Publisher` does not come from the package that defines `T`.
+
 Once claimed, the holder of `DisplayCap<T>` can update the display fields (`set`, `unset`, `clear`). Anyone who holds a V1 `Display<T>` can call `delete_legacy(display, legacy)` to burn their legacy object.
 
 ## How is the display ID derived?
