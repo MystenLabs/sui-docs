@@ -83,6 +83,8 @@ A subgraph handler runs once per matching event. A Sui `Processor` runs once per
 
 The framework reads checkpoints for you. For a backfill, it reads from a checkpoint bucket. At the network tip, it polls and streams from a full node over gRPC, so point it at a production endpoint from an [RPC provider](/develop/accessing-data/rpc-providers). The [Build a Custom Indexer](/develop/accessing-data/custom-indexer/build) guide shows how to configure each source. Because the framework handles ingestion, retries, and watermarks, your code only describes how to turn a checkpoint into rows and how to write them.
 
+At the tip, the framework ingests checkpoints up to the network's latest checkpoint and streams the rest from the full node. If your indexer is more than 1,000 checkpoints behind, the framework ingests up to the latest checkpoint before it starts streaming. If it cannot connect to the stream, it ingests a batch of checkpoints, starting at 10 and doubling up to 10,000, and then tries to stream again.
+
 ## How does the DeepBook indexer index a pool's trades? {#worked-example}
 
 [DeepBook](/onchain-finance/deepbook) is the central limit order book on Sui. Every time a taker order matches a maker order in a pool, the DeepBook package emits an `OrderFilled` event, the order book equivalent of a swap event. The DeepBook indexer stores each fill as a row and serves trade history over HTTP. The following steps follow 1 event from Move to the API. All code comes from the [`MystenLabs/deepbookv3`](https://github.com/MystenLabs/deepbookv3/tree/3b17403df6446c944420bde8f6b4eb122ba3b7e5) repository.
