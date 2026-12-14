@@ -66,7 +66,7 @@ A vesting wallet holds the full amount as a `Balance<T>` and releases the vested
 
 A revenue splitter replaces OpenZeppelin's `PaymentSplitter`. On Ethereum, a splitter usually lets each payee withdraw, because pushing ETH to a contract can run its code or fail. On Sui, sending funds runs no code and cannot be refused, so the splitter can pay every payee in the same transaction that receives the payment.
 
-The following module stores the payees and their shares in basis points, then freezes the object so nobody can change them. [`balance::send_funds`](/references/framework/sui_sui/balance) sends each part to the payee's [address balance](/onchain-finance/asset-custody/address-balances), so payees do not accumulate many small coin objects. Because the splitter is immutable, `distribute` takes it by reference and the transaction does not need to go through consensus for it.
+The following module stores the payees and their shares in basis points, then freezes the object so nobody can change them. [`balance::send_funds`](/references/framework/sui_sui/balance) sends each part to the payee's [address balance](/onchain-finance/asset-custody/address-balances), so payees do not accumulate many small coin objects. Because the splitter is immutable, `distribute` takes it by reference. Sui no longer has a separate fastpath execution path, so every transaction that calls `distribute` goes through consensus, whether or not it also uses a shared object.
 
 ```move
 module patterns::revenue_split;

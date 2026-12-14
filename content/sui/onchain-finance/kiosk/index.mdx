@@ -62,4 +62,17 @@ Kiosk apps add features on top of a kiosk without discarding or blocking its bas
 - **Default trading flow:** The `list` and `purchase` flow remains available.
 - **Creator control:** Every transaction with a third party creates a `TransferRequest`, so creators stay in control of the trading experience.
 
-Only the kiosk owner can install an app, and installation requires the `KioskOwnerCap`. An installed app receives a permission bitmap for protected actions such as `place` and `lock`, or no permissions at all. The owner can disable an app at any time, which stops it from performing protected actions.
+Only the kiosk owner can install an app, and installation requires the `KioskOwnerCap`. An installed app receives a permission bitmap, a `u128` bitmask that enables protected actions such as `place` and `lock`, or no permissions at all. For the flag values, see [What does the permission bitmap grant?](#what-does-the-permission-bitmap-grant). The owner can disable an app at any time, which stops it from performing protected actions.
+
+## What does the permission bitmap grant?
+
+The `sui::kiosk_extension` module defines the permission bitmap as a `u128` bitmask. Each flag enables a protected kiosk action:
+
+- `PLACE` (value `1`): The app can call `place` on the kiosk.
+- `LOCK` (value `2`): The app can call `lock` and `place` on the kiosk.
+
+A bitmap of `0` installs the app with no permissions. The app can still use the kiosk as storage. Permissions follow an all-or-nothing policy. The app sets its permissions in its own install call, so the owner can't grant only some of them: installing the app grants every permission it requests. A disabled app loses its permissions until the owner enables it again. It keeps access to its storage until the owner removes it.
+
+### Why does a call abort with `EExtensionNotAllowed`?
+
+A call aborts with `EExtensionNotAllowed` when an app tries to perform a protected action, such as `place` or `lock`, without the matching permission. Check which permissions the app requests in its install call, and check that the owner has not disabled the app.

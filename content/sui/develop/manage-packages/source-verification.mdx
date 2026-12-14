@@ -236,3 +236,7 @@ dependency pinned to a hash.
 ## Where does verify-source cache toolchain binaries?
 
 `verify-source` stores each downloaded `sui` binary in its own per-version directory at `sui/source-verification/binaries/<version>` inside your platform cache directory. If the command cannot determine the platform cache directory, it uses `$MOVE_HOME` as the base instead. To inspect, clear, or pre-populate the cache, for example in CI or an air-gapped environment, work with that directory.
+
+## Can verify-source run offline?
+
+`verify-source` cannot run fully offline. After the rebuild, the command fetches the onchain package (its modules, linkage table, and original ID) at the publication's address from the network your CLI points at, so CI runners need access to that network's full node. A pre-populated binary cache only skips the toolchain download: the command downloads a release only when it is absent from `sui/source-verification/binaries/<version>` under the platform cache directory. Toolchain releases that cannot disable tree-shaking also reach the network during the rebuild. For those releases, the command points the build at the client configuration of the network you verify against through `SUI_CONFIG_DIR`.
