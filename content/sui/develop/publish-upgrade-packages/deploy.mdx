@@ -12,6 +12,16 @@ keywords:
   - move smart contract
   - package overview
   - publish package
+  - sui client publish
+  - dry-run
+  - gas estimation
+  - bytecode verification
+  - verify-source
+  - multisig
+  - serialize unsigned transaction
+  - UpgradeCap
+  - Testnet
+  - Mainnet
 pagination_prev: null
 goal:
   description: Reader can compile and publish a Move package to a Sui network
@@ -90,7 +100,7 @@ After publishing, verify that the onchain bytecode matches your local source:
 $ sui client verify-source
 ```
 
-This command rebuilds your package with the toolchain that originally published it and compares the resulting bytecode against the onchain version. Run this from your package directory.
+This command rebuilds your package with a selected toolchain version and compares the resulting bytecode against the onchain version. By default, it uses the version recorded when the package was published, but you can override it, and older packages might not record one. For details, see [How source verification picks a toolchain](#how-source-verification-picks-a-toolchain). Run this from your package directory.
 
 ## How do I publish to a different network?
 
@@ -126,17 +136,23 @@ The multisig publish workflow runs in this order:
 
 ## How source verification picks a toolchain
 
-`sui client verify-source` reads the toolchain version recorded in the package's publication metadata. If that `sui` release is not already cached, the command downloads it and rebuilds your package with it. The command resolves the version in this order:
+`sui client verify-source` reads the toolchain version recorded in the package's publication metadata: the `Published.toml` file in your package root, or the legacy `Move.lock` file for older packages. If that `sui` release is not already cached, the command downloads it and rebuilds your package with it. The command resolves the version in this order:
 
-1. The `--toolchain-version` flag, if you pass it. The CLI uses this version even when it differs from the recorded version and prints a warning.
-2. The toolchain version in `Published.toml`.
-3. The `[move].toolchain-version` field in the legacy `Move.lock`, for packages that older releases published (roughly v1.23 to v1.62).
+1. If you pass the `--toolchain-version` flag, the CLI uses that version. It uses this version even when it differs from the recorded version and prints a warning.
+2. Otherwise, if `Published.toml` records a toolchain version, the CLI uses that version.
+3. Otherwise, the CLI uses the `[move].toolchain-version` field in the legacy `Move.lock`. Older releases, roughly v1.23 to v1.62, record the version in this field.
 
 Releases before v1.23 record no toolchain version. For those packages, verification fails and asks you for `--toolchain-version`. The command verifies only the root package. To verify a dependency, run the command again against that dependency's source.
 
 ## How do I combine multisig signatures?
 
-To combine the collected signatures, run `sui keytool multi-sig-combine-partial-sig --sigs <SIGS> --pks <PKS> --weights <WEIGHTS> --threshold <THRESHOLD>`. Pass the participating signatures (`flag || sig || pk` encoded in Base64), the threshold, and every public key and weight that define the multisig address. The command returns a valid multisig signature and its sender address. Use that signature when you submit the transaction with `sui client execute-signed-tx`. You can pass the signatures in any order. The sum of the weights of the signatures must be greater than or equal to the threshold.
+To combine the collected signatures, run:
+
+```sh
+$ sui keytool multi-sig-combine-partial-sig --sigs <SIGS> --pks <PKS> --weights <WEIGHTS> --threshold <THRESHOLD>
+```
+
+Pass the participating signatures (`flag || sig || pk` encoded in Base64), the threshold, and every public key and weight that define the multisig address. The command returns a valid multisig signature and its sender address. Use that signature when you submit the transaction with `sui client execute-signed-tx`. You can pass the signatures in any order. The sum of the weights of the signatures must be greater than or equal to the threshold.
 
 ## What is `Published.toml`?
 
