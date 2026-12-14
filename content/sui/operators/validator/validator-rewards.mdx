@@ -162,3 +162,11 @@ The tallying rule operates through a social equilibrium. The validator set shoul
 ## Where do slashed rewards go?
 
 When the tallying rule slashes a validator's staking rewards, the network does not destroy the slashed amount. It redistributes the slashed rewards among the unslashed validators in proportion to each validator's voting power. Each unslashed validator's staking pool receives its share on top of its regular reward, so its stakers also benefit. If the tallying rule slashes every validator in an epoch, all rewards go to the storage fund.
+
+## How to change your commission rate
+
+The validator sets its own commission rate in basis points. The rate an active validator requests does not apply in the current epoch. The protocol stores it as `next_epoch_commission_rate`, and it applies starting the next epoch. Until then, rewards use the current `commission_rate`.
+
+A validator candidate that has not yet joined the active set sets both `commission_rate` and `next_epoch_commission_rate` at once, so the new rate applies immediately.
+
+The protocol enforces an upper bound: a request above `MAX_COMMISSION_RATE` aborts with `ECommissionRateTooHigh`. The protocol enforces no minimum other than zero.
