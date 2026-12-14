@@ -200,3 +200,41 @@ The `DisplayRegistry` that `new_with_publisher` requires is a shared singleton o
 `delete_legacy` belongs to the `sui::display_registry` module. The `display` argument is a reference to the shared V2 `Display<T>`, and `legacy` is the V1 display object (`LegacyDisplay<T>`, the `Display<T>` from `sui::display`) that the function destroys. The call aborts with `ECapNotClaimed` until someone claims the `DisplayCap<T>` for the type, so claim the capability first.
 
 <ImportContent source="crates/sui-framework/packages/sui-framework/sources/registries/display_registry.move" mode="code" fun="delete_legacy" />
+
+## Delete legacy displays
+
+`sui::display_registry` refers to the V1 `Display<T>` from `sui::display` as `LegacyDisplay<T>` through an import alias:
+
+```move
+use sui::display::Display as LegacyDisplay;
+```
+
+`delete_legacy` takes a reference to the shared V2 `Display<T>` and consumes the V1 object:
+
+```move
+public fun delete_legacy<T: key>(display: &Display<T>, legacy: LegacyDisplay<T>) {
+```
+
+The call aborts with `ECapNotClaimed` until someone claims the `DisplayCap<T>` for the V2 display, so claim the capability before you delete legacy objects.
+
+## Claim function signatures
+
+Both claim functions take the shared V2 `Display<T>` by mutable reference and return a new `DisplayCap<T>`.
+
+```move
+public fun claim<T: key>(
+    display: &mut Display<T>,
+    legacy: LegacyDisplay<T>,
+    ctx: &mut TxContext,
+): DisplayCap<T> {
+```
+
+```move
+public fun claim_with_publisher<T: key>(
+    display: &mut Display<T>,
+    publisher: &mut Publisher,
+    ctx: &mut TxContext,
+): DisplayCap<T> {
+```
+
+Each function aborts with `ECapAlreadyClaimed` if someone already claimed the capability. `claim_with_publisher` also aborts with `ENotValidPublisher` if the `Publisher` does not come from the package that defines `T`.
