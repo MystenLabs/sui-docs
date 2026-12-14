@@ -41,7 +41,8 @@ questions:
   - How do I compute balances from checkpoint data?
 answer: >-
   Address balances introduce a canonical balance system for fungible assets tied
-  to Sui addresses.
+  to Sui addresses, alongside existing coin objects. Address balances do not
+  deprecate or remove anything that exists today.
 ---
 
 Address balances introduce a canonical balance system for fungible assets tied to Sui addresses. This supplements the `Coin<T>` model with direct address-owned balances, simplifying transaction construction and eliminating coin selection complexity.
@@ -201,7 +202,7 @@ The first entry in the gas payment list is the smash target. The network smashes
 
 ## Withdrawal inputs in PTBs
 
-The `withdrawal<T>` entry in the example is a transaction input, not a PTB command. The PTB command set (`MoveCall`, `MakeMoveVec`, `TransferObjects`, `SplitCoins`, `MergeCoins`, `Publish`, and `Upgrade`) has no withdrawal command. The input gives Move a `Withdrawal<T>` value, a struct that records the owner of the funds and a withdrawal limit. You create a `Withdrawal` as a PTB input for the transaction sender. At signing, the network checks that the limit is less than or equal to the balance. Pass the input to a `redeem_funds` function to get a `Coin<T>` or `Balance<T>`. To take part of a withdrawal, call `withdrawal_split`.
+The `withdrawal<T>` entry in the [Existing contracts](#existing-contracts) pseudocode example is a transaction input, not a PTB command. The PTB command set (`MoveCall`, `MakeMoveVec`, `TransferObjects`, `SplitCoins`, `MergeCoins`, `Publish`, and `Upgrade`) has no withdrawal command. The input gives Move a `Withdrawal<T>` value, a struct that records the owner of the funds and a withdrawal limit. You create a `Withdrawal` as a PTB input for the transaction sender. At signing, the network checks that the limit is less than or equal to the balance. Pass the input to a `redeem_funds` function to get a `Coin<T>` or `Balance<T>`. To take part of a withdrawal, call `withdrawal_split`.
 
 ## Coin reservation digest layout
 
