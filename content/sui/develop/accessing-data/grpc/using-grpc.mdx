@@ -396,9 +396,9 @@ Every response frame in a list API stream includes a `watermark` with a `cursor`
 | `CHECKPOINT_BOUND` | Reached the `end_checkpoint` specified in the request, or the request's starting cursor already lies outside the requested checkpoint range in the scan direction. | No more results in this range. |
 | `CURSOR_BOUND` | Reached a cursor-derived boundary. | Resume from the latest `watermark.cursor`. |
 
-To paginate, take the `cursor` from the latest `watermark` in the stream and pass it as `options.after` (for ascending order) or `options.before` (for descending order) in your next request. The `watermark` also tells you how much of the checkpoint range the server has covered, which is useful when a sparse filter produces few or no matching items.
+To paginate, take the `cursor` from the latest `watermark` in the stream and pass it in your next request as the after cursor (for ascending order) or the before cursor (for descending order). For the exact request field names, see the `ListTransactions`, `ListEvents`, and `ListCheckpoints` request messages in the [`sui-apis` proto source](https://github.com/MystenLabs/sui-apis/tree/main/proto). The `watermark` also tells you how much of the checkpoint range the server has covered, which is useful when a sparse filter produces few or no matching items.
 
-A cursor from `ListTransactions` or `ListEvents` works in either direction, so you can pass a cursor from an ascending stream as `options.before` in a descending request without skipping items.
+A cursor from `ListTransactions` or `ListEvents` works in either direction, so you can pass a cursor from an ascending stream as the before cursor in a descending request without skipping items.
 
 Requests outside the indexed range return an `OUT_OF_RANGE` error instead of an empty or clamped result:
 
@@ -677,3 +677,9 @@ The example assumes that gRPC is available on port `443` which requires SSL. The
 </TabItem>
 
 </Tabs>
+
+## Set the `read_mask` for `GetTransaction`
+
+The `read_mask` field in `GetTransactionRequest` takes a standard `google.protobuf.FieldMask`. Build it from a list of field paths, such as `digest` and `checkpoint`, in the `paths` field of the mask. Do not look for a transaction-specific mask class in the generated code.
+
+If you omit `read_mask`, `GetTransaction` and `ListTransactions` return only the `digest` field. The server validates every path against the `ExecutedTransaction` message and rejects an invalid path with a field violation on `read_mask`.
