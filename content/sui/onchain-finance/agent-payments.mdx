@@ -324,3 +324,16 @@ Virtual card programs let a business set limits on a card that an employee or a 
 | Card expiration | An allowance expiration |
 
 The main differences are where checks run and what happens afterward. A card issuer decides at authorization time and can reverse a payment later. On Sui, validators enforce the rules when the transaction executes, and a payment that executes is final.
+
+## How does the agent fund a payment?
+
+You do not fetch or select USDC coin objects before calling `tx.balance()`. Pass the coin type and amount, and the SDK selects the funding source from the agent's address when it builds the transaction:
+
+```typescript
+// Send 1 SUI to the recipient's address balance. The SDK selects the funding source.
+tx.moveCall({
+	target: '0x2::balance::send_funds',
+	typeArguments: ['0x2::sui::SUI'],
+	arguments: [tx.balance({ balance: 1_000_000_000n }), tx.pure.address(recipientAddress)],
+});
+```
