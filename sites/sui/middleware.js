@@ -191,18 +191,20 @@ export default async function middleware(request) {
   for (const markdownUrl of candidates) {
     const response = await fetch(markdownUrl, fetchOpts);
     if (response.ok) {
+      // fetch() has already decoded the body, so the file's content-encoding
+      // and content-length no longer describe it; passing them on makes
+      // clients that accept compression fail to decompress plain text (this
+      // broke docs.wal.app for Claude Code). Vercel compresses the response itself.
+      const body = await response.text();
       const headers = new Headers(response.headers);
+      headers.delete('content-encoding');
+      headers.delete('content-length');
       headers.set('content-type', 'text/markdown; charset=utf-8');
       headers.set('vary', 'Accept');
-
-      const contentLength = headers.get('content-length');
-      if (contentLength) {
-        const tokens = Math.ceil(parseInt(contentLength) / 4);
-        headers.set('x-markdown-tokens', String(tokens));
-      }
+      headers.set('x-markdown-tokens', String(Math.ceil(body.length / 4)));
 
       logAgentHit(request, hit, 'md');
-      return new Response(response.body, {
+      return new Response(body, {
         status: 200,
         headers,
       });
