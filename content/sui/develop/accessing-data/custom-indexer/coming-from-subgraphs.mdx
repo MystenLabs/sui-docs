@@ -83,6 +83,8 @@ A subgraph handler runs once per matching event. A Sui `Processor` runs once per
 
 The framework reads checkpoints for you. For a backfill, it reads from a checkpoint bucket. At the network tip, it polls and streams from a full node over gRPC, so point it at a production endpoint from an [RPC provider](/develop/accessing-data/rpc-providers). The [Build a Custom Indexer](/develop/accessing-data/custom-indexer/build) guide shows how to configure each source. Because the framework handles ingestion, retries, and watermarks, your code only describes how to turn a checkpoint into rows and how to write them.
 
+At the tip, the framework fetches checkpoints up to the network's latest checkpoint with the ingestion client and streams the rest. If your indexer is more than 1,000 checkpoints behind, or streaming is unavailable, the ingestion client covers the whole range until it catches up.
+
 ## How does the DeepBook indexer index a pool's trades? {#worked-example}
 
 [DeepBook](/onchain-finance/deepbook) is the central limit order book on Sui. Every time a taker order matches a maker order in a pool, the DeepBook package emits an `OrderFilled` event, the order book equivalent of a swap event. The DeepBook indexer stores each fill as a row and serves trade history over HTTP. The following steps follow 1 event from Move to the API. All code comes from the [`MystenLabs/deepbookv3`](https://github.com/MystenLabs/deepbookv3/tree/3b17403df6446c944420bde8f6b4eb122ba3b7e5) repository.
@@ -143,7 +145,3 @@ See [DeepBookV3 Indexer](/onchain-finance/deepbook/deepbookv3/deepbookv3-indexer
 - [Indexer Pipeline Architecture](/develop/accessing-data/custom-indexer/pipeline-architecture): Choose between sequential and concurrent pipelines and tune them.
 - [Bring Your Own Store (BYOS)](/develop/accessing-data/custom-indexer/bring-your-own-store): Write to a database other than Postgres.
 - [Accessing Data](/develop/accessing-data): Compare the custom indexer with GraphQL RPC, gRPC, and the Archival Store.
-
-## How the framework reads checkpoints at the network tip
-
-The framework combines 2 ingestion paths for each checkpoint range. An ingestion client fetches checkpoints from the start of the range up to the network's latest checkpoint, and a streaming client covers checkpoints from the latest checkpoint onward. If your indexer is far behind the network's latest checkpoint, the framework skips streaming and lets ingestion catch up first. While streaming is unavailable, the ingestion client covers the whole range. When a stream starts, ingestion fills the gap in front of it, because an object store ingestion client might not have uploaded the most recent checkpoints yet.
