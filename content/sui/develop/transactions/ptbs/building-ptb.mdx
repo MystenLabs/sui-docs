@@ -401,7 +401,7 @@ tx.moveCall({
 
 Reads come from indexed state, which trails execution. After you submit a transaction, use `waitForTransaction` before you query its effects. This prevents race conditions where querying immediately after submission returns no results.
 
-Pass the execution result directly. `signAndExecuteTransaction` returns a discriminated union of `Transaction` and `FailedTransaction`, so the digest is not on the result itself.
+Pass the execution result directly. The shape of the result that `signAndExecuteTransaction` returns, including where the digest appears, depends on your SDK version, so confirm the property names in the following example against the version of the TypeScript SDK you use.
 
 ```typescript
 const result = await client.signAndExecuteTransaction({ transaction: tx, signer: keypair });
@@ -416,3 +416,33 @@ const txn = await client.getTransaction({
 ```
 
 For end-to-end recipes covering sponsored transactions, kiosk operations, coin selection, and multi-recipient transfers, see the [PTB Cookbook](/develop/transactions/ptbs/ptb-cookbook).
+
+## Shared object mutability in Rust
+
+In the Rust `sui-types` crate, `ObjectArg::SharedObject` takes a `mutability` field of type `SharedObjectMutability` rather than a boolean. The enum has the variants `Immutable`, `Mutable`, and `NonExclusiveWrite`:
+
+```rust
+pub const DUMMY_MUTALBE_BRIDGE_OBJECT_ARG: ObjectArg = ObjectArg::SharedObject {
+    id: SUI_BRIDGE_OBJECT_ID,
+    initial_shared_version: SequenceNumber::from_u64(1),
+    mutability: SharedObjectMutability::Mutable,
+};
+```
+
+The JSON-RPC representation, `SuiObjectArg::SharedObject`, still uses a `mutable: bool` field. A `true` value corresponds to `SharedObjectMutability::Mutable` and `false` corresponds to `SharedObjectMutability::Immutable`.
+
+## What is a `Party` value?
+
+The `sui::party` module in the Sui framework defines `Party`. A `Party` value holds 2 fields:
+
+- `default`: The permissions that apply when the transaction sender has no entry in `members`.
+- `members`: A map from address to the permissions for that transaction sender.
+
+Permissions are a bitset of 4 flags:
+
+- `READ`: The party can take the object as an immutable input.
+- `WRITE`: The party can mutate the object, but not change its owner or delete it.
+- `DELETE`: The party can delete the object, but not otherwise modify it.
+- `TRANSFER`: The party can change the owner of the object, but not otherwise modify it.
+
+A party with `WRITE`, `DELETE`, or `TRANSFER` can take the object as a mutable input. Execution checks the remaining restrictions at the end of the transaction. `party::single_owner` gives 1 address all permissions and sets no default permissions.
