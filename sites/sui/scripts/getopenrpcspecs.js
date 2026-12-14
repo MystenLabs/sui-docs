@@ -86,7 +86,7 @@ const downloadFile = async (branch, ref = branch) => {
     const status = err.response?.status;
     if (status === 404) {
       console.warn(
-        `No OpenRPC spec on the ${branch} branch of MystenLabs/sui (404 at every known path): ` +
+        `No OpenRPC spec at ${ref} in MystenLabs/sui (404 at every known path): ` +
           `that network no longer publishes a JSON-RPC spec, so the reference will not offer it.`,
       );
     } else {

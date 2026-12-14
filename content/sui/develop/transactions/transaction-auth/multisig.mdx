@@ -277,6 +277,7 @@ If you use the `sui client objects $MULTISIG` command, you can see that the newl
 
 ```sh
 $ sui client faucet --address $MULTISIG
+$ sui client faucet --address $MULTISIG
 ```
 
 Use the `sui client gas` command to verify the address now has at least two SUI.
@@ -313,7 +314,7 @@ Use the `sui keytool sign` command to sign the transaction using 2 of the addres
 
 :::info
 
-You can create the signature with other tools, as well, as long as you serialize it to `flag || sig || pk`.
+You can create the signature with other tools, as well, as long as you serialize it to `flag || sig || pk`. In this format, `flag` is the key scheme flag that `sui keytool list` reports, `sig` is the signature, `pk` is the public key, and `||` means you concatenate them in that order.
 
 :::
 
@@ -348,7 +349,7 @@ $ SIG_4=$(sui keytool sign --address $ADDRESS4 --data $TXBYTES --json | jq -r .s
 
 ### Combine individual signatures into a multisig
 
-As mentioned, the multisig must contain enough individual signatures such that the sum of the participating signer weights is greater than or equal to the `threshold` value. Use the `sui keytool multi-sig-combine-partial-sig` command to combine the Ed25519 signature (`weight: 1`) and the ML-DSA-65 signature (`weight: 2`). To complete the command, you must provide all public keys, their weights, and the threshold that defined the multisig address.
+As mentioned, the multisig must contain enough individual signatures such that the sum of the participating signer weights is greater than or equal to the `threshold` value. Use the `sui keytool multi-sig-combine-partial-sig` command to combine the Ed25519 signature (`weight: 1`) and the ML-DSA-65 signature (`weight: 2`). Their combined weight of 3 meets the `threshold` of `3`. To complete the command, you must provide all public keys, their weights, and the threshold that defined the multisig address.
 
 ```sh
 $ sui keytool multi-sig-combine-partial-sig --pks $PKEY_1 $PKEY_2 $PKEY_3 $PKEY_4 --weights 1 2 3 2 --threshold 3 --sigs $SIG_1 $SIG_4
