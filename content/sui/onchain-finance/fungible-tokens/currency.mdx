@@ -418,3 +418,10 @@ The registry enforces several important validations:
 - **Capability proof:** Metadata deletion requires capability ownership.
 - **State consistency:** Regulatory state migration prevents double-setting.
 
+## What happens to the `TreasuryCap` in a burn-only supply?
+
+Making a supply burn-only consumes the `TreasuryCap`. The `make_supply_burn_only` function takes the `TreasuryCap` by value, converts it into a `Supply`, and stores that supply in the `Currency` object as `SupplyState::BurnOnly`. After this call, no `TreasuryCap` exists for the coin type, so nobody can mint new coins. The conversion is irreversible: a `Supply` cannot become a `TreasuryCap` again.
+
+Mint the full amount before you make the supply burn-only. The initializer version, `make_supply_burn_only_init`, aborts with `EEmptySupply` if the total supply is `0`.
+
+To burn coins, call `burn` with a `Coin<T>` or `burn_balance` with a `Balance<T>` on the `Currency` object. Each burn reduces the total supply that the `Currency` tracks.
