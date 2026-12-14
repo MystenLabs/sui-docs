@@ -294,3 +294,7 @@ The key type `K` in `derive_address`, `claim`, and `exists` must have the `copy`
 - `release(parent: &mut UID, id: UID)`: Takes a mutable reference to the parent's `UID` and the derived `UID`, deletes the derived `UID`, and removes its claimed marker so that the key can be claimed again. It takes no key, so `K` does not apply.
 
 For example, the framework tests call `derived_object::derive_address(registry.id.to_inner(), key)` and `derived_object::claim(&mut registry.id, key)`.
+
+## What happens to a released UID before you claim it again
+
+`derived_object::release` deletes the UID, so no `UID` exists for the released address until you call `claim` again. Outside the Sui framework, `claim` is the only way to get a UID for that address, because `object::new_uid_from_hash` is `public(package)`. Until then, no transaction can read or modify the dynamic fields of the released UID. The dynamic fields, any objects sent to the address, and its address balances stay onchain unchanged, and the next `claim` for the same `(parent, key)` pair makes them reachable again.
