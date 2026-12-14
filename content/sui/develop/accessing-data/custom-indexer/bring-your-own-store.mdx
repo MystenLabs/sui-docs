@@ -332,8 +332,14 @@ Tasked indexers also read the main pipeline's reader watermark. If the store hol
 
 ## What is a tasked indexer?
 
-A tasked indexer is an `Indexer` configured with a task name through `TaskArgs`. Set the name with the `--task` flag, which requires `--reader-interval-ms`. When you set a task name, each pipeline records its watermarks using the delimiter your `Store` defines. Without a task name, the framework keys watermarks only by pipeline.
+A tasked indexer is an `Indexer` configured with a task name through `TaskArgs`. Set the name with the `--task` flag, which requires `--reader-interval-ms`. When you set a task name, each pipeline records its watermarks under a key that includes the task name. Without a task name, the framework keys watermarks only by pipeline.
 
 Tasked indexers let the same pipelines run under multiple indexers, for example for backfills or temporary workflows, while keeping separate watermark entries in your store. Each pipeline on a tasked indexer refetches its main pipeline's reader watermark at the interval `--reader-interval-ms` sets. The framework ensures that tasked pipelines never commit checkpoints below the main pipeline's pruner watermark. Set the interval to a value an order of magnitude smaller than the main pipeline's pruning interval.
 
 A tasked indexer rejects sequential pipelines unless `--pipeline` excludes them.
+
+## Where does a pipeline resume processing?
+
+A pipeline that has a committer watermark always resumes from its committer watermark + 1, whether or not a reader watermark exists. The `first_checkpoint` indexer argument sets the starting checkpoint only for pipelines without a committer watermark, and it is 0 by default. Pipelines with existing watermarks ignore it.
+
+A missing reader watermark does not change the starting checkpoint. A tasked pipeline reads its main pipeline's reader watermark to decide which checkpoints it can commit. If the watermark entry does not exist, or the entry has no reader watermark, the framework assumes pruning is not enabled and treats every checkpoint from 0 onward as valid.
