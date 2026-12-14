@@ -167,3 +167,11 @@ When the tallying rule slashes a validator, the network cuts both parts of that 
 - **Storage fund rewards:** The network splits the slashed amount equally among the unslashed validators, the same way it splits storage fund rewards before slashing. The validator receives this share as a new stake object, so it does not raise the pool's exchange rate for other stakers.
 
 If the tallying rule slashes every validator in an epoch, no unslashed validator can receive the slashed amounts, so the slashed amounts go to the storage fund. At the current 100% slashing rate, that is every validator's full reward for the epoch.
+
+## How do I change my commission rate?
+
+An active validator calls `sui_system::request_set_commission_rate` with the new rate in basis points. The protocol stores it as `next_epoch_commission_rate` and applies it from the next epoch. Until then, rewards use the current `commission_rate`.
+
+A candidate that has not joined the active set calls `sui_system::set_candidate_validator_commission_rate`, which sets both fields, so the new rate applies at once.
+
+Either call aborts with `ECommissionRateTooHigh` above `MAX_COMMISSION_RATE`, 2,000 basis points (20%).
