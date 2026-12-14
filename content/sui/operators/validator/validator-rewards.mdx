@@ -59,7 +59,7 @@ The total voting power on Sui is always 10,000, regardless of the amount staked.
 
 The Sui staking mechanism includes features that differ from other blockchains:
 
-- Staking is self-custodial. You keep your staked SUI tokens in an owned object.
+- Staking is self-custodial, which means you keep your staked SUI tokens in an owned object that you control.
 - Staking rewards auto-compound because of the liquidity-pool-inspired design. Rewards raise the exchange rate of the validator's staking pool, which increases the value of your share of the pool each epoch that the pool earns rewards.
 - A new stake begins contributing to a validator's voting power starting the epoch after you create it. Similarly, a withdrawn stake stops contributing starting the epoch after withdrawal.
 
@@ -163,10 +163,10 @@ The tallying rule operates through a social equilibrium. The validator set shoul
 
 When the tallying rule slashes a validator's staking rewards, the network does not destroy the slashed amount. It redistributes the slashed rewards among the unslashed validators in proportion to each validator's voting power. Each unslashed validator's staking pool receives its share on top of its regular reward, so its stakers also benefit. If the tallying rule slashes every validator in an epoch, all rewards go to the storage fund.
 
-## How to change your commission rate
+## How do I change my commission rate?
 
-The validator sets its own commission rate in basis points. The rate an active validator requests does not apply in the current epoch. The protocol stores it as `next_epoch_commission_rate`, and it applies starting the next epoch. Until then, rewards use the current `commission_rate`.
+An active validator calls `sui_system::request_set_commission_rate` with the new rate in basis points. The protocol stores it as `next_epoch_commission_rate` and applies it from the next epoch. Until then, rewards use the current `commission_rate`.
 
-A validator candidate that has not yet joined the active set sets both `commission_rate` and `next_epoch_commission_rate` at once, so the new rate applies immediately.
+A candidate that has not joined the active set calls `sui_system::set_candidate_validator_commission_rate`, which sets both fields, so the new rate applies at once.
 
-The protocol enforces an upper bound: a request above `MAX_COMMISSION_RATE` aborts with `ECommissionRateTooHigh`. The protocol enforces no minimum other than zero.
+Either call aborts with `ECommissionRateTooHigh` above `MAX_COMMISSION_RATE`, 2,000 basis points (20 percent).
