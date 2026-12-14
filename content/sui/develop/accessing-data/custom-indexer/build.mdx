@@ -220,7 +220,7 @@ Diesel migrations are a way of creating and managing database tables using SQL f
 - `up.sql`: Creates and changes the table.
 - `down.sql`: Removes and undoes the changes.
 
-Use the `diesel setup` command to create the necessary directory structure. The official Diesel guide reads the database URL from a `DATABASE_URL` environment variable, but you do not create the `.env` file that holds it until a later step, so pass the URL explicitly with the `--database-url` argument using the `$PSQL_URL` shell variable you set previously.
+Use the `diesel setup` command to create the necessary directory structure. Pass the database URL with `--database-url $PSQL_URL`, because you don't create the `.env` file that sets `DATABASE_URL` until a later step.
 
 ```sh
 $ diesel setup --database-url $PSQL_URL
@@ -373,7 +373,7 @@ For example, `const MAX_BATCH_CHECKPOINTS: usize = 3;` inside `impl Handler` cap
 
 To override these values for a single pipeline without changing the handler, set the `max_batch_checkpoints` and `max_pending_rows` fields of `SequentialConfig`. Both fields are `Option<usize>`.
 
-Concurrent pipeline handlers have no `MAX_BATCH_CHECKPOINTS`. They define `MAX_PENDING_ROWS: usize` (default `5000`) and `MAX_WATERMARK_UPDATES: usize` (default `10_000`), which `ConcurrentConfig` overrides through its `max_pending_rows` and `max_watermark_updates` fields. A watermark is the progress record that each pipeline commits to the database so the indexer can resume where it left off after a restart.
+Concurrent pipeline handlers have no `MAX_BATCH_CHECKPOINTS`. They define `MAX_PENDING_ROWS: usize` (default `5000`) and `MAX_WATERMARK_UPDATES: usize` (default `10_000`), which `ConcurrentConfig` overrides through its `max_pending_rows` and `max_watermark_updates` fields.
 
 The `handlers.rs` file is now complete. Save the file.
 
