@@ -12,17 +12,9 @@ keywords:
   - permissioned assets
   - nft
   - KYC allowlisting
-  - AML
-  - transfer restrictions
-  - freeze
   - clawback
   - deny list
-  - DenyCapV2
-  - closed-loop token
-  - Permissioned Asset Standard
   - PAS
-  - regulated currency
-  - compliance controls
 goal:
   description: >-
     Reader can choose which Sui primitive implements each compliance job for a
@@ -66,7 +58,7 @@ Sui provides 3 building blocks for assets that need compliance controls. Each on
 
 - **[Regulated currency](/onchain-finance/fungible-tokens/regulated-tokens):** A standard `Coin<T>` created through the Coin Registry with `coin_registry::make_regulated`. The `DenyCapV2<T>` holder can add addresses to a deny list and, if enabled at creation, pause all use of the coin. Holders otherwise use the coin like any other coin, so it works with wallets, exchanges, and DeFi.
 - **[Closed-Loop Token](/onchain-finance/closed-loop-token):** A `Token<T>` that has only the `key` ability, so it cannot be wrapped or stored in another object. Every transfer, spend, or conversion to and from `Coin<T>` creates an `ActionRequest` that a `TokenPolicy` and its rules must approve.
-- **[Permissioned Asset Standard (PAS)](/onchain-finance/pas):** A Move package, published on Mainnet and Testnet, that holds each holder's `Balance<C>` in a derived `Account` object. Every send, unlock, or clawback creates a request that your package must approve with a witness type set in the asset's `Policy`. For example, the KYC example in [How do I gate transfers on a KYC registry?](#kyc-registry) checks a registry and then stamps each transfer request with its `TransferApproval` witness.
+- **[Permissioned Asset Standard (PAS)](/onchain-finance/pas):** A Move package, published on Mainnet and Testnet, that holds each holder's `Balance<C>` in a derived `Account` object. Every send, unlock, or clawback creates a request that your package must approve with a witness type set in the asset's `Policy`.
 
 Regulated currencies restrict who can use an asset by blocking addresses (a deny list). Closed-Loop Tokens and PAS restrict who can use an asset by approving each action, so they can enforce an allowlist, such as a KYC registry.
 
@@ -85,7 +77,7 @@ The following table maps common issuer and transfer-agent jobs to the Sui primit
 | Issuer controls and roles | `TreasuryCap<T>`, `DenyCapV2<T>`, and `MetadataCap<T>` are separate objects that you can hold in different addresses or a multisig. | `TreasuryCap<T>` and `TokenPolicyCap<T>` | `TreasuryCap<C>` and `PolicyCap<T>`, plus any capabilities your approval package defines |
 | Holder and balance queries | Standard balance queries by address. | Standard owned-object queries by address. | Derive the holder's `Account` address and query its balance. See [Querying Assets](/onchain-finance/pas/querying-assets). |
 
-On Mainnet, the deny list and global pause take effect in 2 steps. Adding an address immediately stops it from using the coin as a transaction input. The address can still receive the coin until the start of the next epoch. The same timing applies to the global pause. The doc comments on `deny_list_v2_add` and `deny_list_v2_enable_global_pause` in [`coin.move`](https://github.com/MystenLabs/sui/blob/mainnet/crates/sui-framework/packages/sui-framework/sources/coin.move) describe this behavior.
+The deny list and global pause take effect in 2 steps. Adding an address immediately stops it from using the coin as a transaction input. The address can still receive the coin until the start of the next epoch. The same timing applies to the global pause. The doc comments on `deny_list_v2_add` and `deny_list_v2_enable_global_pause` in [`coin.move`](https://github.com/MystenLabs/sui/blob/mainnet/crates/sui-framework/packages/sui-framework/sources/coin.move) describe this behavior.
 
 :::info
 
