@@ -174,3 +174,13 @@ Each PTB command returns a reference to its result, which you can pass as input 
 - If a Move function returns multiple values, destructure them: `const [a, b] = tx.moveCall(...)`. The kiosk `borrow_val` call shown earlier on this page is one such function: it returns the item and a `Borrow` hot potato that the same PTB must consume.
 - All commands execute in order within the same PTB. If any command fails, the entire transaction reverts.
 - When a command returns multiple results, you can access a result at a specific index either using destructuring or array indexes, and you can mix `moveCall`, `splitCoins`, `transferObjects`, and other commands freely.
+
+## Chain Move call results
+
+The result-chaining recipe calls Move functions from a placeholder `0xGAME` package and passes the outputs of earlier commands as inputs to later ones:
+
+- `0xGAME::character::create` takes the string `'Hero'` and returns a new character.
+- `0xGAME::items::mint_sword` takes a `u64` attack power of `100` and returns a sword.
+- `0xGAME::character::equip` takes the `character` and `sword` results and equips the sword to the character.
+
+The final `tx.transferObjects` command transfers the character to `playerAddress`. After execution, the player owns a new character with the sword equipped. Replace `0xGAME` with your own package ID and change the targets to match the functions in your modules.
