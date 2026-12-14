@@ -45,7 +45,7 @@ answer: >-
 
 A party object belongs to a party: a permission set that determines which addresses can access the object and how. In Move, the `sui::party::Party` type represents a party. Like [shared](/develop/objects/object-ownership/shared) objects, party objects rely on [consensus](/develop/sui-architecture/consensus) for sequencing and versioning, so you can submit several transactions concurrently. As with shared objects, transactions that mutate a party object execute one at a time in consensus order, while transactions that only read it can execute concurrently. Unlike shared objects, only the addresses with the appropriate permissions can access a party object. These permissions govern all aspects of an object, including reads, writes, and transfers.
 
-You transfer party objects using the [`sui::transfer::party_transfer`](/references/framework/sui_sui/transfer#sui_transfer_party_transfer) or [`sui::transfer::public_party_transfer`](/references/framework/sui_sui/transfer#sui_transfer_public_party_transfer) function. The party that receives the object then defines its permissions.
+You transfer party objects using the `sui::transfer::party_transfer` or `sui::transfer::public_party_transfer` function. The party that receives the object then defines its permissions.
 
 :::info
 
@@ -76,9 +76,9 @@ public fun party_transfer<T: key>(obj: T, party: sui::party::Party)
 public fun public_party_transfer<T: key + store>(obj: T, party: sui::party::Party)
 ```
 
-- Use the [`sui::transfer::public_party_transfer`](/references/framework/sui_sui/transfer#sui_transfer_public_party_transfer) function for objects that have the `store` ability. This is the function to use in nearly all cases today.
+- Use the `sui::transfer::public_party_transfer` function for objects that have the `store` ability. This is the function to use in nearly all cases today.
 
-- Use the [`sui::transfer::party_transfer`](/references/framework/sui_sui/transfer#sui_transfer_party_transfer) function only for objects without `store`, where the defining module governs transfers through a [custom transfer policy](/develop/objects/transfers/custom-rules). This mirrors the distinction between `sui::transfer::transfer` and `sui::transfer::public_transfer`.
+- Use the `sui::transfer::party_transfer` function only for objects without `store`, where the defining module governs transfers through a [custom transfer policy](/develop/objects/transfers/custom-rules). This mirrors the distinction between `sui::transfer::transfer` and `sui::transfer::public_transfer`.
 
 Both functions take a `sui::party::Party` value. Currently, you can construct that value only with [`sui::party::single_owner`](https://github.com/MystenLabs/sui/blob/main/crates/sui-framework/packages/sui-framework/sources/party.move), which grants all permissions to one address and no permissions to anyone else:
 
@@ -189,6 +189,7 @@ Use the following guidance when a transaction that uses party objects fails.
 
 - **Owner changed or access denied:** A validator aborts the transaction when the owner of an input party object changed because of an earlier, conflicting transaction, or when the sender is not the current owner. Refetch the object's current owner and version, then rebuild and resubmit the transaction.
 - **Gas payment failed with a party coin:** A party object `Coin<SUI>` cannot pay for gas. Transfer the coin back to address-owned, then use it as the gas coin, or select a different address-owned gas coin.
+- **Sharing fails with `ESharedNonNewObject`:** The transaction tried to share an object that an earlier transaction created. You can currently share an object only in the transaction that creates it, so you cannot share an existing party object.
 
 ## Can you convert a party object to a shared object?
 
@@ -198,9 +199,13 @@ You cannot convert an existing party object into a shared object. The `share_obj
 
 The macros take the `Party` value as their first parameter (`$self`) and the object as their second parameter (`$obj`). They do not construct the party from an address. Build the `Party` first with `sui::party::single_owner`, currently the only way to construct one, and then call the macro on it with method syntax. The macro forwards the object and the party to the matching `transfer` function, so the same `key` and `key + store` ability rules apply.
 
+The following signature shows the `sui::party::public_transfer` macro:
+
 ```move
 public macro fun public_transfer<$T: key + store>($self: Party, $obj: $T) {
     let mp = $self;
     sui::transfer::public_party_transfer($obj, mp)
 }
 ```
+
+With method syntax, the party is the receiver and the object is the argument: `my_party.public_transfer(obj)` passes `my_party` as `$self` and `obj` as `$obj`.
