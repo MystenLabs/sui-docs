@@ -248,6 +248,12 @@ When the transaction uses no owned objects for gas or inputs, such as when `setG
 
 You can then omit the `client` argument when calling `build` on the transaction. If any required data is missing, `build` throws an error.
 
+### How do I reference a party object in an offline build?
+
+A party object is an object that `party_transfer` assigns to a `Party` value. Like an address-owned object, only the members of the party can use it as a transaction input. Like a shared object, consensus assigns the object's version when a transaction uses it, so an offline build references it by `initialSharedVersion` instead of an exact version and digest.
+
+Today, `party_transfer` and `public_party_transfer` abort unless the `Party` has a single owner, which `party::single_owner` creates. That owner has all permissions, so a transaction from the owner can take the object as either a mutable or an immutable input. Set the `mutable` flag in `tx.sharedObjectRef` to match how the transaction uses the object.
+
 ## Gas configuration
 
 The transaction builder comes with default behavior for all gas logic, including automatically setting the gas price, budget, and selecting coins to use as gas. You can customize this behavior.
