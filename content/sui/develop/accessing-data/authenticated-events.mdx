@@ -246,7 +246,7 @@ The reference client sets:
 
 - `read_mask`: the fields it needs, which are `event_type`, `contents`, `checkpoint`, `transaction_index`, and `event_index`
 - `start_checkpoint`: the checkpoint to resume from
-- `filter`: restricts the stream to the events of one `stream_id`
+- `filter`: an `EventFilter` with one term whose literal is `event_stream_head`, an `EventStreamHeadFilter` set to the hex `stream_id`, which restricts the stream to the events of one `stream_id`
 - `options`: query options, including the page size
 
 Because the RPC streams, the client reads response frames until the server signals an end reason, and each frame carries a `watermark.cursor` it records for resumption.
@@ -300,7 +300,7 @@ let client = AuthenticatedEventsClient::new_with_config(
 
 An MMR is a forest of perfect binary trees (mountains). After the MMR receives `n` leaves, mountain sizes correspond to the set bits in the binary representation of `n`. For example, when `n = 13`, which is `8 + 4 + 1` (`1101` in binary, with bits 3, 2, and 0 set), the mountains have sizes `2^3 = 8`, `2^2 = 4`, and `2^0 = 1`. The diagram in [Expanded MMR with 13 leaves](#expanded-mmr-with-13-leaves) shows an expanded MMR (internal nodes and leaves).
 
-`EventStreamHead` stores the MMR state as a compact vector of digests indexed by tree height (not the full expanded tree). This keeps onchain state `O(log n)` in the number of appended leaves.
+`EventStreamHead` stores the MMR state as a compact vector of digests indexed by tree height (not the full expanded tree). This keeps onchain state `O(log n)` in the number of appended leaves. Each entry holds the root of the mountain at that height, or `0` when no mountain of that height exists. Settlement merges 2 mountains by hashing the BCS bytes of both `u256` values with Blake2b-256 and reading the digest back as a `u256`. When every height is occupied, the vector grows by 1 entry.
 
 Key properties of an MMR:
 
