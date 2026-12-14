@@ -51,3 +51,15 @@ import DocCardList from '@theme/DocCardList';
 Read more about PAS in its subtopics:
 
 <DocCardList />
+
+## How derived object addresses work
+
+A derived object has a deterministic address that the `sui::derived_object` module computes from a parent object's ID and a key. The `derive_address` function hashes the parent address together with the key. Any client that knows the parent ID and the key computes the same address without reading chain state:
+
+```move
+public fun derive_address<K: copy + drop + store>(parent: ID, key: K): address {
+    df::hash_type_and_key(parent.to_address(), DerivedObjectKey(key))
+}
+```
+
+Each parent-key combination maps to one object. A second claim of the same combination aborts with `EObjectAlreadyExists`. After creation, a derived object operates independently of its parent, and the parent only records which derived addresses are claimed.
