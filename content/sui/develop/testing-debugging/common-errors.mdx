@@ -812,6 +812,20 @@ To fix the error:
 
 ---
 
+#### `InsufficientGas`
+
+`InsufficientGas` means a gas charge used up the gas budget of the transaction. Sui checks the budget at 3 points, and any of them can raise the error:
+
+- **Pre-execution:** the pre-execution charge reaches the gas budget.
+- **Execution:** the Move VM runs out of gas (`OUT_OF_GAS`) before the transaction finishes.
+- **Storage:** the storage cost, minus your storage rebate, exceeds the budget left after computation and pre-execution charges.
+
+##### Solution
+
+To fix the error, increase the gas budget. To choose a budget, simulate the transaction first. A dry run reports `Estimated gas cost (includes a small buffer)` in MIST. When you call `SimulateTransaction` with `do_gas_selection` set, the service estimates the budget from the simulated gas cost summary and sets the budget to that estimate. If your gas payment cannot cover the estimate, the service returns `Insufficient gas balance to cover estimated transaction cost.`
+
+---
+
 ## How do I fix SDK and RPC errors?
 
 Errors in this section relate to the TypeScript SDK, RPC responses, and transaction construction.
@@ -988,13 +1002,3 @@ for (const result of results) {
 **Resources**
 
 - [TypeScript SDK migration guide](https://sdk.mystenlabs.com/sui/migrations/sui-2.0/json-rpc-migration)
-
-## Execution fails with `InsufficientGas`
-
-`InsufficientGas` means a gas charge used up the gas budget of the transaction. Sui checks the budget at 3 points, and any of them can raise the error:
-
-- **Pre-execution:** the pre-execution charge reaches the gas budget.
-- **Execution:** the Move VM runs out of gas (`OUT_OF_GAS`) before the transaction finishes.
-- **Storage:** the storage cost, minus your storage rebate, exceeds the budget left after computation and pre-execution charges.
-
-To fix the error, increase the gas budget. To choose a budget, simulate the transaction first. A dry run reports `Estimated gas cost (includes a small buffer)` in MIST. When the gRPC simulate service resolves a transaction, it estimates the budget from the simulated gas cost summary and sets the budget to that estimate. If your gas payment cannot cover the estimate, the service returns `Insufficient gas balance to cover estimated transaction cost.`
