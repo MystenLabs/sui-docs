@@ -201,17 +201,16 @@ When the user is connected through a hardware wallet such as Ledger, `signAndExe
 
 ### Preferred wallets
 
-Use `preferredWallets` in `createDAppKit` to sort specific wallets to the top of the connection UI. Wallets are matched by name:
+`createDAppKit` has no option for wallet order. To sort specific wallets to the top of the connection UI, pass a `sortFn` in the `modalOptions` prop of `ConnectButton`. `sortFn` is a compare function over the wallets in the list, so you can rank wallets by `name`. `modalOptions` also accepts a `filterFn` that hides wallets from the list.
 
-```typescript
-export const dAppKit = createDAppKit({
-  networks: ['mainnet'],
-  createClient: (network) =>
-    new SuiGrpcClient({ network, baseUrl: GRPC_URLS[network] }),
-  walletInitializers: [],
-});
+```tsx
+const preferredWallets = ['Slush'];
+const rank = (name: string) => {
+  const index = preferredWallets.indexOf(name);
+  return index === -1 ? preferredWallets.length : index;
+};
+
+<ConnectButton modalOptions={{ sortFn: (a, b) => rank(a.name) - rank(b.name) }} />
 ```
-
-`GRPC_URLS` is not defined in this snippet. Before using it, define your own object that maps each network name in `networks` to the gRPC URL for that network.
 
 Wallet ordering and filtering can also be controlled through the [`ConnectModal` component](https://sdk.mystenlabs.com/dapp-kit/web-components/connect-modal).
