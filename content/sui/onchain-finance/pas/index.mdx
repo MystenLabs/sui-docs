@@ -46,20 +46,16 @@ When a holder initiates a transfer, the system creates a Request. That Request m
 
 In PAS, each address has a single Account that holds all of that address's permissioned balances. PAS derives Account and Policy addresses with derived objects, so wallets and SDKs can compute them without an indexer. PAS also uses PTB templates for "automated" client-side policy resolution.
 
+## How does PAS derive Account and Policy addresses?
+
+A derived object has a deterministic address that the `sui::derived_object` module computes from a parent object's ID and a key. The `derive_address` function hashes the parent address together with the key. Any client that knows the parent ID and the key computes the same address without reading chain state:
+
+<ImportContent source="crates/sui-framework/packages/sui-framework/sources/derived_object.move" mode="code" fun="derive_address" noComments />
+
+Each parent-key combination maps to one object. A second claim of the same combination aborts with `EObjectAlreadyExists` until `derived_object::release` removes the claim. After creation, a derived object operates independently of its parent, and the parent only records which derived addresses are claimed. For more, see [Derived Objects](/develop/objects/derived-objects).
+
 import DocCardList from '@theme/DocCardList';
 
 Read more about PAS in its subtopics:
 
 <DocCardList />
-
-## How derived object addresses work
-
-A derived object has a deterministic address that the `sui::derived_object` module computes from a parent object's ID and a key. The `derive_address` function hashes the parent address together with the key. Any client that knows the parent ID and the key computes the same address without reading chain state:
-
-```move
-public fun derive_address<K: copy + drop + store>(parent: ID, key: K): address {
-    df::hash_type_and_key(parent.to_address(), DerivedObjectKey(key))
-}
-```
-
-Each parent-key combination maps to one object. A second claim of the same combination aborts with `EObjectAlreadyExists`. After creation, a derived object operates independently of its parent, and the parent only records which derived addresses are claimed.
