@@ -94,7 +94,7 @@ After publishing, verify that the onchain bytecode matches your local source:
 $ sui client verify-source
 ```
 
-This command rebuilds your package with the toolchain version recorded in its publication metadata, or the version you pass with `--toolchain-version`, and compares the resulting bytecode against the onchain version. Packages published before v1.23 record no version. For details, see [How source verification picks a toolchain](#how-source-verification-picks-a-toolchain). Run this from your package directory.
+This command rebuilds your package with the toolchain version recorded in its publication metadata and compares the resulting bytecode against the onchain version. For how it picks the version, see [How source verification picks a toolchain](#how-source-verification-picks-a-toolchain). Run this from your package directory.
 
 ## How do I publish to a different network?
 
@@ -132,7 +132,7 @@ The multisig publish workflow runs in this order:
 
 `sui client verify-source` reads the toolchain version recorded in the package's publication metadata: the `Published.toml` file in your package root, or the legacy `Move.lock` file for older packages. If that `sui` release is not already cached, the command downloads it and rebuilds your package with it. The command resolves the version in this order:
 
-1. If you pass the `--toolchain-version` flag, the CLI uses that version. It uses this version even when it differs from the recorded version and prints a warning.
+1. If you pass the `--toolchain-version` flag, the CLI uses that version, even when it differs from the recorded version, and prints a warning.
 2. Otherwise, if `Published.toml` records a toolchain version, the CLI uses that version.
 3. Otherwise, the CLI uses the `[move].toolchain-version` field in the legacy `Move.lock`. Older releases, roughly v1.23 to v1.62, record the version in this field.
 
