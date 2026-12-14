@@ -171,3 +171,9 @@ The functions in `sui::allowance` have these parameters and return types:
 - `balance_spend<C>`: Takes `self: &mut Allowance<Balance<C>>`, `w: AllowanceWithdrawal<Balance<C>>`, `clock: &Clock`, and `ctx: &TxContext`. Returns `Balance<C>`.
 - `app_balance_spend<C, A>`: Takes `self: &mut Allowance<Balance<C>>`, a `SpendPermit<A>`, `w: AllowanceWithdrawal<Balance<C>>`, `clock: &Clock`, and `ctx: &TxContext`. Returns `Balance<C>`.
 - `revoke<T>`: Takes `self: AllowanceCap<T>` and `allowance: Allowance<T>`. Returns nothing.
+
+## What is an `AllowanceWithdrawal`?
+
+You do not construct an `AllowanceWithdrawal` in Move. Your spending transaction declares an allowance-backed withdrawal input that names the allowance and the amount. The protocol mints an `AllowanceWithdrawal<T>` from that input and passes it into Move as a [programmable transaction block](/develop/transactions/ptbs/prog-txn-blocks) input. You then pass it to `balance_spend<C>` or `app_balance_spend<C, A>`.
+
+An `AllowanceWithdrawal` records the ID of the allowance it belongs to and wraps a `Withdrawal` of the funds that the input reserves from the funder. Only the `sui::allowance` module can access that inner `Withdrawal`, so the allowance charges its limits only when the funds actually move.
