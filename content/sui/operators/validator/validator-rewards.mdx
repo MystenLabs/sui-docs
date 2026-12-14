@@ -161,4 +161,9 @@ The tallying rule operates through a social equilibrium. The validator set shoul
 
 ## Where do slashed rewards go?
 
-When the tallying rule slashes a validator's staking rewards, the network does not destroy the slashed amount. It redistributes the slashed rewards among the unslashed validators in proportion to each validator's voting power. Each unslashed validator's staking pool receives its share on top of its regular reward, so its stakers also benefit. If the tallying rule slashes every validator in an epoch, all rewards go to the storage fund.
+When the tallying rule slashes a validator, the network cuts both parts of that validator's epoch reward by the reward slashing rate, which is 100% (`reward_slashing_rate` of `10000` basis points) in the current protocol configuration. The network does not destroy the slashed amounts. It redistributes them among the unslashed validators, and each part follows its own rule:
+
+- **Staking rewards** (the share of computation fees and stake subsidies that goes to staking pools): The network splits the slashed amount among the unslashed validators in proportion to each validator's voting power. Each unslashed validator's staking pool receives its share on top of its regular reward, so its stakers also benefit. The validator takes its commission on the total.
+- **Storage fund rewards:** The network splits the slashed amount equally among the unslashed validators, the same way it splits storage fund rewards before slashing. The validator receives this share as a new stake object, so it does not raise the pool's exchange rate for other stakers.
+
+If the tallying rule slashes every validator in an epoch, no unslashed validator can receive the slashed amounts, so the slashed amounts go to the storage fund. At the current 100% slashing rate, that is every validator's full reward for the epoch.
