@@ -75,7 +75,7 @@ It then stores the positive magnitude as `mag` and splits the signed Pyth expone
 
 ## How do I read a price with a staleness bound?
 
-Pyth offers two readers that this page uses: `get_price_no_older_than`, which aborts if the feed is older than the bound you pass, and the unchecked `get_price_unsafe`, which does not gate on age. The primary reader delegates the staleness gate to Pyth's own `get_price_no_older_than`, then normalizes the result. A consumer picks the maximum age that suits it: the tightest freshness bound for a liquidation, because a liquidation acts on the price now, while a generous max-age is acceptable for a display, and the borrowing decision uses the same tight, checked read a liquidation does.
+Pyth offers two readers that this page uses: [`get_price_no_older_than`](/onchain-finance/oracles/consuming-price-feeds#what-happens-when-a-price-feed-is-stale), which aborts if the feed is older than the bound you pass, and the unchecked `get_price_unsafe`, which does not gate on age. The primary reader delegates the staleness gate to Pyth's own `get_price_no_older_than`, then normalizes the result. A consumer picks the maximum age that suits it: the tightest freshness bound for a liquidation, because a liquidation acts on the price now, while a generous max-age is acceptable for a display, and the borrowing decision uses the same tight, checked read a liquidation does.
 
 `price_from_pyth` is that primary reader:
 
@@ -111,7 +111,7 @@ A consumer gets a fresh price or a clear abort (a stale checked read aborts with
 
 A Move test cannot mint a `PriceInfoObject`, so Testnet execution verifies the reads that touch one. Unit tests cover the guard logic and normalization on constructed prices, one test per branch: fresh and stale, confidence within and over the bound, deviation within and over, and a rejected negative and zero price.
 
-The suite in `tests/price_adapter_tests.move` contains these tests:
+The suite in `examples/oracle-adapter/move/tests/price_adapter_tests.move` contains these tests:
 
 - `is_fresh_within_bound` and `is_stale_beyond_bound`: call `is_fresh` with a 60-second bound on prices published 10 and 100 seconds before the test clock.
 - `assert_fresh_aborts_on_stale`: expects `EPriceStale`.
