@@ -53,7 +53,7 @@ Pyth on Sui is a pull oracle: the consumer pulls the price update it needs into 
 
 :::caution
 
-The `examples/oracle-adapter` samples pin version 2 of the Pyth Sui SDK (`@pythnetwork/pyth-sui-js`), which takes the legacy `SuiClient` from `@mysten/sui` version 1. Current Sui full nodes do not serve the API that client calls, so the samples fail against them. Version 4 of the Pyth Sui SDK accepts any `@mysten/sui` version 2 client that exposes the `.core` API, so pass a `SuiGrpcClient` to `SuiPythClient` instead. Version 4 declares `@mysten/sui` `^2.7.0` as its peer dependency, so pair it with `@mysten/sui` 2.x until Pyth publishes a release for `@mysten/sui` 3.0. The `SuiPythClient` and `SuiPriceServiceConnection` methods the samples call keep the same signatures in version 4. The `checkStale` sample also calls `devInspectTransactionBlock`. On `SuiGrpcClient`, use `simulateTransaction` instead.
+The `examples/oracle-adapter` samples pin version 2 of the Pyth Sui SDK (`@pythnetwork/pyth-sui-js`), which takes the legacy `SuiClient` from `@mysten/sui` version 1. That legacy client calls JSON-RPC, which Sui Foundation public full nodes no longer serve, so the samples fail against them. Version 4 of the Pyth Sui SDK accepts any `@mysten/sui` version 2 client that exposes the `.core` API, so pass a `SuiGrpcClient` to `SuiPythClient` instead. Version 4 declares `@mysten/sui` `^2.7.0` as its peer dependency, so pair it with `@mysten/sui` 2.x until Pyth publishes a release for `@mysten/sui` 3.0. The `SuiPythClient` and `SuiPriceServiceConnection` methods the samples call keep the same signatures in version 4. The `checkStale` sample also calls `devInspectTransactionBlock`. On `SuiGrpcClient`, use `simulateTransaction` instead.
 
 :::
 
@@ -75,6 +75,18 @@ The config's Pyth and Wormhole state object IDs and the Hermes endpoint come fro
 Three clients: a Sui RPC client, the Pyth onchain client (which builds the Wormhole-verify and price-update commands), and a Hermes connection (which serves the signed offchain updates).
 
 <ImportContent source="examples/oracle-adapter/ts/src/client.ts" mode="code" tag="client" />
+
+### How do I create a gRPC client for the Pyth SDK?
+
+`SuiGrpcClient` comes from the `@mysten/sui/grpc` entry point of `@mysten/sui`. Its constructor takes a `baseUrl` that points at a full node and a `network` name. For example, a Testnet client:
+
+```typescript
+import { SuiGrpcClient } from '@mysten/sui/grpc';
+
+const client = new SuiGrpcClient({ baseUrl: 'https://fullnode.testnet.sui.io:443', network: 'testnet' });
+```
+
+With version 4 of the Pyth Sui SDK, pass this client to `SuiPythClient` in place of the legacy `SuiClient` that the `suiClient` sample function returns.
 
 ## How do I update and read a Pyth price in one transaction?
 

@@ -89,14 +89,14 @@ The min borrow risk ratio determines how much leverage a pair allows:
 max_leverage ≈ 1 / (1 - 1 / min_borrow_risk_ratio)
 ```
 
-A min borrow ratio of 1.25 permits roughly 5x, and 1.5 permits roughly 3x. Higher-volatility assets carry stricter parameters and therefore less leverage. [Risk Ratio](/onchain-finance/deepbook/deepbook-margin/contract-information/risk-ratio) works a full position lifecycle through with numbers.
+At the min borrow ratio, debt makes up `1 / min_borrow_risk_ratio` of your assets, so your equity makes up the rest and leverage is the inverse of that equity share: a min borrow ratio of 1.25 gives 5x, and 1.5 gives 3x. Higher-volatility assets carry stricter parameters and therefore less leverage. [Risk Ratio](/onchain-finance/deepbook/deepbook-margin/contract-information/risk-ratio) works a full position lifecycle through with numbers.
 
 ## Open a leveraged position {#open-a-position}
 
 The path from an empty wallet to an open leveraged position is six steps. Each names the DeepBook SDK call that performs it. The [Leveraged Position Workflow](/onchain-finance/deepbook/deepbook-margin/leveraged-workflow) runs all six on Testnet with type-checked code and the result to confirm at each step.
 
 1. **Create a `MarginManager` for the pool** with `marginManager.newMarginManager(poolKey)`. One call creates it, shares it, and registers it. Save the resulting object ID and reuse it, because creating a new manager each run fragments your collateral across orphaned objects.
-1. **Read the pool's risk parameters** from the `MarginRegistry`. Governance sets them per pool, so read them onchain instead of assuming the protocol defaults.
+1. **Read the pool's risk parameters** from the `MarginRegistry`. Governance sets them per pool, so read them onchain instead of assuming the protocol defaults. [Read the parameters before you borrow](#read-parameters) shows a helper that reads them with the `MarginRegistry` accessors in `@mysten/deepbook-v3`.
 1. **Check borrow liquidity** in the margin pool you intend to borrow from. A pool with no headroom under its max utilization rate rejects the borrow, and a nearly full pool charges a high [interest rate](/onchain-finance/deepbook/deepbook-margin/contract-information/interest-rates).
 1. **Deposit collateral** with `marginManager.depositBase` or `depositQuote`. The more you deposit before borrowing, the higher your starting risk ratio.
 1. **Borrow** with `marginManager.borrowBase` or `borrowQuote`. The call aborts unless the resulting ratio stays at or above the min borrow risk ratio, so size the borrow from the parameters you read rather than by trial and error.

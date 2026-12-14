@@ -190,10 +190,6 @@ Consensus sequences every transaction, including transactions that use only addr
 - A transaction whose inputs are all owned or immutable needs no version assignment. It runs once its referenced versions are available. If 2 transactions use the same version of an address-owned object, only the first in commit order acquires the lock and executes.
 - A transaction with a shared object input waits for consensus to assign that object's version before it executes.
 
-## Does Sui still have a fastpath execution path?
-
-Sui has removed both pre-consensus and post-consensus fastpath execution. When you see the term fastpath in Sui sources, it refers to consensus transaction-voting logic or owned object logic, not to a separate execution path. Owned-only transactions avoid waiting for consensus to assign versions, but they still go through consensus voting and commit like every other user transaction.
-
 ## Can you delete or unshare a shared object?
 
 Sharing is permanent. A shared object cannot transition to another owner, so you cannot freeze it, transfer it to a single address, or wrap it inside another object. You can only share an object in the transaction that creates it. Otherwise, the call fails with `ESharedNonNewObject`.
