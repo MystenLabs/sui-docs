@@ -173,14 +173,13 @@ https://kauth.kakao.com/oauth/authorize
   &nonce=$NONCE
 ```
 
-Kakao returns an authorization code, not a JWT directly. Exchange the code for a JWT:
+Kakao returns an authorization code, not a JWT directly. Exchange the code for a JWT with a `POST` request whose parameters go in an `application/x-www-form-urlencoded` body. Kakao returns the JWT as `id_token` only when OpenID Connect is enabled for your app:
 
 ```
 POST https://kauth.kakao.com/oauth/token
-  ?grant_type=authorization_code
-  &client_id=$CLIENT_ID
-  &redirect_uri=$REDIRECT_URL
-  &code=$AUTH_CODE
+Content-Type: application/x-www-form-urlencoded;charset=utf-8
+
+grant_type=authorization_code&client_id=$CLIENT_ID&redirect_uri=$REDIRECT_URL&code=$AUTH_CODE
 ```
 
 </TabItem>
@@ -250,7 +249,7 @@ After the OAuth redirect, the JWT appears as a URL parameter. For providers that
 https://your-app.com/auth?id_token=tokenPartA.tokenPartB.tokenPartC
 ```
 
-Decode the JWT to extract the claims you need. The Sui SDK provides a built-in `decodeJwt` utility:
+Decode the JWT to extract the claims you need. The Sui SDK provides a built-in `decodeJwt` utility. In the following code, `encodedJWT` holds the JWT string: the `id_token` value from the redirect URL or, for Kakao and Slack, the JWT you receive from the token exchange in Step 2.
 
 ```typescript
 import { decodeJwt } from '@mysten/sui/zklogin';

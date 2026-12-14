@@ -85,6 +85,8 @@ To confirm that an onchain package matches its source, run `sui client verify-so
 
 You do not pass the onchain address as a command-line argument. The CLI reads it from the package's own publication metadata, the same resolution the package system performs when other packages link against it. If a toolchain cannot run, pass `--toolchain-version` to try another one. An adjacent release is usually a workable substitute.
 
+Pass `--toolchain-version` a release version of the form `MAJOR.MINOR.PATCH`, such as `1.65.2`. Values such as `nightly` or `1.80` fail. When your value differs from the recorded version, the command uses your value and prints a warning.
+
 For reliable verification, publish from a source you can point at, pin dependencies to commit hashes, and record the toolchain version for each environment you publish to.
 
 ## How does source verification find the package address?
@@ -94,9 +96,3 @@ Reading the address from publication metadata is a security property. If you cou
 ## How do I manage package addresses across networks?
 
 The package system records the address you publish to in `Published.toml`, keyed by environment name rather than chain ID. You can write a single `Move.toml` that works for multiple environments, such as Mainnet and Testnet, and override dependencies per environment. The `[addresses]` section no longer exists: dependency names and package names are unified. To learn how to manage addresses for each network, see [Move Package Management](/develop/manage-packages/move-package-management).
-
-## Toolchain versions for source verification
-
-The CLI records the toolchain version that publishes or upgrades a package as the `toolchain-version` field of the environment's entry in `Published.toml`, for example `toolchain-version = "1.76.0"`. For packages published under the older system (roughly v1.23 to v1.62), the verifier reads the version from the legacy `Move.lock` instead. Releases before v1.23 record no toolchain version, so you must pass `--toolchain-version` to verify those packages.
-
-Pass `--toolchain-version` a release version of the form `MAJOR.MINOR.PATCH`, such as `1.65.2`. Values such as `nightly` or `1.80` fail. When your value differs from the recorded version, the command uses your value and prints a warning.
