@@ -473,3 +473,9 @@ These rate-limited endpoints are for development and public-good access. For pro
 | Devnet  | `https://graphql.devnet.sui.io/graphql`          |
 
 For archival data beyond the recent window, see [Archival Store and Service](/develop/accessing-data/archival-store).
+
+## How do I poll for new events with gRPC?
+
+To poll for new events, call `LedgerService.ListEvents` in ascending order on a fixed interval. Each response carries a `Watermark` with a `cursor`. Save the latest cursor in your database together with the events you processed, so a restart resumes where it left off.
+
+On the next poll, pass the saved cursor as the `after` cursor in the request's query options. An `after` cursor starts the scan at the first position after the events you already have, so you do not process an event twice. When the cursor points past the latest data the server has indexed, the server returns an empty page that ends with `LedgerTip`. Keep the same cursor and poll again after your interval. Run a single polling instance for each cursor you store.
