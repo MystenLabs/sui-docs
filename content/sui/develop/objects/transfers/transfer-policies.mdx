@@ -359,6 +359,8 @@ To close a policy, call `destroy_and_withdraw` with the `TransferPolicy` and its
 
 To remove a rule, the `TransferPolicyCap` holder calls `remove_rule` in the transfer policy module. The function takes no rule witness, so you pass the `Rule` and `Config` types as type arguments. It aborts with `ENotOwner` if the cap does not belong to the policy.
 
+The following listing shows how one version of the framework implements `remove_rule`. Internal details, such as the function that builds the rule's `TypeName` key, might differ between framework versions. For the current source, see the [`sui::transfer_policy`](https://docs.sui.io/references/framework/sui_sui/transfer_policy) reference.
+
 ```move
 public fun remove_rule<T, Rule: drop, Config: store + drop>(
     policy: &mut TransferPolicy<T>,
@@ -377,3 +379,9 @@ public fun unset<T>(policy: &mut TransferPolicy<T>, cap: &TransferPolicyCap<T>) 
     policy::remove_rule<T, Rule, Commission>(policy, cap)
 }
 ```
+
+## Who calls `confirm_request`?
+
+The buyer calls `confirm_request`. A kiosk `purchase` returns the item together with a `TransferRequest`. In the same transaction, the buyer calls the actionable function of every rule to collect receipts, then passes the `TransferPolicy` and the request to `0x2::transfer_policy::confirm_request`. `TransferRequest` is a hot potato, so the transaction fails unless `confirm_request` consumes it.
+
+`confirm_request` aborts with `EPolicyNotSatisfied` when the number of receipts does not match the policy's rules, and with `EIllegalRule` when a receipt belongs to a rule that the policy does not contain.
