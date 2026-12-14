@@ -450,3 +450,18 @@ traderClient.client.deepbook.marginManager.unsetMarginManagerReferral(
 To mint a referral, use the core DeepBook SDK's `mintReferral` function. See the [DeepBookV3 SDK documentation](/onchain-finance/deepbook/deepbookv3-sdk#referral-functions) for more details on minting and managing referrals.
 
 :::
+
+## What is a supplier cap?
+
+A `SupplierCap` authorizes supplying to and withdrawing from margin pools, and it tracks your supply position. `client.deepbook.marginPool.mintSupplierCap()` creates one. The cap is a reusable owned object: mint it once, read its ID from the created objects in the transaction effects, persist it, and reuse it for every later supply. Minting a new cap each time splits your supply position across caps, so create one only when you have no persisted cap ID.
+
+```ts
+export function createSupplierCap(client: DeepBookMarginClient, owner: string): Transaction {
+	const tx = new Transaction();
+	const cap = tx.add(client.deepbook.marginPool.mintSupplierCap());
+	tx.transferObjects([cap], owner);
+	return tx;
+}
+```
+
+When you call `supplyToMarginPool`, pass the persisted cap with `tx.object(supplierCapId)`. The SDK takes the supplied coin from your wallet, so keep a gas reserve when you supply SUI. Only the pool's supply cap limits how much you can supply.
