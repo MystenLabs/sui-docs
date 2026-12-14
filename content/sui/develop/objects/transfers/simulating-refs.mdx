@@ -204,3 +204,13 @@ const EWrongBorrow: u64 = 0;
 /// An attempt to swap the `Referent.value` with another object of the same type.
 const EWrongValue: u64 = 1;
 ```
+
+## Reusing PTB results across commands
+
+You can pass the same result, such as `asset`, to more than one command without cloning it. Execution decides how to use the value at each point. When `use_asset` takes `&Asset`, the command borrows `asset` immutably, and the value stays available for later commands. After the memory safety checks, execution switches the last usage of a value to a move if nothing still borrows it, so `return_asset` receives `asset` by value.
+
+The borrowing rules still apply:
+
+- A command cannot take or mutably borrow a value while an immutable borrow of it is active.
+- A mutable borrow requires unique usage.
+- Once a command takes a value, no later command can use it. The transaction fails with an invalid value usage error.
