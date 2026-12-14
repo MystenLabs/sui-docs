@@ -109,3 +109,19 @@ To withdraw a listed NFT before anyone rents it, call `delist` with your `Kiosk`
 `delist` only removes items that the extension stores under the `Listed` key. When a borrower rents an item, the item is no longer under that key, so you cannot delist an item while a rental is active. Requesting an item that is not in the extension's bag aborts with `EObjectNotExist`.
 
 If the transfer policy has a lock rule, `delist` locks the object back into your kiosk. Otherwise, it places the object in your kiosk.
+
+## Where does a rented NFT live?
+
+When you call `rent`, the NFT does not become a regular item in the borrower's kiosk. The extension keeps the NFT inside a `Rentable` wrapper and adds it to its own extension storage (a `Bag`) in the borrower's kiosk, under the key `Rented { id: item_id }`. The `Rentable` also records the duration, the start date, the price per day, and the ID of the lender's kiosk. The borrower reaches the NFT only through the extension: `borrow` returns an immutable reference read from the extension storage, and `borrow_val` takes the `Rentable` out of the bag and returns the object together with a `Promise` to return it. While listed, the NFT sits in the lender's extension storage under a `Listed` key in the same way.
+
+## What is a `ProtectedTP`?
+
+A `ProtectedTP<T>` is a shared object that holds an empty `TransferPolicy<T>` and its `TransferPolicyCap<T>`. It gives the rental extension authorized access to a policy with no rules, which `list` uses to confirm the zero-price purchase that moves the NFT out of the lender's kiosk. This bypasses the lock rule under these specific conditions. The object stores the cap with no way to access it, so no one can modify the policy. Every creator mints one, even creators that do not enforce royalties.
+
+To create it, the publisher of type `T` calls `setup_renting`:
+
+```move
+public fun setup_renting<T>(publisher: &Publisher, amount_bp: u64, ctx: &mut TxContext) {
+```
+
+The function also shares a `RentalPolicy<T>` that stores `amount_bp`, the creator's royalty on each rent in basis points (10000 basis points represent 100%).
