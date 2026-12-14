@@ -107,11 +107,8 @@ export function isNativeUsdc(coinType: string): boolean {
 }
 
 export async function getNativeUsdcBalance(owner: string) {
-	const { coinMetadata } = await client.getCoinMetadata({ coinType: NATIVE_USDC });
-	const { balance } = await client.getBalance({ owner, coinType: NATIVE_USDC });
+	const { balance } = await client.core.getBalance({ owner, coinType: NATIVE_USDC });
 	return {
-		symbol: coinMetadata?.symbol,
-		decimals: coinMetadata?.decimals,
 		// Total of coin objects and the address balance, in the smallest unit.
 		raw: balance.balance,
 	};
