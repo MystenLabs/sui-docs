@@ -64,6 +64,10 @@ The adapter exposes a single provider-neutral `Price`. A consumer that values co
 
 <ImportContent source="examples/oracle-adapter/move/sources/price_adapter.move" mode="code" struct="Price" />
 
+## How do I read the fields of a `Price`?
+
+The fields of `Price` are private, so read them with the accessor functions in `price_adapter`: `magnitude` returns `mag`, `expo_magnitude` returns `expo_magnitude`, `expo_is_negative` returns `expo_negative`, `confidence` returns `conf`, and `timestamp` returns `timestamp`. A reader such as `price_from_pyth` or `price_or_fallback` returns a `Price`.
+
 ## What does normalization do to a Pyth price?
 
 Normalization does not rescale the price or convert it to a fixed-point type. The private `from_pyth_price` function reads the signed Pyth price and checks it:
@@ -75,7 +79,7 @@ It then stores the positive magnitude as `mag` and splits the signed Pyth expone
 
 ## How do I read a price with a staleness bound?
 
-Pyth offers two readers that this page uses: `get_price_no_older_than`, which aborts if the feed is older than the bound you pass, and the unchecked `get_price_unsafe`, which does not gate on age. The primary reader delegates the staleness gate to Pyth's own `get_price_no_older_than`, then normalizes the result. A consumer picks the maximum age that suits it: the tightest freshness bound for a liquidation, because a liquidation acts on the price now, while a generous max-age is acceptable for a display, and the borrowing decision uses the same tight, checked read a liquidation does.
+Pyth offers two readers that this page uses: [`get_price_no_older_than`](/onchain-finance/oracles/consuming-price-feeds#what-happens-when-a-price-feed-is-stale), which aborts if the feed is older than the bound you pass, and the unchecked `get_price_unsafe`, which does not gate on age. The primary reader delegates the staleness gate to Pyth's own `get_price_no_older_than`, then normalizes the result. A consumer picks the maximum age that suits it: the tightest freshness bound for a liquidation, because a liquidation acts on the price now, while a generous max-age is acceptable for a display, and the borrowing decision uses the same tight, checked read a liquidation does.
 
 `price_from_pyth` is that primary reader:
 
@@ -83,7 +87,7 @@ Pyth offers two readers that this page uses: `get_price_no_older_than`, which ab
 
 ## How do I guard confidence and deviation?
 
-Pyth reports a price with a confidence interval. A wide interval means the sources disagree, which is a signal to pause rather than act on the midpoint. When you value collateral to decide how much a user can borrow, use the low end of the confidence interval (price minus confidence), so a wide interval lends less rather than over-lends. For example, a reported price of 100 with a reported confidence of 2 values the collateral at 98. A deviation check against a second source or a time-averaged reference catches a single-feed spike before it drives a liquidation.
+Pyth reports a price with a confidence interval. A wide interval means the sources disagree, which is a signal to pause rather than act on the midpoint. When you value collateral to decide how much a user can borrow, use the low end of the confidence interval (price minus confidence), so a wide interval lends less rather than over-lends. For example, a reported price of 100 with a reported confidence of 2 values the collateral at 98. A deviation check against a second source or a time-averaged reference catches a single-feed spike before it drives a liquidation, one of the failure modes cataloged in [Oracle safety](/onchain-finance/oracles/oracle-safety).
 
 `assert_confidence` enforces the confidence-interval bound:
 
@@ -101,7 +105,7 @@ Move module code cannot catch an abort, so a fallback inside the module cannot w
 2. Test the primary's freshness without aborting; if it is fresh, use it.
 3. If the primary is stale, call the checked reader on the fallback, which aborts if the fallback is stale too.
 
-A consumer gets a fresh price or a clear abort (a stale checked read aborts with `pyth::check_price_is_fresh` error code `3`), never a silently stale one, and the defined behavior when both feeds are stale is to pause, not guess.
+A consumer gets a fresh price or a clear abort (a stale checked read aborts in `pyth::check_price_is_fresh` with `E_STALE_PRICE_UPDATE`, code `3`), never a silently stale one, and the defined behavior when both feeds are stale is to pause, not guess.
 
 `price_or_fallback` implements these three steps:
 

@@ -123,3 +123,11 @@ This is a pre-existing risk rather than a new one, because a client can already 
 ### Consensus amplification
 
 A validator that accepts a bundle submits its transactions to consensus, so a malicious actor could send the same bundle to many validators to amplify consensus traffic. A validator processes a soft bundle as a single submission, subject to the same overload and admission controls it applies to other submissions, which keeps amplification at the level of the standard submission path.
+
+## What are allowed proposers?
+
+Allowed proposers are the validators that a transaction permits to propose it in consensus. A proposal by any other validator is byzantine behavior and invalidates the whole block. A transaction names them in the `allowed_proposers` field of its `Validity` expiration, as an epoch and a strictly increasing list of committee indices.
+
+A transaction can name up to 3 proposers without paying for amplification. Beyond that, SIP-45 caps the set at `gas_price / reference_gas_price`. A set recorded for any other epoch is ignored, and the transaction counts as naming no proposers.
+
+Transaction simulation can return a transaction that is already restricted to a proposer set that the node selects. Signers who build or simulate their transactions separately can therefore end up with different sets. Align the `allowed_proposers` values of every bundle member before signing.

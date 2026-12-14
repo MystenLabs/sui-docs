@@ -145,13 +145,13 @@ The JSON-RPC `unsafe_*` builder methods do not have a one-to-one replacement on 
 
 ### No implicit archival fallback in full node gRPC
 
-JSON-RPC sometimes resolved requests for older data through fallback paths that were transparent to the caller. Full node gRPC does not do this. A full node serves only the data within its retention window, and `LedgerService` returns `not found` for anything older.
+JSON-RPC sometimes resolved requests for older data through fallback paths that were transparent to the caller. Full node gRPC does not do this. A full node serves only the data within its retention window. For a checkpoint or object version older than that window, `LedgerService` returns `OutOfRange` with reason `BELOW_EARLIEST_AVAILABLE`. For a transaction digest it has pruned, it returns `NotFound`, the same as for a digest that never existed.
 
 The 3 interfaces differ in how they reach pruned history:
 
 - **Full node gRPC** serves the complete RPC surface (transaction execution, point lookups, checkpoint subscriptions), but only within the full node's retention window.
 
-- **The Archival Service** is a separate gRPC service that serves unpruned point lookups for checkpoints, transactions, and objects. It handles only those point lookups, so it does not serve the rest of the full node RPC surface, such as transaction execution or live state queries. Reuse the same `LedgerService` methods, but point the client at an Archival Service endpoint such as `archive.mainnet.sui.io:443` or your provider's archival URL. A `not found` response from the full node for data older than its retention window is the signal to retry the same lookup against the Archival Service. See [Archival Store](/develop/accessing-data/archival-store).
+- **The Archival Service** is a separate gRPC service that serves unpruned point lookups for checkpoints, transactions, and objects. It handles only those point lookups, so it does not serve the rest of the full node RPC surface, such as transaction execution or live state queries. Reuse the same `LedgerService` methods, but point the client at an Archival Service endpoint such as `archive.mainnet.sui.io:443` or your provider's archival URL. An `OutOfRange` error with reason `BELOW_EARLIEST_AVAILABLE`, or a `NotFound` for a transaction digest, from the full node is the signal to retry the same lookup against the Archival Service. See [Archival Store](/develop/accessing-data/archival-store).
 
 - **GraphQL** is a unified interface that serves both recent data and, when the operator configures archival access, unpruned point lookups, with no client-side fallback.
 
@@ -216,7 +216,7 @@ A full node retains a configurable window of recent data and prunes older histor
 
 When a full node has pruned the data you request, `LedgerService` returns `OutOfRange` with reason `BELOW_EARLIEST_AVAILABLE` instead of `NotFound`. Pruned data includes a checkpoint below the node's lowest available checkpoint and a replaced object version that you name by its version. Treat this error as a sign that the data is older than the node's retained history. A full node that keeps only the latest version of each object answers reads of earlier versions with `OutOfRange` and reason `VERSION_NOT_RETAINED` instead. That node always refuses the request, but a node that keeps object version history might serve it.
 
-A `NotFound` for a checkpoint sequence number at or above that floor means the node does not have the checkpoint. A lookup by digest that finds nothing also returns `NotFound`. The node cannot tell a pruned digest from one that never existed, so `NotFound` on a digest lookup does not prove that the digest never existed onchain.
+A `NotFound` for a checkpoint sequence number at or above that floor means the node does not have the checkpoint. A lookup by digest that finds nothing also returns `NotFound`. The node cannot tell a pruned digest from one that never existed, so `NotFound` on a digest lookup does not prove that the digest never existed onchain. Read the reason from the `ErrorInfo` entry in the status details, not the message text. See [How do you detect a serving floor error?](/develop/accessing-data/archival-store#how-do-you-detect-a-serving-floor-error).
 
 For object reads, the node checks its object lower bound after the reads. A version that pruning removes during the request fails as pruned, not as missing.
 

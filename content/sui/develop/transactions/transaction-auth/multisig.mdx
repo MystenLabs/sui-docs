@@ -503,3 +503,11 @@ Transaction Digest: 7mBWUxT6HUVDa8bii3PZJc7nhWqefTLNTsGbHYnx7ZA4
 When Sui verifies a multisig, it checks each signature against its matching public key and adds that key's weight to a running sum. If any single signature fails verification, Sui rejects the whole multisig with an `InvalidSignature` error that names the public key and address of the failing signer.
 
 If every signature verifies but the sum of weights is below the threshold, verification fails with an `InvalidSignature` error. The error message follows the format `Signature is not valid: {}`, where the detail is `Insufficient weight={:?} threshold={:?}`. The message reports the weight your signatures reached and the threshold the multisig address requires. To fix the error, collect signatures from additional participating keys until their combined weight is greater than or equal to the threshold, then combine and submit the transaction again.
+
+## How does key rotation affect a multisig address?
+
+Sui derives a multisig address from the complete multisig public key: the list of participating public keys, the weight of each key, and the threshold. `sui keytool multi-sig-address` builds the address from exactly these 3 inputs. If you replace a lost or compromised key, add or remove a signer, change the order of the keys, or change a weight or the threshold, the result is a new multisig address.
+
+To change the composition of a multisig, generate the new multisig address with the updated keys, weights, and threshold. Then use the current multisig to transfer its objects and privileged capabilities, such as `UpgradeCap` or `TreasuryCap`, to the new address. Plan this transfer while the current multisig can still reach its threshold, because a multisig that can no longer meet its threshold cannot sign the transfer.
+
+To keep the current address instead, add the new multisig address as an [address alias](/develop/transactions/transaction-auth/address-aliases) of the current one, then remove the old alias. The current multisig must still meet its threshold to sign that change.

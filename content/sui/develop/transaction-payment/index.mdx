@@ -89,7 +89,7 @@ For SUI gas specifically, passing an empty array to `setGasPayment` tells the ne
 tx.setGasPayment([]); // Gas paid from address balance — no coin lookup required
 ```
 
-`setGasPayment([])` alone is not enough for fully offline transaction building. You also need to set `gasPrice`, `gasBudget`, and `ValidDuring` expiration, and all transaction inputs must be resolvable without network queries (no unresolved `coinWithBalance` or `tx.coin()` intents that require balance lookups). See [Paying for gas from address balances](/onchain-finance/asset-custody/address-balances/using-address-balances#how-do-i-pay-for-gas-from-an-address-balance) for the full set of requirements.
+`setGasPayment([])` alone is not enough for fully offline transaction building. You also need to set `gasPrice`, `gasBudget`, and `ValidDuring` expiration (a replay-protection setting described in [`ValidDuring` expiration fields](#valid-during)), and all transaction inputs must be resolvable without network queries (no unresolved `coinWithBalance` or `tx.coin()` intents that require balance lookups). See [Paying for gas from address balances](/onchain-finance/asset-custody/address-balances/using-address-balances#how-do-i-pay-for-gas-from-an-address-balance) for the full set of requirements.
 
 See [Using Address Balances](/onchain-finance/asset-custody/address-balances/using-address-balances) for the full API (TypeScript, Rust, CLI, and Move) and [Gas Smashing](/develop/transaction-payment/gas-smashing) for the legacy coin-merge approach.
 
@@ -120,7 +120,7 @@ With address balances, sponsored transactions become simpler: no gas coin lockin
 
 ### Gasless stablecoin transfers {#gasless}
 
-Peer-to-peer transfers of [allowlisted stablecoins](/develop/transaction-payment/gasless-stablecoin-transfers#which-stablecoins-are-eligible-for-gasless-transfers) (USDC, USDSUI, and others) execute at zero gas cost. Eligibility requires:
+Peer-to-peer transfers of [allowlisted stablecoins](/develop/transaction-payment/gasless-stablecoin-transfers#eligible-stablecoins) (USDC, USDSUI, and others) execute at zero gas cost. Eligibility requires:
 
 - The PTB calls only allowlisted `balance` or `coin` operations (primarily `balance::send_funds`).
 - `gasPayment` is empty and `gasPrice = 0`.
@@ -190,10 +190,14 @@ The swap examples in this section pass `0` as the minimum output. A minimum outp
 
 ### Swap, save, and send
 
-Compose 3 operations (a swap, a DeFi deposit, and a transfer) into one signed transaction. The example reuses the `USDC` constant from [Coin selection with `coinWithBalance`](#coin-selection). Before you run it, declare `aliceAddress` as the address of the recipient, Alice, and `senderAddress` as the address of the sender:
+Compose 3 operations (a swap, a DeFi deposit, and a transfer) into one signed transaction. The example declares the same placeholder `USDC` constant as [Coin selection with `coinWithBalance`](#coin-selection). Before you run it, declare `aliceAddress` as the address of the recipient, Alice, and `senderAddress` as the address of the sender:
 
 ```tsx
 import { Transaction, coinWithBalance } from '@mysten/sui/transactions';
+
+// Replace with a real coin type in its full package::module::struct form. For allowlisted stablecoins, see
+// /develop/transaction-payment/gasless-stablecoin-transfers#eligible-stablecoins
+const USDC = '0xUSDC_PACKAGE::usdc::USDC';
 
 const tx = new Transaction();
 
@@ -275,7 +279,7 @@ tx.moveCall({
 
 Set `gasPrice` (in MIST) to at least the current reference gas price (RGP). Validators do not sign a transaction priced under the reference, so it fails with the `GasPriceUnderRGP` error, `Gas price {gas_price} under reference gas price (RGP) {reference_gas_price}`, instead of executing. When the Sui CLI builds a transaction without an explicit gas price, it reads the current reference gas price from RPC, so query that value before you build offline. A gas price above the reference gives the transaction priority when it accesses congested shared objects.
 
-## `ValidDuring` expiration fields
+## `ValidDuring` expiration fields {#valid-during}
 
 `ValidDuring` is a variant of a transaction's `TransactionExpiration` setting. Transactions that pay gas from an address balance use it for replay protection. It carries these fields, shown as the Rust name with the TypeScript name in parentheses:
 

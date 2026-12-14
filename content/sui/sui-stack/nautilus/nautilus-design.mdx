@@ -51,7 +51,7 @@ When the enclave starts, it exposes 3 HTTP endpoints:
 
 Three SHA-384 hashes that describe the enclave's code and configuration.
 
-Together, PCR0, PCR1, and PCR2 cover the OS and boot environment, the application code, and the runtime configuration (`run.sh`, traffic rules).
+PCR0 measures the enclave image file, PCR1 the enclave kernel, and PCR2 the enclave application. `register_enclave` aborts with `EInvalidPCRs` unless all 3 values in the attestation document match the ones stored in `EnclaveConfig`.
 
 If a single byte changes, then the PCR changes. This is how Sui confirms that the enclave is running the expected code.
 
@@ -80,6 +80,18 @@ Move smart contracts do two things in this process:
 Example object types created by Move smart contracts include the `EnclaveConfig` object for the PCRs and the `Enclave` object for the public key and metadata.
 
 2. They verify signed responses. The Move app logic calls `verify_signature()` inside the Nautilus Move library. If the call is valid, the app accepts the data and logic continues. This guarantees that the app only accepts data from a real, authenticated enclave.
+
+### How does a Move contract verify the attestation document? {#verify-attestation}
+
+Onchain attestation means a Move contract checks proof of what code runs inside the TEE. The enclave produces an AWS Nitro attestation document. The Sui framework entry function `load_nitro_attestation` takes the document bytes and the `Clock` object, verifies the document, and returns a `NitroAttestationDocument`. The function aborts if verification fails. Your contract then reads the document's fields to decide whether to trust the enclave:
+
+- `pcrs`: Platform configuration register (PCR) entries, each with an index and value, that identify the enclave code.
+- `public_key`: An optional public key that the enclave includes in the document.
+- `user_data`: Optional application data from the enclave.
+- `nonce`: An optional nonce.
+- `module_id`, `timestamp`, and `digest`: Metadata about the attestation.
+
+In the Nautilus template, a PTB calls `0x2::nitro_attestation::load_nitro_attestation` and passes the result to `enclave::register_enclave`, which aborts with `EInvalidPCRs` unless PCR0, PCR1, and PCR2 match the `EnclaveConfig`.
 
 ## Nautilus workflows
 
