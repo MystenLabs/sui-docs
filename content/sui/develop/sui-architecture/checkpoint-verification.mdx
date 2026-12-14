@@ -110,3 +110,11 @@ The `sui-light-client` crate includes ready-made `mainnet.yaml` and `testnet.yam
 ## How does `sync` build the `checkpoints.yaml` file?
 
 The `checkpoints.yaml` file does not need to exist before the first run. `sync` fetches end-of-epoch checkpoint numbers from the checkpoint object store at `object_store_url` and, when you set `graphql_url`, from GraphQL. It merges both lists and writes the result to `checkpoints.yaml`, creating the file or replacing its earlier content. The GraphQL source only extends an existing, non-empty list in `checkpoints.yaml`, so on a first run without the file, only the checkpoint object store contributes checkpoint numbers. If neither source returns any checkpoints, `sync` fails with `Could not retrieve any checkpoints from configured sources`.
+
+## Who runs each genesis ceremony command?
+
+A Master of Ceremony (MC) coordinates the genesis ceremony through a shared workspace, for example a git repository that all validators can access. Each validator runs `sui genesis-ceremony verify-and-sign` with its own key file and pushes the result to the shared workspace. After all validators verify and sign genesis, the MC runs `sui genesis-ceremony finalize` once to complete the ceremony. Validators do not run `finalize` themselves.
+
+## How sync merges checkpoint lists
+
+When `sync` merges the 2 lists of end-of-epoch checkpoint numbers, it takes the union of both. A checkpoint number that both sources return appears only once in `checkpoints.yaml`, and `sync` sorts the merged list. Because each entry is a plain checkpoint number, the merge keeps every number from either source and does not pick one source over the other.
