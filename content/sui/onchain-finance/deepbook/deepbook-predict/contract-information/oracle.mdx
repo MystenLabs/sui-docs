@@ -512,7 +512,7 @@ After the binding and expiry checks pass, the pricer resolves its inputs in this
 4. It checks the pricing-safe envelope, including the basis bound between the forward and the paired spot, and rolls the SVI surface down to the current time. [Pricing errors](#pricing-errors) lists every bound in the envelope under `EBlockScholesInputsInvalid`.
 5. It reads the latest Pyth spot and reanchors the forward on it only when `use_pyth_spot_for_forward` is on and that spot is fresh.
 
-Pairing by source timestamp means the basis, the ratio of the forward to the spot, always compares 2 observations that carry the same provider time, however the spot and forward batches interleave onchain. It also means the pricer's `block_scholes_spot_source_timestamp_ms` always equals its `block_scholes_forward_source_timestamp_ms`, so trade events report the same value in both fields.
+Pairing by source timestamp means the basis, the ratio of the forward to the spot, always compares 2 observations that carry the same provider time, however the spot and forward batches interleave onchain. It also means the pricer's `block_scholes_spot_source_timestamp_ms` and `block_scholes_forward_source_timestamp_ms` are 2 separate fields that always hold matching values, because `recent_spot_at` selects the spot by the forward's source timestamp. Trade events therefore report the same value in both fields.
 
 The recent spot history has no matching entry in 3 cases:
 

@@ -1,0 +1,108 @@
+---
+title: ERC-3643 and ERC-1400 Patterns on Sui
+sidebar_label: ERC-3643 and ERC-1400 Patterns
+description: >-
+  Map ERC-3643 (T-REX) and ERC-1400 security token features such as identity
+  checks, freeze, pause, and forced transfer to regulated currencies,
+  Closed-Loop Token rules, and the Permissioned Asset Standard on Sui.
+keywords:
+  - ERC-3643
+  - ERC-1400
+  - security tokens
+  - forced transfer
+  - compliance
+goal:
+  description: >-
+    Reader who knows ERC-3643 or ERC-1400 can find the Sui primitive and
+    function that implements each compliance feature, and knows which
+    features have no direct equivalent.
+  requires:
+    - has_frontmatter:
+        - title
+        - description
+        - keywords
+      label: Has required frontmatter fields
+    - min_words: 300
+      label: Needs more content depth
+    - pattern: '\]\(/[^)]+\)'
+      min: 2
+      label: Links to related documentation
+    - has_questions: true
+      label: Needs questions for AI search visibility
+    - has_answer: true
+      label: Needs answer summary for AI citation
+questions:
+  - What is the Sui equivalent of ERC-3643?
+  - How do I do a forced transfer on Sui?
+  - How do I freeze a token holder on Sui?
+  - How do I move an ERC-1400 security token design to Sui?
+answer: >-
+  Sui has no ERC-3643 contract. Its features map to 3 primitives: regulated
+  currencies (deny list and global pause), Closed-Loop Tokens (per-action
+  policies and rules), and the Permissioned Asset Standard (issuer-approved
+  transfers and clawback). On Mainnet, forced transfer is possible only with
+  the Permissioned Asset Standard, as a clawback followed by a deposit.
+---
+
+ERC-3643 (also known as T-REX) and ERC-1400 are Ethereum standards for security tokens. Each is a contract interface that adds identity checks, transfer validation, and issuer controls on top of a token. Sui does not have a single security token contract. Instead, you combine framework and package primitives that enforce the same controls through the Move type system.
+
+This page maps each feature of those standards to the Sui primitive that implements it. For an overview of the primitives, see [Tokenized Assets and Regulated Issuance](/onchain-finance/tokenized-assets#compliance-jobs).
+
+## Which Sui primitives replace a security token contract? {#primitives}
+
+The following 3 primitives cover the features in this page:
+
+- **[Regulated currency](/onchain-finance/fungible-tokens/regulated-tokens):** A `Coin<T>` with a deny list and an optional global pause, controlled by a `DenyCapV2<T>`.
+- **[Closed-Loop Token](/onchain-finance/closed-loop-token):** A `Token<T>` whose transfer, spend, and conversion actions each create an [`ActionRequest`](/onchain-finance/closed-loop-token/action-request) that the [`TokenPolicy`](/onchain-finance/closed-loop-token/token-policy) and its [rules](/onchain-finance/closed-loop-token/rules) must approve.
+- **[Permissioned Asset Standard (PAS)](/onchain-finance/pas):** Balances held in per-address `Account` objects. Every send, unlock, or clawback creates a request that an approval witness from your package must stamp.
+
+## How do ERC-3643 features map to Sui? {#erc-3643}
+
+ERC-3643 splits a security token into a token contract, an identity registry, and a compliance contract. On Sui, the identity registry is an object your package defines, and the compliance checks run in your rule or approval witness code.
+
+| **ERC-3643 feature** | **Sui equivalent** |
+|---|---|
+| Identity registry and verified investors | An object your package defines, such as the `KYCRegistry` in the [PAS KYC example](https://github.com/MystenLabs/pas/blob/main/packages/examples/kyc/sources/kyc_registry.move), or an allowlist rule config on a `TokenPolicy`. |
+| Compliance contract (`canTransfer` checks) | Closed-Loop Token rules on the `transfer` action, or the code in your PAS approval witness that runs before `request.approve`. |
+| Agent role | Capability objects: `TreasuryCap<T>`, `DenyCapV2<T>`, `TokenPolicyCap<T>`, `PolicyCap<T>`, or a capability your package defines. Whoever holds the object can call the functions that take it. |
+| `mint` and `burn` | `TreasuryCap<T>`. For PAS, burn a balance after a clawback. |
+| `setAddressFrozen` | Regulated currency: `coin::deny_list_v2_add`. Closed-Loop Token: a denylist rule. PAS: reject the address in your approval witness, checking both the sender and the recipient of the `SendFunds` request. |
+| `freezePartialTokens` | No direct equivalent. With PAS, you can claw back part of a balance into an issuer-held account and return it later. |
+| `pause` and `unpause` | Regulated currency: `coin::deny_list_v2_enable_global_pause` and `coin::deny_list_v2_disable_global_pause`. Closed-Loop Token: `token::disallow` and `token::allow`. PAS: `policy::remove_action_approval` and `policy::set_required_approval`. |
+| `forcedTransfer` | PAS only: `account::clawback_balance`, then `clawback_funds::resolve`, then deposit the balance into the recipient's `Account`. The policy must be created with `clawback_allowed` set to `true`, and your package must stamp the `clawback_funds` request with the approval set in the policy. |
+| `recoveryAddress` (lost wallet) | PAS only: claw back the full balance from the lost wallet's `Account` and deposit it into the new address's `Account`. |
+
+## How do ERC-1400 features map to Sui? {#erc-1400}
+
+ERC-1400 groups several interfaces. The following table maps the parts that have a Sui equivalent:
+
+| **ERC-1400 feature** | **Sui equivalent** |
+|---|---|
+| Transfer validation (ERC-1594 `canTransfer`) | Rules or approval witnesses abort the transaction when a check fails. To test a transfer without executing it, simulate the transaction with the gRPC `SimulateTransaction` method. |
+| Controller operations (ERC-1644 `controllerTransfer`, `controllerRedeem`) | PAS clawback. With a regulated currency or Closed-Loop Token, an issuer cannot move or burn a holder's tokens. |
+| Partitions (ERC-1410 tranches) | No built-in equivalent. Use a separate coin type per tranche, or track partitions in your own objects. |
+| Issuance and redemption | `TreasuryCap<T>` mint and burn. |
+| Document management (ERC-1643) | No built-in equivalent. Store document hashes in an object your package defines. |
+
+## Which features have no equivalent on Sui? {#gaps}
+
+Be aware of the following differences before you move a design to Sui:
+
+- **Forced transfer needs PAS on Mainnet.** On Mainnet, a regulated currency or Closed-Loop Token gives the issuer no way to move or burn tokens that another address owns. A `coin_regulation` module that can seize coins from frozen addresses is in the Testnet and Devnet frameworks (protocol version 146) and on the `main` branch, but not on Mainnet. If your asset needs forced transfer, wallet recovery, or court-ordered seizure, use PAS, create its policy with `clawback_allowed` set to `true`, and set a required approval for the `clawback_funds` action. The PAS `policy` module has no function to change this setting later.
+- **Deny lists are not allowlists.** A regulated currency blocks listed addresses but lets everyone else hold and send the coin. For KYC-only holding, use Closed-Loop Token rules or PAS.
+- **Deny list timing.** `coin::deny_list_v2_add` immediately stops the address from using the coin as a transaction input. The address can still receive the coin until the start of the next epoch.
+- **PAS supports 1 approval witness per action.** The current PAS release matches exactly 1 approval type per action, so put all checks for an action in 1 witness function. See [Approval matching](/onchain-finance/pas/pas-architecture#approval-matching).
+
+## How do I move an existing Ethereum issuance to Sui? {#migration}
+
+To move a security token design from Ethereum to Sui:
+
+1. Decide whether you need forced transfer or wallet recovery. If you do, use PAS. If you only need allowlisted transfers, a Closed-Loop Token or PAS both work. If you only need to block addresses and pause, a regulated currency works.
+2. Recreate your identity registry as a Move object. Store verified addresses, or the claims you check, in that object and give an admin capability to your compliance team.
+3. Write your compliance checks as Closed-Loop Token rules or as a PAS approval function, such as `approve_transfer` in the [PAS KYC example](https://github.com/MystenLabs/pas/blob/main/packages/examples/kyc/sources/kyc_registry.move).
+4. Create the currency with the [Coin Registry](/onchain-finance/fungible-tokens/currency), then create the `TokenPolicy` or PAS `Policy` and set the required rules or approvals.
+5. Assign issuer roles by sending each capability object to the address or [multisig](/develop/transactions/transaction-auth/multisig) that holds that role.
+6. Mint balances to holders from your Ethereum cap table snapshot. With PAS, deposit each balance into the holder's `Account`.
+7. Index transfer events to keep a holder register offchain. See [How do I list the holders of a regulated asset?](/onchain-finance/tokenized-assets#holder-queries).
+
+For worked code, see [Integrating PAS](/onchain-finance/pas/integrating-pas), [PAS Workflows](/onchain-finance/pas/pas-workflows), and the [Closed-Loop Token rules](/onchain-finance/closed-loop-token/rules) page. If you are new to Move, [Sui for Ethereum Developers](/getting-started/sui-for-ethereum) explains how Sui objects and capabilities differ from Solidity storage and roles.

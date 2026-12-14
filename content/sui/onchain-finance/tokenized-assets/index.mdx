@@ -1,45 +1,126 @@
 ---
-title: NFTs
+title: Tokenized Assets and Regulated Issuance
 description: >-
-  Learn how to design, build, and extend NFTs on Sui, including soulbound
-  tokens, rental mechanics, and asset tokenization.
+  Issue regulated and permissioned assets on Sui. Map KYC allowlisting,
+  transfer restrictions, freeze, clawback, issuer controls, and holder queries
+  to regulated currencies, Closed-Loop Tokens, and the Permissioned Asset
+  Standard.
 keywords:
+  - regulated asset issuance
+  - real-world assets
+  - tokenized securities
+  - permissioned assets
   - nft
-  - nfts
-  - soulbound nft
-  - nft rental
-  - asset tokenization
-  - digital assets
-  - sui nft
 goal:
   description: >-
-    Provide a brief introduction to NFTs on Sui and link to subtopics.
+    Reader can choose which Sui primitive implements each compliance job for a
+    regulated or permissioned asset, and can find the NFT and asset
+    tokenization subtopics.
   requires:
     - has_frontmatter:
         - title
         - description
+        - keywords
       label: Has required frontmatter fields
+    - min_words: 300
+      label: Needs more content depth
+    - pattern: '\]\(/[^)]+\)'
+      min: 2
+      label: Links to related documentation
     - has_questions: true
       label: Needs questions for AI search visibility
     - has_answer: true
       label: Needs answer summary for AI citation
 questions:
+  - How do I issue a regulated or permissioned asset on Sui?
+  - How do I restrict transfers to KYC-approved addresses on Sui?
+  - Can an issuer freeze or claw back a token on Sui?
+  - How do I list the holders of a regulated asset on Sui?
   - How do NFTs work on Sui?
-  - How do I build an NFT collection?
 answer: >-
-  Learn how to design, build, and extend NFTs on Sui, including soulbound
-  tokens, rental mechanics, and asset tokenization.
+  Sui offers 3 building blocks for regulated assets. A regulated currency adds
+  a deny list and an optional global pause to a coin. A Closed-Loop Token
+  routes every transfer through a TokenPolicy whose rules can require an
+  allowlist. The Permissioned Asset Standard (PAS) holds balances in
+  per-address Accounts, gates every transfer through issuer-defined approvals,
+  and supports issuer clawback when the policy enables it.
 ---
 
-Non-fungible tokens (NFTs) on Sui are objects with unique identities that you can own, transfer, and extend with custom logic. Because Sui treats every NFT as a first-class object (one with its own unique `ID` and owner, rather than an entry in a contract's mapping), you get fine-grained control over ownership, composability, and programmable transfer rules without relying on a central contract registry.
+A tokenized asset is an onchain object or balance that represents something of value, such as a share of a fund, a bond, a stablecoin, or a collectible. Some tokenized assets move freely. Others, such as securities and other real-world assets (RWAs), must follow rules about who can hold them and how they move. This page shows which Sui primitive handles each of those rules, then links to the NFT and asset tokenization guides in this section.
 
-Every NFT object carries metadata you define in its Move struct. Common fields include a name, description, and URL pointing to offchain media. The Sui framework does not enforce a single metadata schema, so you can design your NFT struct to match your application's requirements exactly.
+## How do I issue a regulated asset on Sui? {#regulated-issuance}
 
-## How do NFTs work on Sui?
+Sui provides 3 building blocks for assets that need compliance controls. Each one handles a different set of jobs:
 
-Sui NFTs follow the object ownership model. When you mint an NFT, the runtime assigns it a unique `ID` and records the owner. Transferring the NFT changes that ownership record. Because Sui tracks ownership at the object level rather than inside a mapping, it can process any transactions that involve different objects in parallel, and NFT transfers are no exception. This keeps throughput high.
+- **[Regulated currency](/onchain-finance/fungible-tokens/regulated-tokens):** A standard `Coin<T>` created through the Coin Registry with `coin_registry::make_regulated`. The `DenyCapV2<T>` holder can add addresses to a deny list and, if enabled at creation, pause all use of the coin. Holders otherwise use the coin like any other coin, so it works with wallets, exchanges, and DeFi.
+- **[Closed-Loop Token](/onchain-finance/closed-loop-token):** A `Token<T>` that has only the `key` ability, so it cannot be wrapped or stored in another object. Every transfer, spend, or conversion to and from `Coin<T>` creates an `ActionRequest` that a `TokenPolicy` and its rules must approve.
+- **[Permissioned Asset Standard (PAS)](/onchain-finance/pas):** A Move package, published on Mainnet and Testnet, that holds each holder's `Balance<C>` in a derived `Account` object. Every send, unlock, or clawback creates a request that your package must approve with a witness type set in the asset's `Policy`.
 
-You can extend NFT behavior by adding custom transfer policies, attaching dynamic fields for evolving metadata, locking tokens as soulbound (non-transferable), or building rental mechanics that temporarily grant usage rights without changing the underlying owner.
+Regulated currencies restrict who can use an asset by blocking addresses (a deny list). Closed-Loop Tokens and PAS restrict who can use an asset by approving each action, so they can enforce an allowlist, such as a KYC registry.
+
+## Which primitive handles each compliance job? {#compliance-jobs}
+
+The following table maps common issuer and transfer-agent jobs to the Sui primitive that implements each one. Each entry links to the page with code.
+
+| **Job** | **Regulated currency** | **Closed-Loop Token** | **PAS** |
+|---|---|---|---|
+| KYC or AML allowlisting | Not built in. The deny list blocks addresses; it does not allow only listed addresses. | Add an allowlist [rule](/onchain-finance/closed-loop-token/rules) to the `transfer` action. | Check a registry in your approval witness before calling `request.approve`. See [How do I define approval logic?](/onchain-finance/pas/integrating-pas#how-do-i-define-approval-logic). |
+| Transfer restrictions (limits, jurisdictions, lockups) | Not built in. | Combine rules per action in the [`TokenPolicy`](/onchain-finance/closed-loop-token/token-policy). | Implement the checks in your approval witness. |
+| Freeze one address | `coin::deny_list_v2_add`. See [How do I manage the deny list?](/onchain-finance/fungible-tokens/regulated-tokens#how-do-i-manage-the-deny-list). | Add a denylist rule or remove the address from the allowlist. | Reject the address in your approval witness. Check both `request.data().sender()` and `recipient()` against your registry. The KYC example checks only the recipient, so removing an address there stops it receiving but not sending. |
+| Pause all transfers | `coin::deny_list_v2_enable_global_pause`, only if the coin was created with `allow_global_pause` set to `true`. | `token::disallow` the action with the `TokenPolicyCap`. | `policy::remove_action_approval` for `send_funds` makes every send request unresolvable. |
+| Forced transfer or clawback | Not supported. An issuer cannot move or burn a `Coin<T>` that another address owns. | Not supported. An issuer cannot move or burn a `Token<T>` that another address owns. | Supported when the policy is created with `clawback_allowed` set to `true` and the issuer sets a required approval for the `clawback_funds` action. See [How do I claw back a balance?](/onchain-finance/pas/pas-workflows#how-do-i-claw-back-a-balance). |
+| Mint and burn | `TreasuryCap<T>` | `token::mint` and `token::burn` with the `TreasuryCap<T>` | `TreasuryCap<C>` mints a `Balance<C>` that you deposit into an `Account`. Burn after a clawback. |
+| Issuer controls and roles | `TreasuryCap<T>`, `DenyCapV2<T>`, and `MetadataCap<T>` are separate objects that you can hold in different addresses or a multisig. | `TreasuryCap<T>` and `TokenPolicyCap<T>` | `TreasuryCap<C>` and `PolicyCap<T>`, plus any capabilities your approval package defines |
+| Holder and balance queries | Standard balance queries by address. | Standard owned-object queries by address. | Derive the holder's `Account` address and query its balance. See [Querying Assets](/onchain-finance/pas/querying-assets). |
+
+The deny list and global pause take effect in 2 steps. Adding an address immediately stops it from using the coin as a transaction input. The address can still receive the coin until the start of the next epoch. The same timing applies to the global pause. The doc comments on `deny_list_v2_add` and `deny_list_v2_enable_global_pause` in [`coin.move`](https://github.com/MystenLabs/sui/blob/mainnet/crates/sui-framework/packages/sui-framework/sources/coin.move) describe this behavior.
+
+:::info
+
+The Testnet and Devnet frameworks and the `main` branch of the Sui repository add a [`coin_regulation`](https://github.com/MystenLabs/sui/blob/testnet/crates/sui-framework/packages/sui-framework/sources/coin_regulation.move) module, enabled at protocol version 146. It replaces `DenyCapV2<T>` with a `ComplianceCap<T>` that can freeze addresses, pause a coin, and seize coins from a frozen address, and it deprecates `coin_registry::make_regulated`. This module is not on Mainnet yet. The table on this page describes what Mainnet runs today.
+
+:::
+
+PAS clawback is a policy-level setting. `policy::new_for_currency` takes `clawback_allowed` when you create the policy, and the PAS package has no function to change it later. Decide whether your asset needs clawback before you create its policy. See the [`policy` module](https://github.com/MystenLabs/pas/blob/main/packages/pas/sources/policy.move).
+
+## How do I gate transfers on a KYC registry? {#kyc-registry}
+
+The PAS repository includes a KYC example. Its `approve_transfer` function checks that the recipient is in an onchain registry before it stamps the transfer request with the `TransferApproval` witness. Only addresses that the `RegistryCap` holder adds can receive the asset:
+
+<ImportContent source="packages/examples/kyc/sources/kyc_registry.move" mode="code" org="MystenLabs" repo="pas" branch="fcd60f03e23cda903ba5dbd3567e03c8dfc05b81" fun="approve_transfer,add_user,remove_user" />
+
+The same example's `treasury::setup` creates the policy with clawback enabled and sets the required witness for the `send_funds` and `clawback_funds` actions:
+
+<ImportContent source="packages/examples/kyc/sources/treasury.move" mode="code" org="MystenLabs" repo="pas" branch="fcd60f03e23cda903ba5dbd3567e03c8dfc05b81" fun="setup" noComments />
+
+For the same pattern with a Closed-Loop Token, the Sui repository's [`regulated_token` example](https://github.com/MystenLabs/sui/blob/main/examples/move/token/sources/regulated_token.move) combines an allowlist rule, a denylist rule, and a per-transfer limit.
+
+## How do I list the holders of a regulated asset? {#holder-queries}
+
+Sui stores balances by owner, so you can read any single holder's balance with a standard balance query. There is no onchain list of every holder of a coin type. To keep a holder register or cap table, index transfer activity:
+
+- For a regulated currency or a Closed-Loop Token, build a [custom indexer](/develop/accessing-data/custom-indexer) that processes balance changes or transfers for your coin type.
+- For PAS, the package emits `FundsSent`, `FundsClawback`, and `FundsUnlocked` events when a balance leaves an `Account`. `account::deposit_balance`, which mints and forced transfers use, emits no event, so also record your own deposits. Read the current balance of any holder from its derived `Account` address as [Querying Assets](/onchain-finance/pas/querying-assets) shows.
+
+## Which should I choose? {#choose}
+
+- Use a **regulated currency** when the asset must stay compatible with wallets, exchanges, and DeFi, and you only need to block specific addresses or pause the asset. Stablecoins are the typical case.
+- Use a **Closed-Loop Token** when every transfer must pass issuer rules, and you do not need to claw back balances.
+- Use **PAS** when every transfer must pass issuer rules and the issuer must be able to claw back balances, for example to recover a lost wallet or comply with a court order.
+
+If you are moving an existing ERC-3643 or ERC-1400 token design to Sui, see [ERC-3643 and ERC-1400 Patterns on Sui](/onchain-finance/fungible-tokens/erc-3643-compliance-patterns). For what these primitives do and do not keep private, see [Is permissioned issuance on Sui private?](/onchain-finance/closed-loop-token#private-permissioned-issuance).
+
+## Which third-party providers have announced regulated issuance on Sui? {#providers}
+
+The following providers have announced Sui integrations for regulated issuance. Check each provider's current status before you rely on it:
+
+- **tZERO:** [Announced a direct integration with Sui](https://tzero.com/news/blockchain-infrastructure-firm-tzero-announces-direct-integration-with-sui-for-institutional) covering issuance, transfer agency, custody, trading, compliance, and settlement for regulated digital asset securities.
+
+## How do NFTs work on Sui? {#nfts}
+
+Non-fungible tokens (NFTs) on Sui are objects with unique identities that you can own, transfer, and extend with custom logic. When you mint an NFT, the runtime assigns it a unique `ID` and records the owner. Because Sui tracks ownership at the object level rather than inside a contract's mapping, it can process transactions that involve different objects in parallel.
+
+Every NFT object carries the metadata you define in its Move struct, such as a name, description, and URL that points to offchain media. You can extend NFT behavior with transfer policies, dynamic fields for evolving metadata, soulbound (non-transferable) objects, or rentals that grant usage rights without changing the owner.
 
 import DocCardList from '@theme/DocCardList';
 

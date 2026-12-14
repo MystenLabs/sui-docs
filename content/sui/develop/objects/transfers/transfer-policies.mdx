@@ -354,3 +354,26 @@ This system gives you maximum freedom and flexibility. By removing transfer poli
 Fees that rules add with `add_to_balance` stay in the `TransferPolicy` balance until the `TransferPolicyCap` holder withdraws them. Call `withdraw` with the policy, the cap, an `Option<u64>` amount, and the transaction context. It returns a `Coin<SUI>`. If you pass no amount, `withdraw` returns the full balance. The call aborts with `ENotOwner` if the cap does not match the policy, and with `ENotEnough` if the requested amount exceeds the balance.
 
 To close a policy, call `destroy_and_withdraw` with the `TransferPolicy` and its `TransferPolicyCap`. It deletes both objects, emits a `TransferPolicyDestroyed` event, and returns the remaining balance as a `Coin<SUI>`.
+
+## How do you remove a rule from a transfer policy?
+
+To remove a rule, the `TransferPolicyCap` holder calls `remove_rule` in the transfer policy module. The function takes no rule witness, so you pass the `Rule` and `Config` types as type arguments. It aborts with `ENotOwner` if the cap does not belong to the policy.
+
+```move
+public fun remove_rule<T, Rule: drop, Config: store + drop>(
+    policy: &mut TransferPolicy<T>,
+    cap: &TransferPolicyCap<T>,
+) {
+    assert!(object::id(policy) == cap.policy_id, ENotOwner);
+    let _: Config = df::remove(&mut policy.id, RuleKey<Rule> {});
+    policy.rules.remove(&type_name::with_defining_ids<Rule>());
+}
+```
+
+A rule module can offer a helper that fills in the type parameters for you, such as the `unset` function in the fixed commission test module:
+
+```move
+public fun unset<T>(policy: &mut TransferPolicy<T>, cap: &TransferPolicyCap<T>) {
+    policy::remove_rule<T, Rule, Commission>(policy, cap)
+}
+```

@@ -2,21 +2,18 @@
 title: Oracles for DeFi on Sui
 sidebar_label: Oracles
 description: >-
-  Integrate price oracles into DeFi apps on Sui: pull versus push feeds, the
-  shared-object model for price data, and how to consume Pyth price feeds
-  onchain.
+  Choose a price oracle on Sui (Pyth, Switchboard, or Supra), learn the pull
+  and push models, and read a price safely in a lending protocol.
 keywords:
   - oracle
   - price feed
   - pyth
-  - defi
-  - collateral
-  - liquidation
-  - pull oracle
+  - switchboard
+  - supra
 goal:
   description: >-
-    Reader understands how price oracles work on Sui, the pull and push models,
-    and how to integrate Pyth price feeds in a DeFi app.
+    Reader chooses a price oracle on Sui, understands the pull and push models,
+    and reads a price with staleness and confidence checks in a lending app.
   requires:
     - has_frontmatter:
         - title
@@ -37,11 +34,14 @@ questions:
   - What is the difference between a pull and a push oracle?
   - Which oracle should I use on Sui?
   - How does price data live in Sui objects?
+  - How do I check a stale price and the confidence interval in a lending protocol?
 answer: >-
-  A price oracle brings offchain prices onchain. On Sui, price data lives in
-  shared objects that you update and read in the same transaction. Pyth is a
-  pull oracle: you fetch a signed update from Hermes, apply it to a
-  PriceInfoObject, and read it with a built-in staleness gate.
+  Use Pyth for most price feeds on Sui. Switchboard On-Demand and Supra also
+  publish Sui documentation and Mainnet and Testnet deployments. On Sui, price
+  data lives in shared objects that you update and read in the same
+  transaction. A lending protocol reads the price with a staleness bound,
+  rejects a wide confidence interval, and values collateral at price minus
+  confidence.
 builder_paths:
   - path_id: oracle-integration
     path_name: Oracles for DeFi
@@ -72,15 +72,83 @@ Because the update and the read are commands in the same [programmable transacti
 
 In outline, a pull integration follows these steps:
 
-1. Offchain, fetch a signed price update from the Hermes service.
+1. Offchain, fetch a signed price update from Hermes, the Pyth service that provides the signed updates your transaction applies.
 2. In your PTB, apply the update to the feed's `PriceInfoObject`.
 3. In the same PTB, after the update command, read the price and confirm it is fresh: `pyth::get_price_no_older_than` rejects a price older than the bound you pass.
 
 ## Which oracle should I use on Sui? {#should-i-use-pyth-or-switchboard-on-sui}
 
-[Pyth](https://docs.pyth.network/price-feeds/contract-addresses/sui) ships an audited Move package on Sui Mainnet and Testnet, and the pages in this cluster use it. Pyth offers a large catalog of shared price feed IDs that are the same across chains, a staleness gate built into the read (`pyth::get_price_no_older_than`), and the `@pythnetwork/pyth-sui-js` TypeScript package. For other oracle providers, see [Oracles](/getting-started/tooling#oracles) in the tooling directory.
+Use Pyth for most price feed integrations on Sui. The pages in this cluster use it, and it covers the common case: a standard asset price, read fresh inside the transaction that acts on it. The following providers publish Sui-specific documentation and list deployments on both Sui Mainnet and Testnet:
+
+| **Provider** | **What it offers on Sui** | **Sui documentation** |
+| --- | --- | --- |
+| Pyth | Pull price feeds. Your transaction applies a signed update from Hermes and reads it with the staleness gate `pyth::get_price_no_older_than`. On Sui, use the Pyth Core Compatible package. TypeScript package: `@pythnetwork/pyth-sui-js`. | [Use prices on Sui](https://docs.pyth.network/pro/use-prices-on-blockchain/sui), [Sui contract addresses](https://docs.pyth.network/pro/contract-addresses#sui) |
+| Switchboard On-Demand | Feeds you define yourself from job definitions, with a minimum number of oracle responses, a maximum staleness, and a maximum variance between jobs. TypeScript package: `@switchboard-xyz/sui-sdk`. | [Switchboard On-Demand on Sui](https://github.com/switchboard-xyz/sui) |
+| Supra | Pull price feeds. A client library fetches a proof from Supra's server and passes it to a Sui smart contract function. | [Supra pull oracle, Sui section](https://docs.supra.com/oracles/data-feeds/pull-oracle#sui), [available networks](https://docs.supra.com/oracles/data-feeds/pull-oracle/networks) |
+
+To choose between them:
+
+- **You need a standard asset price, such as `SUI/USD`:** Use Pyth. [Consuming Price Feeds](/onchain-finance/oracles/consuming-price-feeds) walks through a Testnet read end to end.
+- **You need a feed that no provider publishes, or you want to control its sources:** Use Switchboard On-Demand and define the feed's jobs yourself. Switchboard's Sui repository states that its oracle code and core logic are audited and that the audit of its Sui onchain adapter is pending.
+- **Your app already reads Supra feeds on another chain:** Supra lists Sui package IDs on its networks page, so you can keep the same provider.
+
+Whichever provider you choose, put its reads behind one adapter module, so you can add a second provider or swap the first without touching consumers. The [Move Adapter Pattern](/onchain-finance/oracles/move-adapter#how-do-i-add-a-second-provider) shows how. Its `price_adapter` module provides the functions that the [lending example](#lending-protocol-example) calls:
+
+- `price_from_pyth`: Takes a `PriceInfoObject`, the `Clock`, and a maximum age in seconds, and returns a normalized `Price`. Aborts if the price is older than the bound, negative, or zero.
+- `assert_confidence`: Takes the price and a maximum confidence width in basis points of the price. Aborts if the confidence interval is wider than that share of the price.
+- `magnitude` and `confidence`: Return the price's fixed-point magnitude, without its exponent, and its confidence interval in the same units.
+
+Take package and object IDs from the provider's own page, not from a copy, because they can change. For example, Pyth replaced its original Sui contract with the Pyth Core Compatible contract.
+
+If you are porting a contract from an EVM chain that reads a push-style price feed, the main change is the order of operations. On Sui, your transaction updates the price object first and then reads it, so you do not depend on a keeper's update schedule. For other oracle providers, see [Oracles](/getting-started/tooling#oracles) in the tooling directory.
 
 As a concrete reference point, [DeepBook Margin](/onchain-finance/deepbook/deepbook-margin/margin-integration) consumes Pyth `PriceInfoObject`s for its risk math. For custom, non-price data brought onchain through a trusted enclave rather than a price network, see [Nautilus](/sui-stack/nautilus/nautilus-overview).
+
+## How do I use an oracle price in a lending protocol? {#lending-protocol-example}
+
+A lending protocol reads a price to decide how much a user can borrow against their collateral, so it needs 3 checks before it trusts the number:
+
+1. **Staleness:** Reject a price older than a tight bound. A borrow decision acts on the price now.
+2. **Confidence:** Reject a price whose confidence interval is wide relative to the price. A wide interval means the price sources disagree.
+3. **Conservative valuation:** Value collateral at the low end of the interval (price minus confidence), so uncertainty lends less rather than more.
+
+The following module applies all 3 checks through the [Move adapter](/onchain-finance/oracles/move-adapter) in `examples/oracle-adapter/move`. It builds with `sui move build` when you add it to that package's `sources` directory:
+
+```move
+module oracle_adapter::lending;
+
+use oracle_adapter::price_adapter;
+use pyth::price_info::PriceInfoObject;
+use sui::clock::Clock;
+
+/// Reject a price published more than 30 seconds ago.
+const MAX_PRICE_AGE_SECS: u64 = 30;
+/// Reject a price whose confidence interval is wider than 1% of the price.
+const MAX_CONF_BPS: u64 = 100;
+/// Lend up to 70% of the conservative collateral value.
+const LTV_BPS: u128 = 7000;
+
+/// Return how much a user can borrow against `collateral_amount`, in the feed's
+/// fixed-point price units times the collateral's base units. Aborts on a stale
+/// price or a wide confidence interval.
+public fun max_borrow(
+    price_info: &PriceInfoObject,
+    clock: &Clock,
+    collateral_amount: u64,
+): u128 {
+    // 1. Staleness check: aborts if the feed is older than the bound.
+    let price = price_adapter::price_from_pyth(price_info, clock, MAX_PRICE_AGE_SECS);
+    // 2. Confidence check: aborts if the providers disagree too much.
+    price_adapter::assert_confidence(&price, MAX_CONF_BPS);
+    // 3. Value collateral at the low end of the interval: price minus confidence.
+    let conservative = price_adapter::magnitude(&price) - price_adapter::confidence(&price);
+    (collateral_amount as u128) * (conservative as u128) * LTV_BPS / 10000
+}
+```
+
+The result is in the feed's fixed-point units (magnitude times 10 to the power of the exponent) multiplied by the collateral's base units. A production protocol normalizes both to a common decimal scale before it compares the result with a debt amount. Call `max_borrow` in the same PTB as the Pyth price update, after the update command, so the read sees the price the transaction just refreshed.
+
+The [Move Adapter Pattern](/onchain-finance/oracles/move-adapter#how-do-i-guard-confidence-and-deviation) adds a deviation check against a second source, and [Oracle safety for high-stakes consumers](/onchain-finance/oracles/oracle-safety#what-each-consumer-additionally-needs) explains how the bounds differ for liquidations, collateral valuation, and settlement.
 
 ## In this cluster
 
@@ -99,3 +167,13 @@ To keep a transaction alive when the primary feed is stale, use a fallback feed:
 3. If the primary is stale, read a secondary feed with the checked reader, `pyth::get_price_no_older_than`. This read still aborts if the secondary feed is also stale.
 
 In the pull model, the transaction applies the Hermes update before the read. A stale read through a staleness bound means the update did not land, and the read aborts. The [Move Adapter Pattern](move-adapter) implements this fallback.
+
+## Where to find Pyth price feed IDs
+
+Look up the feed ID for each asset in the [Pyth price feed IDs](https://pyth.network/developers/price-feed-ids) list. Price feed IDs are the same across chains, but the Pyth and Wormhole state objects are per network, so take those from the [Pyth contract addresses for Sui](https://docs.pyth.network/price-feeds/contract-addresses/sui). For example, the SUI/USD feed ID is `0x50c67b3fd225db8912a424dd4baed60ffdde625ed2feaaf283724f9608fea266`.
+
+Pin the feed IDs, package IDs, and object IDs in one configuration file rather than inline in call sites, and re-read them from the Pyth docs when the provider rotates them. To find the `PriceInfoObject` that holds a feed on Sui, pass the feed ID to `pyth.getPriceFeedObjectId(feedId)` from the `@pythnetwork/pyth-sui-js` package.
+
+## Keep the fallback feed fresh
+
+`price_or_fallback` applies no updates. It takes both feeds as `PriceInfoObject` references and passes the secondary to `pyth::get_price_no_older_than`, which compares only the stored publish time with the clock. The fallback read succeeds only when the secondary feed's stored price is already within the bound. To keep the pull model's guarantee for the fallback, apply a Hermes update to the secondary feed's `PriceInfoObject` in the same PTB, before the read, as you do for the primary. If you skip that update, the secondary feed is only as fresh as its last update from another source, such as a keeper push.
