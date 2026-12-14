@@ -135,9 +135,9 @@ To claim an ID using the `derived_object` module, pass the parent object and key
 The following steps summarize the workflow described on this page. The [derived object registry](#derived-object-registry) example shows steps 3 to 6 in Move.
 
 1. Choose a parent object and a key. To compute the address offchain before the object exists, the parent must already exist onchain so that you know its ID.
-2. Optionally, compute the derived address ahead of time, offchain with the TypeScript or Rust SDK helper functions or onchain with `derived_object::derive_address(parent_id, key)`, and send assets to that address before the object exists.
+2. Optionally, compute the derived address ahead of time, offchain with the TypeScript or Rust SDK helper functions or onchain with `derived_object::derive_address(parent_id, key)`, and send assets to that address before the object exists. In the onchain call, `parent_id` is the parent's `ID` (for example, `registry.id.to_inner()`), `key` is a value whose type has the `copy`, `drop`, and `store` abilities, and the function returns an `address`.
 3. Check that the ID is not already claimed with `derived_object::exists(&parent.id, key)`.
-4. Claim the UID with `derived_object::claim(&mut parent.id, key)` and use it as the `id` field of your new object.
+4. Claim the UID with `derived_object::claim(&mut parent.id, key)` and use it as the `id` field of your new object. If the ID for that `(parent, key)` pair is already claimed, `claim` aborts with `EObjectAlreadyExists`.
 5. Transfer, share, or wrap the object as needed.
 6. To take assets sent to the address before the object existed, receive them through the object's UID with `transfer::public_receive`, as the `receive_from_vault` function in the derived object registry example does.
 
