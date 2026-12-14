@@ -76,3 +76,12 @@ A bitmap of `0` installs the app with no permissions. The app can still use the 
 ### Why does a call abort with `EExtensionNotAllowed`?
 
 A call aborts with `EExtensionNotAllowed` when an app tries to perform a protected action, such as `place` or `lock`, without the matching permission or while the owner has disabled it. If the app isn't installed in the kiosk, the call aborts with `EExtensionNotInstalled` instead. Check which permissions the app requests in its install call, and check that the owner has not disabled the app.
+
+
+## When should an app request `PLACE` instead of `LOCK`?
+
+`LOCK` includes `place`. The `place` action succeeds when the app has either `PLACE` or `LOCK`, so an app that needs to lock items only requests `LOCK`. `PLACE` is still useful on its own. An app that places items but never locks them requests a bitmap of `1`, and any call it makes to `lock` aborts with `EExtensionNotAllowed`.
+
+## How do I disable, enable, or remove an app?
+
+To disable an app, call `kiosk_extension::disable<Ext>` with the kiosk and your `KioskOwnerCap`, where `Ext` is the app's witness type. The call aborts with `ENotOwner` if the cap does not match the kiosk, and with `EExtensionNotInstalled` if the app is not installed. To give the app its permissions back, call `enable` with the same arguments. To uninstall the app completely, call `remove`. This call succeeds only when the app storage is empty.

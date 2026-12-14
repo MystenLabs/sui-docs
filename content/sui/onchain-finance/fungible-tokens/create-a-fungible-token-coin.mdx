@@ -136,7 +136,7 @@ You can convert coin objects into an address balance at any time by calling `coi
 
 When executing a transaction, you can provide multiple coins as gas payment rather than a single coin. This feature, known as gas smashing, applies when the transaction executes: Sui smashes all of the provided coins into the first coin you list and deducts the gas fee from it, whether or not execution succeeds, so the order in which you supply the coins determines which coin remains. That merged coin, minus the gas budget, is then available inside the transaction for use in any command. If unused, it returns to the sender.
 
-Gas smashing applies only to `Coin<SUI>` objects, because SUI is the only coin type accepted for gas payment. After execution completes, Sui credits any storage rebate from the deleted coins and the remaining balance after gas deduction to the first coin.
+Gas smashing applies only to the `Coin<SUI>` objects you supply as gas payment, because SUI is the only coin type accepted for gas. To combine coins of any type, use the `mergeCoins` PTB command. After execution completes, Sui credits any storage rebate from the deleted coins and the remaining balance after gas deduction to the first coin.
 
 You can smash at most 256 coins in a single PTB. Transactions with more than 256 gas coins fail. Gas smashing is a useful tool when you need to consolidate SUI coins as part of a transaction.
 
@@ -171,3 +171,12 @@ What you do with the `TreasuryCap` after minting determines the supply model of 
 - **Burn-only supply:** Mint the total supply, then give up the `TreasuryCap` with `currency.make_supply_burn_only(treasury_cap)`. This prevents minting but allows burning.
 
 The fixed and burn-only options come from the `sui::coin_registry` module. In the [`fixed_supply`](https://github.com/MystenLabs/sui/blob/main/examples/move/coin/sources/fixed_supply.move) and [`deflationary_supply`](https://github.com/MystenLabs/sui/blob/main/examples/move/coin/sources/deflationary_supply.move) examples, `currency` is the `CurrencyInitializer` that `coin_registry::new_currency_with_otw` returns in the module's `init` function, and the call aborts with `EEmptySupply` if you have not minted any supply yet. Giving up the `TreasuryCap` is irreversible because you cannot convert a `Supply` back into a `TreasuryCap`.
+
+## What happens to the `TreasuryCap` when you give it up?
+
+Neither function returns a value. Each takes the `TreasuryCap` by value, deletes its object ID, and keeps the `Supply` it wrapped. The `Supply` tracks the total number of coins of type `T` in circulation. The function then stores that `Supply` inside the `Currency` object as one of these supply states:
+
+- **`Fixed`:** No minting or burning.
+- **`BurnOnly`:** No minting, and you burn coins through the `Currency` with `currency.burn` or `currency.burn_balance`, which lowers the recorded total supply.
+
+Calling `burn` or `burn_balance` on a fixed supply aborts with `ESupplyNotBurnOnly`. You can set the supply state only once: a second call to either function aborts with `EInvariantViolation`.

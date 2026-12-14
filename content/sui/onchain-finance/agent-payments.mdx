@@ -116,7 +116,7 @@ export async function payUsdc(recipient: string, amount: bigint) {
 await payUsdc('0xRECIPIENT_ADDRESS', 1_000_000n);
 ```
 
-Replace `0xRECIPIENT_ADDRESS` with the recipient's address. The agent's address must hold enough USDC.
+Replace `0xRECIPIENT_ADDRESS` with the recipient's address. The agent's address must hold enough USDC. `tx.balance()` picks the funds for you. It draws from the agent's USDC address balance when one is available and falls back to the agent's USDC coin objects, so you do not fetch or merge coins first.
 
 A gasless transfer can contain only allowlisted balance and coin operations. If the agent's transaction calls any other Move function, such as a [Payment Kit](/onchain-finance/payment-kit) payment, an allowance spend, or a swap, it needs a normal gas payment. Either fund the agent with a small amount of SUI or have your service [sponsor](/develop/transaction-payment/sponsor-txn) its transactions.
 

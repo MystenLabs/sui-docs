@@ -177,6 +177,12 @@ async function getEventsForTransaction(digest: string) {
 }
 ```
 
+### How do I poll for new events with gRPC?
+
+To poll for new events, call `LedgerService.ListEvents` in ascending order on a fixed interval. Each response carries a `Watermark` with a `cursor`. Save the latest cursor in your database together with the events you processed, so a restart resumes where it left off.
+
+On the next poll, pass the saved cursor as the `after` cursor in the request's query options. An `after` cursor starts the scan at the first position after the events you already have, so you do not process an event twice. When the cursor points past the latest data the server has indexed, the server returns an empty page that ends with `LedgerTip`. Keep the same cursor and poll again after your interval.
+
 ### How do I query events with GraphQL? {#querying-events-with-graphql}
 
 Use `Query.events` with an `EventFilter` to query events by type, sender, module, or checkpoint range.

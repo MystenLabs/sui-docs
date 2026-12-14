@@ -430,7 +430,9 @@ The three List methods return `Unimplemented` unless `enable-list-apis = true`. 
 
 ### Health check
 
-`GET /health` on **port 8081**.
+`sui-kv-rpc` serves `GET /health` over HTTP on **port 8081**. It binds `0.0.0.0:8081`, and you cannot configure the port. It returns `200 OK` when the replica is ready and `503 Service Unavailable` until it knows the served checkpoint.
+
+`sui-kvstore-alt` has no HTTP health endpoint. When you start it with `--rpc-listen-address`, it serves the gRPC health protocol (`grpc.health.v1`) on that address and reports ready once every pipeline has caught up.
 
 :::tip
 

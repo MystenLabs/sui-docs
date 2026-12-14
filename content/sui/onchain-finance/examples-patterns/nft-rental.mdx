@@ -94,7 +94,7 @@ To add rental support to an existing NFT type, follow these steps:
 
 1. **Set up the rentable type.** Call `setup_renting` for your NFT type. This creates the rental infrastructure and a `TransferPolicy` with an optional lock rule that keeps the NFT in the kiosk during the rental period.
 2. **Install the kiosk extension.** Both the lender and borrower must install the rental extension in their respective kiosks. If a user does not have a kiosk, create one first. The kiosk owner installs it by calling `install`, which calls `kiosk_extension::add` to request the extension's permissions. Because the signature of `kiosk_extension::add` requires the app witness, a struct defined in the app's own module that identifies and authorizes the app, you cannot install the extension without an explicit implementation in that module.
-3. **List for renting.** The lender calls `list` to make their NFT available for rent. The listing specifies the rental duration and fee (denominated in SUI or another coin type).
+3. **List for renting.** The lender calls `list` to make their NFT available for rent. The listing specifies the rental duration in days and the price per day. The borrower pays the rental fee in SUI.
 4. **Rent the NFT.** The borrower calls `rent`, paying the rental fee. `rent` moves the NFT out of the lender's kiosk and into the borrower's kiosk, where the extension holds it under a `Rented` key until the lender reclaims it.
 5. **Use the rented NFT.** The borrower accesses the NFT in one of two ways. Use `borrow` (an immutable reference) when read-only access is enough. Use `borrow_val` (the item itself, which arrives with a `Promise` the caller must resolve in the same transaction) for use cases where the NFT state changes during rental.
 6. **Reclaim after expiry.** After the rental period ends, the lender calls `reclaim` to regain full control of the NFT. The NFT can then be sold, rented again, or transferred normally. To uninstall the extension with `remove`, the extension storage in that kiosk must be empty. A lender empties it by calling `delist` on items that are listed but not rented. Items rented into a borrower's kiosk stay in that kiosk's extension storage until the lender calls `reclaim` after the rental period ends.
@@ -109,3 +109,13 @@ To withdraw a listed NFT before anyone rents it, call `delist` with your `Kiosk`
 `delist` only removes items that the extension stores under the `Listed` key. When a borrower rents an item, the item is no longer under that key, so you cannot delist an item while a rental is active. Requesting an item that is not in the extension's bag aborts with `EObjectNotExist`.
 
 If the transfer policy has a lock rule, `delist` locks the object back into your kiosk. Otherwise, it places the object in your kiosk.
+
+## Where does a rented NFT live?
+
+When you call `rent`, the NFT does not become a regular item in the borrower's kiosk. The extension keeps the NFT inside a `Rentable` wrapper and adds it to its own extension storage (a `Bag`) in the borrower's kiosk, under the key `Rented { id: item_id }`. The `Rentable` also records the duration, the start date, the price per day, and the ID of the lender's kiosk. The borrower reaches the NFT only through the extension: `borrow` returns an immutable reference read from the extension storage, and `borrow_val` takes the `Rentable` out of the bag and returns the object together with a `Promise` to return it. While listed, the NFT sits in the lender's extension storage under a `Listed` key in the same way.
+
+## What is a `ProtectedTP`?
+
+A `ProtectedTP<T>` is a shared object that holds an empty `TransferPolicy<T>` and its `TransferPolicyCap<T>`. It gives the rental extension authorized access to a policy with no rules, which `list` uses to confirm the zero-price purchase that moves the NFT out of the lender's kiosk. Because that policy has no rules, `list` can move the NFT out of the kiosk even when the creator's main `TransferPolicy<T>` has a lock rule. The object stores the cap with no way to access it, so no one can modify the policy. Every creator should mint one, even creators that do not enforce royalties.
+
+To create it, the publisher of type `T` calls `setup_renting` with its `Publisher` and `amount_bp`. The function also shares a `RentalPolicy<T>` that stores `amount_bp`, the creator's royalty on each rent in basis points (10000 basis points represent 100%).
