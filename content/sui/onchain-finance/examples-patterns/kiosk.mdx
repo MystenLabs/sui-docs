@@ -82,7 +82,7 @@ public fun kiosk_join<T>(
 }
 ```
 
-The function lists `ta2` in the kiosk at a price of `0` and then purchases it with a zero-value coin (`coin::zero<SUI>`), so taking `ta2` out of the kiosk costs nothing but still produces a transfer request. The function then confirms that request against the transfer policy that `proxy::transfer_policy` returns for `protected_tp`. `ProtectedTP` and `proxy::transfer_policy` come from the `proxy` module of the asset tokenization package, and `proxy::transfer_policy` is `public(friend)`, so `kiosk_join` must live in a module of that package. The values returned by `confirm_request` are not needed afterward, so they are bound to underscore-prefixed names. Finally, `ta2` is joined into the borrowed `ta1`, and `ta1` is returned to the kiosk.
+The function lists `ta2` in the kiosk at a price of `0` and then purchases it with a zero-value coin (`coin::zero<SUI>`), so taking `ta2` out of the kiosk costs nothing but still produces a transfer request. The function then confirms that request against the transfer policy that `proxy::transfer_policy` returns for `protected_tp`. `ProtectedTP` and `proxy::transfer_policy` come from the `proxy` module of the asset tokenization package. `proxy::transfer_policy` is `public(friend)`, and `proxy` declares only `asset_tokenization::unlock` as a friend, so `kiosk_join` must live in the `unlock` module, or you must add its module to the `friend` list in `proxy`. The values returned by `confirm_request` are not needed afterward, so they are bound to underscore-prefixed names. Finally, `ta2` is joined into the borrowed `ta1`, and `ta1` is returned to the kiosk.
 
 ### How do I let users burn assets with a burn ticket?
 
