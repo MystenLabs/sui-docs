@@ -257,3 +257,25 @@ public fun make_compliance_regulated<T>(
 ```
 
 For example, `init.make_compliance_regulated(true, ctx)` creates a currency that allows global pause. The function aborts with `EDenyCapAlreadyCreated` if the currency is already regulated. To move an existing regulated currency to a `ComplianceCap`, call `coin_registry::migrate_to_compliance_cap` with its `DenyCapV2<T>`. If the currency still uses the original `DenyCap`, call `coin::migrate_regulated_currency_to_v2` first.
+
+## What is the `FreezeList`?
+
+`FreezeList` is a shared system object from the `sui::coin_regulation` module. Only genesis or `change_epoch` transactions create it, so you cannot create your own. To call `migrate_to_compliance_cap`, pass the shared `FreezeList` and the shared `DenyList` as mutable inputs, together with your `Currency<T>`, your `DenyCapV2<T>`, and the addresses to keep frozen. The function returns a `ComplianceCap<T>` that keeps the object ID of the `DenyCapV2<T>`.
+
+After migration, the legacy deny list no longer applies to `T`. Any denied address that you leave out of `frozen_addresses` becomes unrestricted unless you freeze it in the same transaction. About 500 addresses fit in one call. If you have more, pause `T` first.
+
+## How to pause a regulated currency
+
+If you created the currency with `allow_global_pause` set to `true`, the `DenyCapV2` bearer controls the pause through 2 functions in the `sui::coin` module:
+
+- `deny_list_v2_enable_global_pause` pauses the currency.
+- `deny_list_v2_disable_global_pause` lifts the pause.
+
+Both functions take the shared `DenyList` (`&mut DenyList`), the `&mut DenyCapV2<T>`, and `&mut TxContext`.
+
+The pause and the unpause take effect at different times:
+
+- **Enable:** All addresses immediately lose the ability to use coins of that type as transaction inputs. At the start of the next epoch, no address can receive them.
+- **Disable:** All addresses immediately regain the ability to use the coins as inputs. Receiving stays paused until the start of the next epoch.
+
+Both calls abort with `EGlobalPauseNotAllowed` if the `DenyCapV2` does not allow global pause. The global pause does not change per-address deny list entries or the result of the contains functions.
