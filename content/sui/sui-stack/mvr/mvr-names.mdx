@@ -201,3 +201,7 @@ sui client ptb \
 **Network pointer:** For non-Mainnet networks, MVR stores a pointer (chain ID plus package address) instead of a strict binding. You can update this pointer at any time using `unset_network` followed by `set_network`.
 
 **Registry object:** The shared Move Registry object at `0x0e5d473a055b6b7d014af557a13ad9075157fdc19b6d51562a18511afd397727`. All calls pass this object as the first argument. You can also resolve it as `registry-obj@mvr` from Mainnet SuiNS.
+
+## How does the Sui CLI resolve MVR names?
+
+The `sui client ptb` command resolves MVR names natively, so it accepts names such as `@mvr/core` without the MVR plugin. A package reference must contain a slash and use the format `(@<domain>|<domain>.sui)/<package>[/<version>]`. The CLI resolves the names to their package IDs through the MVR resolver service at `https://mainnet.mvr.mystenlabs.com` for Mainnet or `https://testnet.mvr.mystenlabs.com` for Testnet. On any other network, the CLI fails with `Unsupported chain identifier`.
