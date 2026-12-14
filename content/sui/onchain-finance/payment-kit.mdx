@@ -154,14 +154,14 @@ Payment records differ from payment receipts in key ways:
 
 **`PaymentRecord` expiration:**
 
-A `PaymentRecord` includes an expiration epoch calculated at the time of payment creation. This expiration mechanism:
+A `PaymentRecord` stores the epoch in which the payment was recorded, and its expiration counts from that epoch. This expiration mechanism:
 
 - Prevents indefinite storage growth in registries
 - Allows for eventual cleanup of historical payment data
 - Balances duplicate prevention needs with storage efficiency
 - Can be configured per-registry through `set_config_epoch_expiration_duration`
 
-A `PaymentRecord` cannot be deleted before its expiration epoch, ensuring a minimum retention period for duplicate detection. After expiration, administrators or users can delete records to free storage, though deletion is optional.
+You cannot delete a `PaymentRecord` until `epoch_expiration_duration` epochs have passed since the epoch it was recorded in. The duration defaults to 30 epochs, and `set_config_epoch_expiration_duration` changes it. `delete_payment_record` reads the current value when it runs, so a change applies to existing records too. After expiration, anyone can call `delete_payment_record` to free storage, though deletion is optional.
 
 ## Working with payment registries
 
