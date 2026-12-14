@@ -517,3 +517,19 @@ let coin = tx.moveCall({
 ### Withdraw proceeds using the Sui CLI
 
 The CLI environment does not currently support this action.
+
+## What are transfer policy tracks?
+
+A track is a separate `TransferPolicy<T>` for the same type `T`, and each track has its own set of rules. Every purchase creates a `TransferRequest` hot potato. The transaction must resolve it in a matching `TransferPolicy`, or it fails. The default scenario uses a single `TransferPolicy<T>`, but you can create several, and any of them can confirm the request. For example, a creator can offer:
+
+- One policy with a royalty rule for everyone
+- A special policy for bearers of a club membership object, so they pay nothing
+- A wrapped policy that lets players of a game transfer items between kiosks in the game without any charge
+
+You manage the rules of each track separately. Adding or removing a rule requires the `TransferPolicyCap` that matches that specific policy.
+
+## Delisting and storage rebates
+
+Listing an item does not charge a fee. The `kiosk::list` function adds a `Listing` dynamic field that holds the price and emits an `ItemListed` event. The `kiosk::delist` function removes that field and emits an `ItemDelisted` event. Neither function moves any SUI.
+
+When a transaction removes stored data, the network applies the standard storage rebate. You receive the storage cost of the removed data minus the non-refundable storage fee, and the network deducts `computation_cost + storage_cost - storage_rebate` from your gas coin. Delisting does not refund the gas you paid to list the item.
