@@ -63,3 +63,19 @@ Sequential and concurrent pipeline types and their trade-offs are detailed in [P
 import DocCardList from '@theme/DocCardList';
 
 <DocCardList />
+
+## How the framework calls `process()`
+
+The framework calls `process()` for you, once for each checkpoint. You do not invoke it yourself. Each call receives a single checkpoint and returns the rows for that checkpoint, which the framework then batches and passes to `commit()`:
+
+```rust
+    async fn process(&self, checkpoint: &Arc<Checkpoint>) -> anyhow::Result<Vec<Self::Value>>;
+```
+
+The framework treats every error that `process()` returns as transient and retries it indefinitely with exponential backoff. Return an error for transient failures such as network issues or rate limiting. For a permanent failure that never succeeds on retry, such as an invalid data format or an unsupported protocol version, panic instead. A panic stops the indexer and alerts operators. A returned permanent error retries forever and blocks the pipeline.
+
+## Configure the retention value
+
+The retention value is a whole number of checkpoints (a `u64`), not a time duration. You set it in the `retention` field of the pruner configuration of a concurrent pipeline. For example, `retention: 3` keeps the 3 most recent checkpoints.
+
+Retention also affects where a new pipeline starts. If the pipeline has no watermark yet and you do not set a first checkpoint, the framework starts it at the latest checkpoint minus the retention value instead of at genesis.
