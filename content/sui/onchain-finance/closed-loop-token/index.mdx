@@ -127,3 +127,19 @@ What permissioning does not give you:
 To keep documents or investor data that go with an asset private, store them offchain and encrypt them. [Seal](/sui-stack/seal) encrypts data with access controlled by onchain policies on Sui, so you can grant decryption only to addresses that pass the same checks as your token. Seal restricts who can decrypt the data. It does not change what the token itself exposes onchain.
 
 For the full set of issuer controls, see [Tokenized Assets and Regulated Issuance](/onchain-finance/tokenized-assets#compliance-jobs).
+
+## Creating requests for custom actions
+
+To create an `ActionRequest` for a custom action, call the public function `token::new_request`. It takes these arguments:
+
+- `name`: The action name, as a `String`.
+- `amount`: The amount the action involves, as a `u64`.
+- `recipient`: The recipient of the action, as an `Option<address>`.
+- `spent_balance`: A balance that the action spends, as an `Option<Balance<T>>`.
+- `ctx`: A `&TxContext` reference. The function sets the request sender to the transaction sender.
+
+The Gems example mints tokens and then creates a request for its custom `buy` action:
+
+```move
+        let req = token::new_request(buy_action(), purchased, none(), none(), ctx);
+```
