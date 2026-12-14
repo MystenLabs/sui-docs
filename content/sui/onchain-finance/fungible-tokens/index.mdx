@@ -104,3 +104,13 @@ Before you migrate an existing Coin Standard token, review how migration behaves
 - You cannot delete the legacy `CoinMetadata` after migration. `delete_migrated_legacy_metadata` is disabled and aborts.
 - A migrated `Currency` does not record its treasury cap ID automatically. Call `set_treasury_cap_id` with your `TreasuryCap` to register it.
 - For regulated coins, anyone can call `migrate_regulated_state_by_metadata` with the `RegulatedCoinMetadata` object, and only once. You can also call `migrate_regulated_state_by_cap` with your `DenyCapV2`.
+
+## Claim the `MetadataCap`
+
+To claim the `MetadataCap` for a migrated currency, call `claim_metadata_cap` with the shared `Currency<T>` and a reference to your `TreasuryCap<T>`. Only the `TreasuryCap` owner can claim it, and only once:
+
+- The function creates a new `MetadataCap<T>` object and returns it to you. The cap has `key` and `store`, so you can transfer it like any other object.
+- The `Currency` records the cap ID and moves its cap state from `Unclaimed` to `Claimed`.
+- A second call aborts with `EMetadataCapAlreadyClaimed`.
+
+The `MetadataCap` is required by `set_name`, `set_description`, and `set_icon_url`, which update the name, description, and icon URL in the `Currency`. No function updates the symbol after you claim the cap. If you later call `delete_metadata_cap`, the state changes to `Deleted`. This action is irreversible: no one can claim the cap again or update the metadata.

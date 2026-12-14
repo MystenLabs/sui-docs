@@ -93,7 +93,7 @@ The same pattern with `make_regulated`, which also returns a `DenyCapV2` for the
 
 :::info
 
-The `init` function is marked `#[allow(deprecated_usage)]` because the `main` branch of the Sui framework deprecates `make_regulated` in favor of `make_compliance_regulated`, which is not yet on Testnet or Mainnet. Until it is, `make_regulated` is the function to use. Tell your assistant not to add `#[allow(deprecated_usage)]` anywhere else in your package.
+The `init` function is marked `#[allow(deprecated_usage)]` because the Sui framework on Devnet and Testnet deprecates `make_regulated` in favor of `make_compliance_regulated`, which is not yet on Mainnet. Until it reaches Mainnet, `make_regulated` is the function to use. Tell your assistant not to add `#[allow(deprecated_usage)]` anywhere else in your package.
 
 :::
 
@@ -117,6 +117,8 @@ Add functions to add and remove addresses from the deny list.
 Write unit tests with sui::test_scenario, including expected failures.
 ```
 
+To adapt this prompt for a plain coin or an NFT, change the task, paste `my_coin_new.move` or `testnet_nft.move` as the example, and list the matching constraints from the [framework table](#framework-baseline), such as Display V2 with `display_registry::new_with_publisher` instead of `display::new` for an NFT.
+
 ## What should I check in generated Move code? {#review}
 
 Build, lint, and test the code before you read it closely, because the compiler catches most invented functions and syntax errors:
@@ -131,6 +133,8 @@ Then review the code for the problems the compiler does not catch:
 - **Edition and syntax:** `Move.toml` sets `edition = "2024"`, and the code uses method syntax such as `ctx.sender()`. Older generated code often uses pre-2024 syntax.
 
 - **Deprecated or disabled APIs:** Resolve every deprecation warning for the network you target. `coin::create_currency` is deprecated in favor of the Coin Registry, and Display V1 creation functions such as `display::new` abort at runtime.
+
+- **Dependencies:** `Move.lock` and the dependency versions of your package match the network you target. Code that an assistant generates against a different version can diverge from what the network runs.
 
 - **Abilities on assets:** Structs without a `UID` that represent value or authority, such as a ticket or voucher stored inside an object, do not have `copy`, and do not have `drop` unless discarding them is safe. Objects with a `UID` field cannot have either ability, so the compiler already checks those.
 
@@ -165,3 +169,18 @@ For the full list of risks, see [Security Best Practices](/develop/security/best
 An AI assistant does not replace a security review. Treat generated code as a draft from a new contributor: build it, test it, and read every line before it holds anyone's funds.
 
 :::
+
+## How does `make_compliance_regulated` differ from `make_regulated`? {#compliance-regulated}
+
+:::info
+
+`make_compliance_regulated`, `migrate_to_compliance_cap`, and the `coin_regulation` module are on Devnet and Testnet but not yet on Mainnet. On Mainnet, use `make_regulated` until they ship.
+
+:::
+
+`make_regulated` returns a `DenyCapV2` for the currency and records the currency as regulated. `make_compliance_regulated` takes the same arguments but places the currency under the `coin_regulation` module and returns a `ComplianceCap` instead. It aborts if the currency is already regulated or if coin regulation is not enabled on the network. With a `ComplianceCap`, the issuer uses the shared `FreezeList` object to freeze addresses, enable the global pause, and issue seize authorizations for frozen addresses.
+
+To move an existing regulated currency to the new model, follow the steps that the framework deprecation notice names:
+
+1. For a currency created with `coin::create_regulated_currency`, call `migrate_regulated_currency_to_v2`.
+2. Call `coin_registry::migrate_to_compliance_cap`. It takes your `Currency`, the `FreezeList`, the `DenyList`, your `DenyCapV2`, and the addresses on your deny list, and returns a `ComplianceCap` with the same object ID as the `DenyCapV2`. After migration, the framework ignores the legacy deny list for your coin, so any denied address you leave out of the list becomes unrestricted unless you freeze it in the same transaction. About 500 addresses fit in one call. If you have more, pause the coin first.
