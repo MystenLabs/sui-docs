@@ -352,8 +352,10 @@ query NextBalancesPage($address: SuiAddress!, $after: String!) {
         endCursor
       }
       nodes {
-        objectId
-        balance
+        coinType {
+          repr
+        }
+        totalBalance
       }
     }
   }
@@ -373,8 +375,10 @@ query FirstBalancesPageAtCheckpoint($address: SuiAddress!, $cp: UInt53) {
             endCursor
           }
           nodes {
-            objectId
-            balance
+            coinType {
+              repr
+            }
+            totalBalance
           }
         }
       }
@@ -407,7 +411,7 @@ This property applies recursively to nested dynamic field queries. It also appli
 
 The `rootVersion` parameter overrides this implicit bound. It fetches the object as if the parameter sets a root version bound on it, which also applies to queries nested underneath it. This is necessary when fetching a dynamic field directly (as an object), because the system does not update an object's version when its children change, unless it is a root object.
 
-In the following query, `$id` is the address of a dynamic field fetched as it existed when its root object was at version `$r`. The nested query fetches a nested dynamic field with name `42u64` owned by a wrapped object stored in field `foo` of the dynamic field. The nested fetch is subject to the same root object version bound, `$r`.
+In the following query, `$id` is the address of a dynamic field fetched as it existed when its root object was at version `$r`. The nested query fetches a nested dynamic field with name `42u64` owned by a wrapped object stored in field `foo` of the dynamic field. The nested fetch is subject to the same root object version bound, `$r`. The `path` argument of `extract` is a Display v2 chain expression, which can access named and positional fields, vector indices, `VecMap` keys, and dynamic field accesses.
 
 ```graphql
 query NestedDynamicFields($id: SuiAddress!, $r: UInt53!) {
