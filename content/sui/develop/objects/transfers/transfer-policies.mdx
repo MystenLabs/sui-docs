@@ -359,18 +359,7 @@ To close a policy, call `destroy_and_withdraw` with the `TransferPolicy` and its
 
 To remove a rule, the `TransferPolicyCap` holder calls `remove_rule` in the transfer policy module. The function takes no rule witness, so you pass the `Rule` and `Config` types as type arguments. It aborts with `ENotOwner` if the cap does not belong to the policy.
 
-The following listing shows how one version of the framework implements `remove_rule`. Internal details, such as the function that builds the rule's `TypeName` key, might differ between framework versions. For the current source, see the [`sui::transfer_policy`](https://docs.sui.io/references/framework/sui_sui/transfer_policy) reference.
-
-```move
-public fun remove_rule<T, Rule: drop, Config: store + drop>(
-    policy: &mut TransferPolicy<T>,
-    cap: &TransferPolicyCap<T>,
-) {
-    assert!(object::id(policy) == cap.policy_id, ENotOwner);
-    let _: Config = df::remove(&mut policy.id, RuleKey<Rule> {});
-    policy.rules.remove(&type_name::with_defining_ids<Rule>());
-}
-```
+<ImportContent source="crates/sui-framework/packages/sui-framework/sources/kiosk/transfer_policy.move" mode="code" fun="remove_rule" />
 
 A rule module can offer a helper that fills in the type parameters for you, such as the `unset` function in the fixed commission test module:
 

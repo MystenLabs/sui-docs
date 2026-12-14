@@ -131,3 +131,11 @@ entry fun remove(aliases: &mut AddressAliases, alias: address) {
 In this function, `aliases` is the `AddressAliases` object you pass as the first argument, and `aliases.aliases` is the field of that object that holds the alias set.
 
 The call fails if the address is not in the alias set, or if it is the last remaining alias.
+
+## What argument does `enable` take?
+
+The `enable` entry function takes the `AddressAliasState` object as its only explicit argument, so `@0xa` is always the singleton address and never your own address. The function configures aliases for the transaction sender. It creates an `AddressAliases` object for the sender, sets the sender as the only alias, and transfers the object to the sender. To enable alias configuration for an address, sign the `enable` transaction with that address. If the sender already has alias configuration, the call aborts with `EAliasAlreadyExists`.
+
+## How do I replace the whole alias set?
+
+`replace_all` takes the `AddressAliases` object and a vector of addresses, and overwrites the entire alias set with that vector in a single call. The call aborts with `ECannotRemoveLastAlias` if the vector is empty, and with `ETooManyAliases` if the new set holds more than `MAX_ALIASES` addresses. Unlike `add` and `remove`, it does not compare the new addresses with the current set. The vector must not contain the same address twice, or the call aborts with `EKeyAlreadyExists` from `sui::vec_set`. Use it when you rotate every signer at once, such as replacing the original key and all agent aliases with a new set, so you set the whole new list in one call instead of a series of `add` and `remove` calls.
