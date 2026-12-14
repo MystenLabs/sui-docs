@@ -59,3 +59,7 @@ After consensus, validators execute transactions and commit their effects. The M
 ## Do owned-object transactions go through consensus?
 
 Consensus sequences every user transaction, including transactions that use only owned or immutable objects. No separate fast path skips consensus. A transaction whose inputs are all owned or immutable needs no version assignment. It runs as soon as the object versions it references are available. If 2 transactions use the same version of an address-owned object, only the first in commit order acquires the lock and executes, and validators reject the others. A transaction with any consensus input, such as a `Shared` or `ConsensusAddressOwner` object, waits for consensus to assign that object's version.
+
+## How validators vote on and commit transactions
+
+Transaction voting is part of Mysticeti consensus itself. Validators vote on a transaction only within a bounded number of consensus rounds, and the `consensus_voting_rounds` protocol parameter sets that maximum. The execution pipeline then runs in order: consensus output, execution, and effects commitment. If you see the term fastpath in Sui material, it refers to this consensus transaction-voting logic or to owned object logic, not to a separate execution path.
