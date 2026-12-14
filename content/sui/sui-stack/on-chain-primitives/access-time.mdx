@@ -69,7 +69,7 @@ The `sui::clock::Clock` timestamp advances with each consensus commit, which occ
 Timestamps from `sui::clock::Clock` follow two rules:
 
 - **Within a transaction:** Every successful call to `sui::clock::timestamp_ms` in the same transaction returns the same value, because transactions take effect instantly.
-- **Across transactions:** Timestamps are monotonic across transactions that touch the same shared objects. A successful transaction sees a timestamp greater than or equal to the timestamps its predecessors saw.
+- **Across transactions:** Timestamps are monotonic at least across transactions that touch the same shared objects. Among those transactions, a successful transaction sees a timestamp greater than or equal to the timestamps its predecessors saw.
 
 Any transaction that requires access to `sui::clock::Clock` must go through consensus because the only available instance is a shared object. As a result, this technique is not suitable for transactions that must use the single-owner fastpath. See [Epoch timestamps](#epoch-timestamps) for a single-owner-compatible source of timestamps.
 
@@ -114,3 +114,7 @@ A [programmable transaction block (PTB)](/develop/transactions/ptbs/prog-txn-blo
 Protocol version 142 adds `sui::clock::borrow`. Each network upgrades its protocol version independently, so check the version of the network you target before you rely on the function.
 
 To find the protocol version a network currently runs, send a gRPC `GetProtocolConfigRequest` to a full node of that network without setting `version`. The node answers with the config for the current protocol version, which it reads from the system state, and the response includes the `protocol_version` field. If the network reports 142 or higher, `sui::clock::borrow` is available. A request for a version higher than the current one returns an error, because that version has not run on the chain yet.
+
+## How the Clock timestamp advances
+
+A system transaction that runs each time consensus commits a schedule sets the `Clock` timestamp. Your transactions can only read `Clock` through an immutable reference, so they never change its value. The timestamp advances with each consensus commit independently of your transactions. If a transaction that reads `Clock` aborts, subsequent transactions still see the timestamp that the next consensus commit sets.
