@@ -140,3 +140,17 @@ The function adds no access checks of its own, so any caller that can pass the N
 ## What should I do next? {#next-steps}
 
 To add a Display, a mint capability, and Kiosk royalties to a collection, see [Launch an NFT Collection or Token](/onchain-finance/tokenized-assets/launch-nft-or-token).
+
+## How to burn an NFT
+
+The `burn` function in `testnet_nft.move` permanently deletes a `TestnetNFT`. It takes the NFT by value and unpacks the struct. The unpacking binds `name`, `description`, and `url` to `_` and keeps only the `id`. The function then calls `id.delete()` to delete the object's `UID`:
+
+```move
+/// Permanently delete `nft`
+public fun burn(nft: TestnetNFT, _: &mut TxContext) {
+    let TestnetNFT { id, name: _, description: _, url: _ } = nft;
+    id.delete()
+}
+```
+
+The soulbound example applies the same pattern in its own `burn` function for `TestnetSoulboundNFT`.
