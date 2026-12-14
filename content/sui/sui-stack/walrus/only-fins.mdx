@@ -89,7 +89,7 @@ Use this pattern when you need to:
 
 This example teaches:
 
-- **Shared objects:** Posts are [shared objects](/develop/objects/object-ownership/shared) that any user can read metadata from, but only authorized users can decrypt the attached content.
+- **Shared objects:** Posts are [shared objects](/develop/objects/object-ownership/shared) that any user can read metadata from, but only authorized users can decrypt the attached content. The Sui runtime does not enforce access control on shared objects, so the Move code must verify authorization for every privileged operation.
 
 - **Capability pattern:** `ViewerToken` objects act as owned [capability](/develop/write-move/sui-move-concepts) tokens that prove a user purchased access to a specific post.
 
@@ -207,7 +207,7 @@ The frontend configures the Enoki API key and Google Client ID in `main.tsx`. Cr
 
 - **Encrypt before uploading.** Walrus blobs are publicly addressable by blob ID. Anything you upload unencrypted is readable by anyone who learns the ID, so access control has to live in the encryption, not in the storage.
 - **Let the contract authorize decryption.** Seal key servers dry-run `seal_approve_access` before releasing a key. Access control is therefore Move code, and changing who can decrypt means changing onchain state rather than reconfiguring a server.
-- **Sponsor gas if users authenticate with zkLogin.** A user who signed in with Google has no SUI. The backend co-signs transactions so the wallet never needs a funded balance. See [Sponsored Transactions](/develop/transaction-payment/sponsor-txn).
+- **Sponsor gas if users authenticate with zkLogin.** A user who signed in with Google has no SUI. The backend co-signs transactions so the wallet never needs a funded balance. Sponsorship does not remove gas fees: the transaction still pays gas, and the sponsor pays it instead of the user. See [Sponsored Transactions](/develop/transaction-payment/sponsor-txn).
 
 ## Key code highlights
 
