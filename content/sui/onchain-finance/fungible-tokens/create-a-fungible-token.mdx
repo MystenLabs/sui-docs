@@ -227,3 +227,7 @@ The `make_supply_burn_only` function takes the `TreasuryCap` by value and conver
 - `burn_balance`: Burns a `Balance<T>`.
 
 Both functions abort with `ESupplyNotBurnOnly` if the `Currency` does not have a burn-only supply state. Each burn decreases the value that `total_supply` returns. You cannot make a supply fixed or burn-only twice.
+
+## What happens to the `MetadataCap` after `finalize`?
+
+`MetadataCap<T>` declares only the `key` and `store` abilities, so your transaction must transfer it, store it, or delete it. The cap gates changes to the name, description, icon URL, and symbol of the `Currency`. If you never want to change that metadata, call `finalize_and_delete_metadata_cap` instead of `finalize`. That function finalizes the currency and deletes the cap in one call. You can also delete an existing cap later with `delete_metadata_cap`. Deletion is irreversible, and you cannot claim the `MetadataCap` again afterward.
