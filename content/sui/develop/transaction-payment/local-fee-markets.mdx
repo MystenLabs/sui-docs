@@ -90,3 +90,7 @@ There is no way to increase the total execution capacity of a particular shared 
 - When designing Move packages, avoid using a single shared object if possible. For example, a DEX application with a single, main shared object and dynamic fields for each currency pair suffers much more congestion than one with a separate object per currency pair.
 
 - If your object `O` is congested, optimize the execution time of the functions that are commonly used to access the object. For example, if all the accesses to your object happen through Move function `f`, halving the execution time of `f` effectively doubles the number of transactions that can touch `O` in a single commit.
+
+## How gas price pays for consensus submissions
+
+The gas price sets how many validators a transaction can name as allowed proposers in consensus. The limit is the larger of `MAX_UNPAID_ALLOWED_PROPOSERS` (3) and `gas_price / reference_gas_price`, and never more than the number of validators in the committee. If a transaction names more allowed proposers than its gas price pays for, validation rejects it with an `InvalidExpiration` error. Naming several proposers also keeps a transaction submittable when some of them are offline.
