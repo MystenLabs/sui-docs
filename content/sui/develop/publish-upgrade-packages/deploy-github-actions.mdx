@@ -337,6 +337,8 @@ $ PACKAGE_ID=$(jq -r '.objectChanges[] | select(.type == "published") | .package
 $ UPGRADE_CAP=$(jq -r '.objectChanges[] | select(.objectType == "0x2::package::UpgradeCap") | .objectId' publish.json)
 ```
 
+The `UpgradeCap` filter compares `objectType` to an exact string, and the exact string the CLI returns might depend on your CLI version. Check the `objectType` value in the `publish.json` from a test publish, and adjust the filter to match before you rely on it.
+
 Record both values. You need the package ID to call into the package and the `UpgradeCap` ID to authorize future upgrades. Write them to the job summary and upload the full JSON as an artifact so each deployment leaves an auditable record.
 
 ### Commit the lock file through a release branch
