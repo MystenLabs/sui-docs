@@ -486,7 +486,24 @@ client.deepbook.balanceManager.balanceManagerReferralPoolId(referralId)(tx);
 
 Order functions live under `client.deepbook.deepBook` and follow the [transaction-building pattern](#call-patterns), so you call each one with a `Transaction` (`fn(...)(tx)`) or pass it to `tx.add(...)`.
 
-- `placeLimitOrder`: Takes an object with `poolKey`, `balanceManagerKey`, `clientOrderId` (a numeric string encoded as u64), `price`, `quantity`, and `isBid`, plus the optional `expiration`, `orderType`, `selfMatchingOption`, and `payWithDeep`. The SDK defaults `orderType` to `NO_RESTRICTION`, `payWithDeep` to `true`, and `selfMatchingOption` to `SELF_MATCHING_ALLOWED`, so a taker order can fill your own resting maker order. Set `CANCEL_TAKER` or `CANCEL_MAKER` to refuse trading against yourself.
+- `placeLimitOrder`: Takes an object with `poolKey`, `balanceManagerKey`, `clientOrderId` (your own tag for the order, as a numeric string such as a timestamp that the contract encodes as u64), `price`, `quantity`, and `isBid`, plus the optional `expiration`, `orderType`, `selfMatchingOption`, and `payWithDeep`. The SDK defaults `orderType` to `NO_RESTRICTION`, `payWithDeep` to `true`, and `selfMatchingOption` to `SELF_MATCHING_ALLOWED`, so a taker order can fill your own resting maker order. Set `CANCEL_TAKER` or `CANCEL_MAKER` to refuse trading against yourself.
 - `cancelOrder`: Takes the pool key, the balance manager key, and the order ID from `accountOpenOrders`. Cancelling refunds the order's locked funds to the balance manager in the same call, and you can then withdraw them with `withdrawFromManager`.
 
 You can add `depositIntoManager` and `placeLimitOrder` to the same transaction so that both settle atomically. If the order placement aborts, the deposit rolls back with it.
+
+## Read open orders for a balance manager
+
+`accountOpenOrders` takes a pool key and a balance manager key and returns the IDs of that manager's resting orders on the pool. Pass one of these IDs to `cancelOrder`. To inspect an order before you cancel it, `getOrder` returns per-order fields, including `quantity` and `filled_quantity`, and `account` returns the manager's settled and locked balances on the pool.
+
+```ts
+export async function readOrders(
+	client: DeepBookTestnetClient,
+	poolKey: string,
+	managerKey: string,
+) {
+	const openOrderIds = await client.deepbook.accountOpenOrders(poolKey, managerKey);
+	const orders = await Promise.all(openOrderIds.map((id) => client.deepbook.getOrder(poolKey, id)));
+	const account = await client.deepbook.account(poolKey, managerKey);
+	return { openOrderIds, orders, account };
+}
+```
