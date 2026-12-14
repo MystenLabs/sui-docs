@@ -101,7 +101,7 @@ Move module code cannot catch an abort, so a fallback inside the module cannot w
 2. Test the primary's freshness without aborting; if it is fresh, use it.
 3. If the primary is stale, call the checked reader on the fallback, which aborts if the fallback is stale too.
 
-A consumer gets a fresh price or a clear abort (a stale checked read aborts with `pyth::check_price_is_fresh` error code `3`), never a silently stale one, and the defined behavior when both feeds are stale is to pause, not guess.
+A consumer gets a fresh price or a clear abort from the checked Pyth read, never a silently stale one, and the defined behavior when both feeds are stale is to pause, not guess.
 
 `price_or_fallback` implements these three steps:
 
@@ -137,3 +137,15 @@ sui move test
 The `Price` type and the guards name no provider, so a second provider's reader is an additive function, such as `price_from_<provider>`, that returns the same `Price` and reuses the same guards. Consumers never change. If the provider's read function does not reject stale prices, the reader applies `assert_fresh` itself where the Pyth reader relies on `get_price_no_older_than`.
 
 With the read behind a safe interface, the remaining work is deciding what each consumer additionally requires, and how to keep push feeds fresh: [Oracle safety for high-stakes consumers](/onchain-finance/oracles/oracle-safety).
+
+## Price fields and accessors
+
+The adapter exposes each `Price` field through an accessor function in `price_adapter`:
+
+- `mag` (`u64`): the non-negative price magnitude, read with `magnitude`.
+- `expo_magnitude` (`u64`): the size of the base-10 exponent, read with `expo_magnitude`.
+- `expo_negative` (`bool`): whether the exponent is negative, read with `expo_is_negative`.
+- `conf` (`u64`): the confidence interval in the same units as `mag`, read with `confidence`.
+- `timestamp` (`u64`): the publish time in seconds, read with `timestamp`.
+
+In production code, a reader such as `price_from_pyth` or `price_or_fallback` returns a `Price`. Test code builds one directly with the test-only `new_for_testing`, which takes the 5 fields in the order listed.
