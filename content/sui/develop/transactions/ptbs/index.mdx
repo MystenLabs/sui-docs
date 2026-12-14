@@ -67,3 +67,11 @@ A command argument is one of 4 kinds:
 - `NestedResult(i, j)`: Value `j` of the results of the command at index `i`, for commands that return more than one value.
 
 `MoveCall`, `TransferObjects`, `SplitCoins`, `MergeCoins`, `MakeMoveVec`, and `Upgrade` all take arguments, so each of them can consume the result of an earlier command. `Publish` takes no arguments. A `Result` or `NestedResult` must refer to a command that runs before the current one. Sui rejects the transaction with an `InvalidArgumentIndex` error if the index refers to the current command or a later one.
+
+## Publish and upgrade payloads
+
+`Publish` carries its payload inside the command: the compiled module bytes and the object IDs of the package dependencies. These are not command arguments, so `Publish` never reads an `Input`, `Result`, `NestedResult`, or `GasCoin` value. `Upgrade` carries the same bytes and dependencies plus the package it upgrades, and takes 1 command argument: the upgrade ticket.
+
+## Using the gas coin as an argument
+
+Commands can use `GasCoin` only by reference. The one exception is `TransferObjects`, which can take the gas coin by value and send it to another address. Any other attempt to take the gas coin by value fails with the `InvalidGasCoinUsage` error. Because `MergeCoins` only borrows its target, you can pass `GasCoin` as the target coin and merge other SUI coins into it.
