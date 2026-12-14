@@ -61,7 +61,7 @@ To launch it:
 1. Create a package with `sui move new my_coin`, and replace the generated source file with the module above. Rename `examples::my_coin_new` and `MY_COIN_NEW` to your own package and type names. The type name must be the module name in uppercase.
 2. Publish the package with `sui client publish`. Note the package ID, the `TreasuryCap` object ID, and the `Currency` object ID in the output.
 3. Finalize the registration of the currency, as [One-Time Witness creation](/onchain-finance/fungible-tokens/create-a-fungible-token#one-time-witness-creation) describes.
-4. Mint coins to an address:
+4. Mint coins to an address. In the `--type-args` value `<PACKAGE_ID>::my_coin::MY_COIN`, replace `my_coin::MY_COIN` with the module and type names that you chose in step 1:
 
 ```sh
 sui client call --package 0x2 --module coin --function mint_and_transfer \
@@ -214,9 +214,9 @@ const result = await client.signAndExecuteTransaction({ transaction: tx, signer:
 console.log(result);
 ```
 
-Royalties apply to sales that resolve a `TransferRequest` against your policy, such as Kiosk purchases. Because `Collectible` has `store`, an owner who holds an NFT in their wallet can still transfer it directly without paying a royalty. The lock rule closes this gap after the first kiosk sale: the buyer must lock the item in their kiosk, and a locked item can leave the kiosk only through another sale. For royalties on every resale, change `mint` to return the `Collectible` instead of transferring it, and lock each new NFT in your own kiosk with `kiosk::lock` in the same transaction. Then sell it from there, so no NFT ever sits loose in a wallet. Because `kiosk::lock` takes your `TransferPolicy`, create the policy before you mint. To write custom rules, see [Royalty rules](/develop/objects/transfers/transfer-policies#royalty-rules).
+Royalties apply to sales that resolve a `TransferRequest` against your policy, such as Kiosk purchases. The `store` ability lets you place `Collectible` in a kiosk and trade it, but it also lets an owner who holds an NFT in their wallet transfer it directly without paying a royalty. The lock rule closes this gap after the first kiosk sale: the buyer must lock the item in their kiosk, and a locked item can leave the kiosk only through another sale. For royalties on every resale, change `mint` to return the `Collectible` instead of transferring it, and lock each new NFT in your own kiosk with `kiosk::lock` in the same transaction. Then sell it from there, so no NFT ever sits loose in a wallet. Because `kiosk::lock` takes your `TransferPolicy`, create the policy before you mint. To write custom rules, see [Royalty rules](/develop/objects/transfers/transfer-policies#royalty-rules).
 
-To withdraw collected royalties, call `withdraw` on a `TransferPolicyTransaction` that uses your `TransferPolicyCap`. See [TransferPolicyTransaction](https://sdk.mystenlabs.com/kiosk/kiosk-client/transfer-policy-transaction/introduction) in the SDK documentation.
+To withdraw collected royalties, call `withdraw` on a `TransferPolicyTransaction` that uses your `TransferPolicyCap`. See [TransferPolicyTransaction](https://sdk.mystenlabs.com/kiosk/kiosk-client/transfer-policy-transaction/introduction) in the SDK documentation. To withdraw sale proceeds from a kiosk, see [Sui Kiosk](/onchain-finance/kiosk/kiosk-example).
 
 ## How do I list an NFT for sale? {#list}
 
@@ -300,3 +300,7 @@ For marketplace-wide data, such as every active listing, sales history, or floor
 ## Which RPC provider should I use? {#rpc-providers}
 
 The public endpoints that the Sui Foundation operates have strict rate limits and suit development and testing. For production traffic, use a provider that serves Sui gRPC and GraphQL. See [RPC Providers](/develop/accessing-data/rpc-providers) for the list and the interfaces each provider supports.
+
+## How do I submit a transaction that is already signed? {#execute-signed}
+
+The examples on this page call `client.signAndExecuteTransaction`, which signs a `Transaction` with the keypair you pass as `signer` and submits it. When you already hold the built transaction bytes and every required signature, as in a sponsored transaction, submit them with `client.executeTransaction({ transaction, signatures })` instead.

@@ -1,19 +1,10 @@
 ---
 title: 'Create Fungible Tokens: Coin Standard'
-description: Learn how to create a coin using the Coin standard on Sui by defining metadata, creating the currency, and minting an initial supply, then manage fungible assets using address balances (the recommended default) or coin objects for explicit object-level control.
+description: "Learn how to create a coin using the Coin standard on Sui: define metadata, create the currency, and mint an initial supply using TreasuryCap. Then manage fungible assets using address balances (the recommended default) or coin objects for explicit object-level control."
 keywords:
-  - mint tokens
   - create tokens
-  - use tokens
-  - publish token
-  - custom tokens
-  - sui CLI
-  - denylist
-  - regulated coins
-  - coin registry
-  - currency registry
+  - mint tokens
   - TreasuryCap
-  - CoinMetadata
   - address balances
   - gas smashing
 goal:
@@ -181,7 +172,7 @@ What you do with the `TreasuryCap` after minting determines the supply model of 
 
 The fixed and burn-only options come from the `sui::coin_registry` module. In the [`fixed_supply`](https://github.com/MystenLabs/sui/blob/main/examples/move/coin/sources/fixed_supply.move) and [`deflationary_supply`](https://github.com/MystenLabs/sui/blob/main/examples/move/coin/sources/deflationary_supply.move) examples, `currency` is the `CurrencyInitializer` that `coin_registry::new_currency_with_otw` returns in the module's `init` function, and the call aborts with `EEmptySupply` if you have not minted any supply yet. Giving up the `TreasuryCap` is irreversible because you cannot convert a `Supply` back into a `TreasuryCap`.
 
-## What happens to the TreasuryCap when you give it up
+## What happens to the `TreasuryCap` when you give it up?
 
 Neither function returns a value. Each takes the `TreasuryCap` by value, deletes its object ID, and keeps the `Supply` it wrapped. The `Supply` tracks the total number of coins of type `T` in circulation. The function then stores that `Supply` inside the `Currency` object as one of these supply states:
 

@@ -55,3 +55,9 @@ import DocCardList from '@theme/DocCardList';
 ## When do you need the Archival Service?
 
 A full node serves ledger history only down to its serving floor. The serving floor is the oldest point in ledger history that the full node still retains after pruning. The full node has pruned all data under that floor, and that data is permanently gone from the node. When your request names a lower bound under the serving floor, or covers a checkpoint range that lies wholly under it, the full node rejects the request with `OutOfRange` instead of returning an empty page. When your request has no lower bound of its own, an ascending request starts at the serving floor. A descending request with no lower bound streams everything down to the serving floor, sends a watermark at the floor, and then fails with `OutOfRange`. The cursor in that watermark resumes the walk on a server that holds older history. Use the Archival Service for any data older than the serving floor of the full node you query.
+
+## How do you detect a serving floor error?
+
+The full node returns the gRPC status code `OutOfRange` with an `ErrorInfo` detail whose reason is `BELOW_EARLIEST_AVAILABLE`. The `ErrorInfo` metadata key `lowestAvailableCheckpoint` holds the lowest checkpoint the full node still serves. The status message also states that checkpoint number. Match on the `ErrorInfo` reason rather than on the message text. Retrying the same request on the same full node fails the same way, so send it to the Archival Service instead.
+
+An `OutOfRange` status with the reason `ABOVE_LATEST_AVAILABLE` means something different. The request reads past the data the server has indexed, for example a cursor from a newer view of the ledger on another replica. That request becomes servable once the server catches up, so you can retry it.

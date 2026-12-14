@@ -119,3 +119,11 @@ Devnet has a public faucet at `https://faucet.devnet.sui.io`. Like the Testnet f
 A local network serves the full node RPC on **port 9000** by default, so the RPC URL for Localnet is `http://127.0.0.1:9000`.
 
 The `--with-faucet` flag starts a local faucet on `0.0.0.0:9123` by default. To use a different port or host, pass a value with an equals sign, for example `--with-faucet=6124`. The Sui CLI requests local tokens from `http://127.0.0.1:9123/v2/gas`.
+
+## What is faucet proof of work?
+
+On the Testnet and Devnet faucets, proof of work is an anti-abuse measure, not a consensus mechanism. It is a compute puzzle that runs on your computer, not a CAPTCHA. Before the faucet pays out, it sends a challenge. The Sui CLI then searches for a nonce whose Argon2d hash meets the faucet's difficulty threshold and submits that proof.
+
+The CLI stops working on one proof after 5 minutes and makes up to 3 proof attempts per request. A proof goes stale when the chain moves past the faucet's freshness window before the CLI submits it. The faucet then rejects the proof and returns a fresh challenge for the next attempt.
+
+The local faucet that `sui start --with-faucet` runs pays without proof of work.
