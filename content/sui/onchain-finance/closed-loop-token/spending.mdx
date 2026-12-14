@@ -115,3 +115,21 @@ The `TokenPolicyCap` owner controls this record:
 - `disallow` removes the record and blocks the action completely.
 
 An empty rule set and a missing record are different. The first allows free spending, and the second blocks spending through the policy.
+
+## How do I spend part of a token?
+
+`spend` takes no amount argument. It always consumes the entire `Token` and records the full balance as the amount of the `ActionRequest`. To spend only part of a token, first call `split` with the amount you want to spend. `split` returns a new `Token` with that amount and aborts with `EBalanceTooLow` if the balance is lower. Then pass the new token to `spend`.
+
+## How do I confirm a spend request?
+
+To confirm a `spend` request against the `TokenPolicy`, call `confirm_request_mut`. It joins the spent balance with `TokenPolicy.spent_balance`. Do not use `confirm_request` for `spend`, because it aborts with `ECantConsumeBalance` when the request carries a `spent_balance`.
+
+To confirm the request as the `TreasuryCap` owner, call `confirm_with_treasury_cap`. It ignores the rules in the `TokenPolicy` and decreases the total supply by the spent balance:
+
+```move
+public fun confirm_with_treasury_cap<T>(
+    treasury_cap: &mut TreasuryCap<T>,
+    request: ActionRequest<T>,
+    _ctx: &mut TxContext,
+): (String, u64, address, Option<address>);
+```
