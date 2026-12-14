@@ -63,7 +63,7 @@ Placing an order does not itself borrow, and debt otherwise changes only through
 
 Call `place_limit_order_v2` or `place_market_order_v2` in the `pool_proxy_upgraded` module, passing the margin registry, your margin manager, the DeepBook pool, both margin pools, and the base and quote `PriceInfoObject`s from Pyth's upgraded package (`pyth_upgraded::price_info::PriceInfoObject`). That is a different Move type from the legacy Pyth `PriceInfoObject`, so legacy price objects don't type-check. The margin manager checks ownership against the transaction sender, so there is no capability object to pass.
 
-The following example shows how to call `place_limit_order_v2` in a Move transaction:
+The following example sketches a call to `place_limit_order_v2` in a Move transaction. The argument names are illustrative. For the exact parameter names, order, and types, see the `place_limit_order_v2` signature in the API section.
 
 ```move
 use deepbook_margin::pool_proxy_upgraded;
@@ -250,3 +250,9 @@ Claim trading rebates earned through the margin manager by calling `claim_rebate
 />
 
 </details>
+
+## How does a margin manager bind to a DeepBook pool?
+
+You bind a margin manager to a single DeepBook pool when you create it. One `margin_manager::new` call for that pool creates the manager, shares it, and registers it in the `MarginRegistry`, so the normal path has no separate registration step. Persist the ID of the manager you create, because creating a new manager each run leaves orphaned shared objects that fragment your collateral.
+
+To reuse an existing manager, list the managers the registry tracks for an owner across every pool, then read each manager's state with the pool key. The read succeeds when the manager belongs to that pool and aborts otherwise, so you can skip managers bound to a different pool.
