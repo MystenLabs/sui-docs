@@ -90,3 +90,49 @@ Each type has only one V2 display, so a second migration for the same type abort
 ## How do you access the display registry?
 
 `DisplayRegistry` is a singleton shared object. The system creates and shares it at the hardcoded ID `0xd` through an end-of-epoch transaction sent from `0x0`, so you never create it yourself. Registry functions such as `migrate_v1_to_v2` take it as a `registry: &mut DisplayRegistry` parameter. To call one, pass the shared object at `0xd` as the registry input of your transaction, the same way you pass other system shared objects such as the `Clock` at `0x6`.
+
+## What is `DisplayCap<T>`?
+
+`DisplayCap<T>` is the capability object that manages the `Display<T>` for type `T`. The functions that change display fields (`set`, `unset`, and `clear`) each take a `&DisplayCap<T>` argument, so only the holder of the cap can edit the display. The `Display<T>` stores the ID of its cap in its `cap_id` field, which you can read with `cap_id`.
+
+`DisplayCap<T>` has the `key` and `store` abilities, so you can transfer it to an address or store it inside another object. Keep it, because no other path edits the display.
+
+Displays that the system migrated from V1 start with no cap. To obtain one, call `claim` with your legacy `sui::display::Display` value, or `claim_with_publisher` with your package `Publisher`. Each aborts with `ECapAlreadyClaimed` if the display already has a cap.
+
+## How to update a V2 display
+
+`new_with_publisher` and `migrate_v1_to_v2` return the `Display<T>` unshared. Call `share` on it to finalize creation. After that, edit the shared `Display<T>` by passing it together with your `DisplayCap<T>` to these functions:
+
+- `set`: Sets a value for a key. If the key already exists, the new value replaces the old one.
+- `unset`: Removes a key. Aborts with `EFieldDoesNotExist` if the key is not present.
+- `clear`: Removes all fields so you can define them again from scratch.
+
+```move
+        display.set(&cap, DEMO_NAME_KEY.to_string(), DEMO_NAME_VALUE.to_string());
+```
+
+## Handle the returned display and cap
+
+Both `new_with_publisher<T>` and `migrate_v1_to_v2` return the new `Display<T>` and its `DisplayCap<T>`. Share the display, and keep or transfer the cap, because every edit to the display, such as `set`, `unset`, or `clear`, requires a reference to it.
+
+The following function creates a V2 display with a `Publisher`, shares the display, and returns the cap:
+
+```move
+fun new_display<T>(registry: &mut DisplayRegistry, scenario: &mut Scenario): DisplayCap<T> {
+    let mut publisher = new_publisher(scenario);
+    let (display, cap) = registry.new_with_publisher<T>(&mut publisher, scenario.ctx());
+
+    publisher.burn();
+    display.share();
+    cap
+}
+```
+
+After a migration, handle the returned values the same way:
+
+```move
+        display.share();
+        transfer::public_transfer(cap, @0x1);
+
+        publisher.burn();
+```
