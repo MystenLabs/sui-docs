@@ -246,6 +246,8 @@ $ cargo run -- \
     --remote-store-header "x-goog-user-project:${GOOGLE_CLOUD_PROJECT}"
 ```
 
+The GCS flag name and the bucket value format in this command depend on your version of `sui-indexer-alt-framework`. Confirm both against the `ClientArgs` definition in the [framework source](https://github.com/MystenLabs/sui/tree/main/crates/sui-indexer-alt-framework) before you run it.
+
 After the indexer reaches the network tip, stop it and restart it against full node gRPC. Existing pipelines resume from their committed watermarks, so the indexer loses no data across the switch.
 
 **Phase 2, full node gRPC polling and streaming for steady state.** Replace `https://your-rpc-provider.example:443` with the endpoint from your RPC provider:
@@ -266,7 +268,7 @@ $ cargo run -- \
     --first-checkpoint RECENT_CHECKPOINT
 ```
 
-The public HTTPS checkpoint stores retain only the most recent 30 days of checkpoints. When you use one with a fresh database, set `--first-checkpoint` to a checkpoint still inside the retained range. Otherwise the indexer starts at checkpoint 0 and retries missing checkpoints indefinitely. For production backfills, use `--remote-store-gcs`. See [Use Requester Pays](https://cloud.google.com/storage/docs/using-requester-pays) and [Running a Remote Store](/operators/data-management/remote-store-setup) for more information.
+The public HTTPS checkpoint stores retain only the most recent 30 days of checkpoints. When you use one with a fresh database, set `--first-checkpoint` to a checkpoint still inside the retained range. Because checkpoint 0 is no longer present in the public HTTPS store, omitting a recent starting checkpoint causes the indexer to retry missing data indefinitely. For production backfills, use the full-retention GCS bucket. See [Use Requester Pays](https://cloud.google.com/storage/docs/using-requester-pays) and [Running a Remote Store](/operators/data-management/remote-store-setup) for more information.
 
 :::info
 
@@ -289,7 +291,7 @@ The shape stays the same for any custom indexer: define your row type, implement
 
 ## Remote store flags
 
-The `--remote-store-gcs` and `--remote-store-header` flags belong to the framework's `ClientArgs`, so you do not define them yourself. The `Args` struct from `sui_indexer_alt_framework::cluster` that the example parses already flattens `IndexerArgs`, `ClientArgs`, and `MetricsArgs`, so the example binary accepts both flags without changes. If you parse your own `clap` struct instead, flatten `ClientArgs` into it and pass the parsed value to `IndexerClusterBuilder::with_client_args`.
+The remote store flags, including the GCS bucket flag and `--remote-store-header`, belong to the framework's `ClientArgs`, so you do not define them yourself. The `Args` struct from `sui_indexer_alt_framework::cluster` that the example parses already flattens `IndexerArgs`, `ClientArgs`, and `MetricsArgs`, so the example binary accepts these flags without changes. If you parse your own `clap` struct instead, flatten `ClientArgs` into it and pass the parsed value to `IndexerClusterBuilder::with_client_args`.
 
 Pass each header as `<name>:<value>`, and repeat `--remote-store-header` to send more than 1 header, for example `--remote-store-header x-goog-user-project:my-project`. The framework rejects a header with no `:` delimiter, an invalid name, or an invalid value.
 
@@ -312,3 +314,22 @@ Override batch limits by setting associated constants in your `Handler` implemen
 - `MAX_WATERMARK_UPDATES` (concurrent, default `10_000`): The maximum number of watermarks in a single batch, for pipelines that produce no data for most checkpoints.
 
 For a sequential pipeline, you can also override the first 2 at runtime through the `max_batch_checkpoints` and `max_pending_rows` fields of `SequentialConfig`.
+
+## Where `FieldCount` comes from
+
+The `sui-indexer-alt-framework` crate provides `FieldCount`, so you import it from the framework rather than from a separate dependency:
+
+```rust
+use sui_indexer_alt_framework::FieldCount;
+```
+
+PostgreSQL allows 32,767 bind parameters per query, and each field of a row becomes a bind parameter. The framework uses the field count to compute the maximum number of rows per batch as `max_rows = 32,767 / fields_per_row`.
+
+## How to tell when the indexer reaches the network tip
+
+The framework exports Prometheus metrics for ingestion. Watch these gauges, which carry the framework's metrics prefix:
+
+- `latest_ingested_checkpoint_timestamp_lag_ms`: The difference, in milliseconds, between the system time when the indexer fetched the latest checkpoint and the timestamp in that checkpoint.
+- `latest_ingested_checkpoint`: The latest checkpoint sequence number fetched from the remote store.
+
+While the indexer backfills, the timestamp lag is large. When it drops and stays low, the indexer is processing checkpoints as the network produces them, and you can switch to full node gRPC.
