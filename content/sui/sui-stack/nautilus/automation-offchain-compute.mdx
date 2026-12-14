@@ -201,3 +201,16 @@ Choose based on where the condition and the data come from:
 | Act on an asset price | An oracle price feed, updated and read in the same PTB |
 | Act on data from any other web API | A Nautilus enclave that signs the data, verified in Move |
 | Let a service pull recurring payments | An allowance |
+
+## SDK clients and methods for a keeper
+
+The keeper uses these SDK entry points:
+
+- `Transaction` comes from `@mysten/sui/transactions`, and `Ed25519Keypair` comes from `@mysten/sui/keypairs/ed25519`.
+- `SuiGrpcClient` comes from `@mysten/sui/grpc`. You construct it with a `network` and a `baseUrl` such as `https://fullnode.testnet.sui.io:443`.
+- To submit a signed transaction, call `client.signAndExecuteTransaction` with a `signer` and a `transaction`.
+- To simulate a transaction without paying gas, call `client.core.simulateTransaction`. A failed simulation returns a result whose `$kind` is `FailedTransaction`.
+
+## Reading the Clock without a parameter
+
+`sui::clock::borrow()` returns a `&Clock` without the `Clock` being a transaction input. It is the same `Clock`, at the same timestamp, as one passed into the transaction. Because `release` reads the time this way, its signature takes no `&Clock` parameter, and callers do not change when a function starts to need the time. Existing functions that take a `&Clock` argument can receive one from `borrow()`.
