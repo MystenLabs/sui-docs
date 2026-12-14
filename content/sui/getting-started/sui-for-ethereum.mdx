@@ -129,7 +129,7 @@ See [Building Transactions](/develop/transactions/ptbs/building-ptb) for the ful
 | Topic | Sui | Ethereum |
 |-------|-----|----------|
 | Digital signature algorithm | `Ed25519`, `secp256k1`, `secp256r1`, `ML-DSA-65` | `secp256k1` |
-| Consensus mechanism | DPoS | PoS |
+| Consensus mechanism | Mysticeti (BFT), with voting power from delegated stake | PoS |
 | VM and its languages | MoveVM, Move Lang | EVM, Solidity, Vyper |
 | Chain data structure | Directed acyclic graph (DAG) | Blocks |
 | Common standards (coin, token, NFT, and so on) | Currency Standard, Closed-Loop Token | ERC-20, ERC-721, ERC-1155 |
@@ -170,11 +170,11 @@ You can also use the gas coin as an input inside the PTB, for example `--split-c
 
 ## Which consensus protocol does Sui use?
 
-Sui validators run Mysticeti consensus. Delegated SUI stake determines each validator's voting power within an epoch, and in any epoch the set of validators is Byzantine fault tolerant. Delegated stake decides who votes and how much each vote weighs, but Mysticeti is the protocol that orders transactions.
+Sui validators run Mysticeti consensus. Delegated SUI stake determines each validator's voting power within an epoch, and in any epoch the set of validators is Byzantine fault tolerant.
 
 ## How do owned and shared objects affect execution?
 
 Consensus sequences every transaction on Sui before execution, including transactions that use only address-owned objects. Sui has no separate fast path that skips consensus. The difference between the 2 kinds of input is version assignment:
 
 - **Owned or immutable inputs only:** The transaction needs no version assignment. It runs once its referenced versions are available. If 2 transactions use the same version of an address-owned object, only the first in commit order acquires the lock and executes.
-- **Any shared object input:** The transaction waits for consensus to assign the version of that shared object.
+- **Any consensus object input, such as a shared object:** The transaction waits for consensus to assign that object's version.
