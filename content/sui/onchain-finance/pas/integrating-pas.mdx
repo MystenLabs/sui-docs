@@ -90,7 +90,7 @@ policy.set_required_approval<Balance<T>, MyClawbackApproval>(&policy_cap, "clawb
 policy.share();
 ```
 
-In this example, `T` is your currency type, the same type as `C` in `Policy<Balance<C>>`.
+In this example, `T` is your currency type, the same type as `C` in `Policy<Balance<C>>`, and the third argument to `policy::new_for_currency` is the `clawback_allowed` flag, which this example sets to `true`.
 
 Supported actions are `"send_funds"`, `"unlock_funds"`, and `"clawback_funds"`.
 
@@ -170,7 +170,7 @@ public fun approve_transfer(
 }
 ```
 
-You register a template that describes how to call it. The following example derives the package ID from the defining ID of `MY_COIN`, which is not necessarily the package that contains the approval function. Before you copy it, read [Which package ID does the template command use?](#which-package-id-does-the-template-command-use):
+You register a template that describes how to call it. The following example derives the package ID from the defining ID of `MY_COIN`, which is the package that first introduced `MY_COIN` and not necessarily the package that contains the approval function. Use this form only when the approval function lives in that same package; if it lives in a later package version, set the template command's package ID to that version explicitly instead of deriving it from the currency type. Before you copy it, read [Which package ID does the template command use?](#which-package-id-does-the-template-command-use):
 
 ```move
 let type_name = type_name::with_defining_ids<MY_COIN>();
