@@ -80,6 +80,19 @@ The object model has 2 related owner types:
 
 `party_transfer` and `public_party_transfer` assert that the `Party` value passes `is_single_owner`: the `default` permissions must be `NO_PERMISSIONS`, and `members` must hold exactly 1 address with `ALL_PERMISSIONS`. For any other `Party` value, the call aborts with `EInvalidPartyPermissions`. The `party::single_owner` function builds a `Party` value that meets these conditions. Sui then records the object owner as `ConsensusAddressOwner` for that address, so you cannot currently use either function to grant different per-address permissions to several members or to set non-empty `default` permissions.
 
+## Where are the party transfer functions defined?
+
+The `party_transfer` and `public_party_transfer` functions and the `EInvalidPartyPermissions` error belong to the `sui::transfer` module. The `single_owner` function belongs to the `sui::party` module. Both modules are part of the Sui framework package. When the `is_single_owner` check fails, the abort message is `Party transfer is currently limited to one party.`
+
+## What are the party permission values?
+
+Party permissions are a bitset. In the `sui::party` module, `NO_PERMISSIONS` is `0`, and `ALL_PERMISSIONS` combines every permission flag as `(READ | WRITE | DELETE | TRANSFER) as u64`. The flags are:
+
+- `READ` (`0x01`): The party can take the object as an immutable argument.
+- `WRITE` (`0x02`): The party can mutate the object, but not change its owner or delete it.
+- `DELETE` (`0x04`): The party can delete the object, but not otherwise modify it.
+- `TRANSFER` (`0x08`): The party can change the owner of the object, but not otherwise modify it.
+
 The pages in this section cover the object model, how to use objects, and the different object ownership methods in more detail.
 
 import DocCardList from '@theme/DocCardList';
