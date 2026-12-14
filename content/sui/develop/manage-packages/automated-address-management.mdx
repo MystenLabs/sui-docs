@@ -169,3 +169,11 @@ published-version = "1"
 ## Original and latest IDs after an upgrade
 
 Each upgrade creates a new package object at a different ID. The new package's version is one greater than the version of the package it upgrades. The original ID never changes, so after one or more upgrades `latest-published-id` differs from `original-published-id`. `latest-published-id` is the ID of the most recent upgraded package, and this is the ID that `UpgradeCap` authorizes for the next upgrade. Move calls always load a package at its latest version.
+
+## How `Move.lock` resolves tracked addresses
+
+The package system looks up tracked addresses by environment name, such as `testnet` or `mainnet` in the `[env.NAME]` table header. The `chain-id` value records which network the entry belongs to. It is not the lookup key.
+
+## Environments that share a chain ID
+
+Two `[env.NAME]` entries can share the same `chain-id`. Each environment resolves its own address from its own entry, so the package system does not confuse the two entries.
