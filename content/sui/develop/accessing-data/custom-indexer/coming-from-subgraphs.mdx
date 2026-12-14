@@ -143,3 +143,7 @@ See [DeepBookV3 Indexer](/onchain-finance/deepbook/deepbookv3/deepbookv3-indexer
 - [Indexer Pipeline Architecture](/develop/accessing-data/custom-indexer/pipeline-architecture): Choose between sequential and concurrent pipelines and tune them.
 - [Bring Your Own Store (BYOS)](/develop/accessing-data/custom-indexer/bring-your-own-store): Write to a database other than Postgres.
 - [Accessing Data](/develop/accessing-data): Compare the custom indexer with GraphQL RPC, gRPC, and the Archival Store.
+
+## How the framework reads checkpoints at the network tip
+
+The framework combines 2 ingestion paths for each checkpoint range. An ingestion client fetches checkpoints from the start of the range up to the network's latest checkpoint, and a streaming client covers checkpoints from the latest checkpoint onward. If your indexer is far behind the network's latest checkpoint, the framework skips streaming and lets ingestion catch up first. While streaming is unavailable, the ingestion client covers the whole range. When a stream starts, ingestion fills the gap in front of it, because an object store ingestion client might not have uploaded the most recent checkpoints yet.
