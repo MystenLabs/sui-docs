@@ -72,3 +72,11 @@ The `sui::kiosk_extension` module defines the permission bitmap as a `u128` bitm
 - `LOCK` (value `2`): The app can call `lock` and `place` on the kiosk.
 
 A bitmap of `0` installs the app with no permissions. The app can still use the kiosk as storage. Permissions follow an all-or-nothing policy. The app sets its permissions in its own install call, so the owner can't grant only some of them: installing the app grants every permission it requests. If an app calls a protected action without the matching permission, the call aborts with `EExtensionNotAllowed`. A disabled app loses its permissions until the owner enables it again. It keeps access to its storage until the owner removes it.
+
+## Choosing between place and lock permissions
+
+`LOCK` includes `place`. The `place` action succeeds when the app has either `PLACE` or `LOCK`, so an app that needs to lock items only requests `LOCK`. `PLACE` is still useful on its own. An app that places items but never locks them requests a bitmap of `1`, and any call it makes to `lock` aborts with `EExtensionNotAllowed`.
+
+## Disable, enable, or remove an app
+
+To disable an app, call the `disable` function with the kiosk and your `KioskOwnerCap`. The call aborts with `ENotOwner` if the cap does not match the kiosk, and with `EExtensionNotInstalled` if the app is not installed. To give the app its permissions back, call `enable` with the same arguments. To uninstall the app completely, call `remove`. This call succeeds only when the app storage is empty.
