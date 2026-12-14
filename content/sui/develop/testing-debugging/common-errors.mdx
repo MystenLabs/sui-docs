@@ -486,6 +486,26 @@ See [Move Package Management](/develop/manage-packages/move-package-management) 
 
 ---
 
+#### `Faucet service received too many requests from this IP address. Please try again after 60 minutes.`
+
+The Sui CLI prints this message when a faucet that it calls without proof of work, at a URL that ends in `/gas` or `/v2/gas`, answers with HTTP status `429 Too Many Requests`. The CLI does not retry. By default, `sui client faucet` requests Testnet and Devnet SUI with proof of work and does not print this message.
+
+##### Solution
+
+1. Check whether you need more SUI before you request again. Find your address with `sui client active-address`, then check your balance with `sui client balance`.
+2. Wait 60 minutes before you send another request from the same IP address.
+3. If you cannot wait, request Testnet SUI through another route. [Get SUI from Faucet](/getting-started/onboarding/get-coins) lists the web faucet, community faucets, and the TypeScript SDK.
+
+After a successful request, the CLI reports that it can take up to 1 minute to get the coin. Run `sui client gas` to confirm the coin arrived instead of requesting again.
+
+A related message, `Faucet service is currently overloaded or unavailable. Please try again later.`, means the faucet returned `503 Service Unavailable`. That error is not tied to your IP address, so try again later.
+
+**Resources**
+
+- [Get SUI from Faucet](/getting-started/onboarding/get-coins)
+
+---
+
 ## How do I fix transaction errors?
 
 Errors in this section relate to transactions.
