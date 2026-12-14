@@ -246,7 +246,7 @@ The reference client sets:
 
 - `read_mask`: the fields it needs, which are `event_type`, `contents`, `checkpoint`, `transaction_index`, and `event_index`
 - `start_checkpoint`: the checkpoint to resume from
-- `filter`: restricts the stream to the events of one `stream_id`
+- A filter that restricts the stream to the events of one `stream_id` (the field name and value format follow the `ListEventsRequest` definition in your version of `sui.rpc.v2`)
 - `options`: query options, including the page size
 
 Because the RPC streams, the client reads response frames until the server signals an end reason, and each frame carries a `watermark.cursor` it records for resumption.
@@ -384,3 +384,20 @@ The following table summarizes the error types and how the client handles them:
 | `InternalError` | No | Stop. Invalid state; investigate the cause |
 
 The stream automatically retries transient errors. Terminal errors indicate verification failures or invalid state and require investigation.
+
+## How `EventStreamHead` stores MMR digests
+
+The `EventStreamHead` struct in the Sui framework stores the MMR as a vector of `u256` values:
+
+```move
+public struct EventStreamHead has store {
+    /// Merkle Mountain Range of all events in the stream.
+    mmr: vector<u256>,
+    /// Checkpoint sequence number at which the event stream was written.
+    checkpoint_seq: u64,
+    /// Number of events in the stream.
+    num_events: u64,
+}
+```
+
+Each entry holds one peak, indexed by tree height. To merge 2 peaks, settlement concatenates their BCS bytes, hashes the result with Blake2b-256, and reads the 32-byte digest as a `u256`. An entry of `0` marks an empty height. When every existing height is occupied, the vector grows by 1 entry.
