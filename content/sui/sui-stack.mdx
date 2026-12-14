@@ -62,3 +62,15 @@ The cards group the components by the problem they solve. Browse the cards to fi
 import DocCardList from '@theme/DocCardList';
 
 <DocCardList />
+
+## How Nautilus verifies attestations onchain
+
+Onchain attestation means a Move contract checks proof of what code runs inside the TEE. The enclave produces an AWS Nitro attestation document. The Sui framework entry function `load_nitro_attestation` takes the document bytes and the `Clock` object, verifies the document, and returns a `NitroAttestationDocument`. Your contract then reads its fields to decide whether to trust the enclave:
+
+- `pcrs`: Platform configuration register (PCR) entries, each with an index and value, that identify the enclave code.
+- `public_key`: An optional public key that the enclave includes in the document.
+- `user_data`: Optional application data from the enclave.
+- `nonce`: An optional nonce.
+- `module_id`, `timestamp`, and `digest`: Metadata about the attestation.
+
+The function aborts if verification fails.
