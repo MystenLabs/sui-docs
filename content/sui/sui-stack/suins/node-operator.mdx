@@ -81,3 +81,7 @@ For complete details on configuring a Sui Full Node, see [Run a Sui Full Node](/
 ## Is name resolution available over JSON-RPC?
 
 Current full nodes do not run a JSON-RPC server. The full node JSON-RPC service no longer exists, so a node does not expose name resolution over JSON-RPC. Name lookups go through the gRPC `NameService` methods `/sui.rpc.v2.NameService/LookupName` and `/sui.rpc.v2.NameService/ReverseLookupName`. Rust clients that used the JSON-RPC client in `sui-sdk` can switch to the [`sui-rust-sdk`](https://github.com/MystenLabs/sui-rust-sdk) crate, which talks to Sui over gRPC and GraphQL.
+
+## Name service errors on networks without SuiNS
+
+On Localnet, Devnet, or any other network whose chain identifier the node does not recognize, `LookupName` and `ReverseLookupName` return gRPC status code `Unimplemented` with the message `SuiNS not configured for this network`. For `LookupName`, the node runs this network check before it validates the requested name, so you get this error on every request to these networks, even for a well-formed name.
