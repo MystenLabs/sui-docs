@@ -167,3 +167,14 @@ When you build a transaction with `sui client ptb`, the CLI handles gas for you 
 - **Gas price:** If you do not set a price, the CLI fetches the reference gas price from RPC.
 
 You can also use the gas coin as an input inside the PTB, for example `--split-coins gas [1000, 5000, 75000]`.
+
+## Which consensus protocol does Sui use?
+
+Sui validators run Mysticeti consensus. Delegated SUI stake determines each validator's voting power within an epoch, and in any epoch the set of validators is Byzantine fault tolerant. Delegated stake decides who votes and how much each vote weighs, but Mysticeti is the protocol that orders transactions.
+
+## How do owned and shared objects affect execution?
+
+Consensus sequences every transaction on Sui before execution, including transactions that use only address-owned objects. Sui has no separate fast path that skips consensus. The difference between the 2 kinds of input is version assignment:
+
+- **Owned or immutable inputs only:** The transaction needs no version assignment. It runs once its referenced versions are available. If 2 transactions use the same version of an address-owned object, only the first in commit order acquires the lock and executes.
+- **Any shared object input:** The transaction waits for consensus to assign the version of that shared object.
