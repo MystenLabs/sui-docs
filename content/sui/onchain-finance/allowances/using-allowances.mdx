@@ -249,6 +249,8 @@ The spender sends a spending transaction as a normal PTB. It has 3 parts:
 2. The allowance as a mutable shared object input.
 3. A call to `sui::allowance::balance_spend`, which checks the limits, charges them, and returns a `Balance<T>` for the rest of the transaction to use.
 
+Unlike `new` and `revoke`, every spending call takes the coin type, for example `0x2::sui::SUI`, not the balance type `Balance<0x2::sui::SUI>`.
+
 ```move
 public fun balance_spend<C>(
     self: &mut Allowance<Balance<C>>,
@@ -260,7 +262,7 @@ public fun balance_spend<C>(
 
 You do not pass `ctx` as an argument in a PTB. Sui injects the transaction context automatically, as described in [Transaction context in spending calls](#transaction-context-in-spending-calls).
 
-Before the transaction executes, Sui verifies that the allowance is an input of the transaction, that its funder matches the declared funder, that the transaction sender is its spender, and that the coin type matches. Sui rejects a transaction that fails these checks before execution, so it costs no gas. Sui reserves the amount against the funder's balance, exactly like a withdrawal from the sender's own balance.
+Before the transaction executes, Sui verifies that the allowance is an input of the transaction, that its funder matches the declared funder, that the transaction sender is its spender, and that the coin type matches. Sui rejects a transaction that fails these checks before execution, so it costs no gas. Sui reserves the amount against the funder's balance, exactly like a withdrawal from the sender's own balance. If a policy check fails at execution, `balance_spend` aborts with one of the codes in [Abort codes for spending calls](#abort-codes-for-spending-calls).
 
 ### TypeScript SDK
 
@@ -320,7 +322,7 @@ Both forms take the coin type, while the funder issued the allowance with the ba
 
 ### Rust SDK
 
-The following PTB spends `amount` MIST from `funder` through the allowance and keeps the resulting coin:
+The following PTB spends `amount` MIST from `funder` through the allowance and keeps the resulting coin. The snippet assumes that `allowance_id`, `initial_shared_version`, `amount`, `funder`, and `spender` are already in scope. `allowance_id` and `initial_shared_version` identify the allowance as a shared object input:
 
 ```rust title='spend_allowance.rs'
 use move_core_types::identifier::Identifier;
@@ -432,7 +434,7 @@ public fun spend<C>(
 }
 ```
 
-Spending works as in the direct case, except the spender calls your module's `spend` function instead of `balance_spend`. The transaction must still come from the allowance's spender. `balance_spend` aborts with `EHasApp` on an app-bound allowance, and `app_balance_spend` aborts with `EWrongApp` if the app type does not match.
+Spending works as in the direct case, except the spender calls your module's `spend` function instead of `balance_spend`. The transaction must still come from the allowance's spender. `balance_spend` aborts with `EHasApp` on an app-bound allowance, and `app_balance_spend` aborts with `EWrongApp` if the app type does not match. For the full list, see [Abort codes for spending calls](#abort-codes-for-spending-calls).
 
 :::caution
 
@@ -508,6 +510,8 @@ The last parameter of `balance_spend`, `ctx: &TxContext`, is part of the Move si
 - `EExceedsRateLimit` (code 4): The spend would exceed the current rate-limit window.
 - `EWrongAllowance` (code 6): The withdrawal was issued for a different allowance.
 - `EWrongFunder` (code 10): The withdrawal debits a different address than the allowance's funder.
-- `ENotStarted` (code 8): The allowance has a future start timestamp.
+- `ENotStarted` (clever error): The allowance is not active yet because it has a future start timestamp.
 - `EHasApp` (code 9): The allowance is app-bound, so spend through `app_balance_spend`.
 - `ESponsorWithdrawalNotEnabled` (code 17): The withdrawal comes from the sponsor, and sponsor allowance withdrawals are not enabled.
+
+`app_balance_spend` also aborts with `EWrongApp` when the allowance is not bound to the calling app.
