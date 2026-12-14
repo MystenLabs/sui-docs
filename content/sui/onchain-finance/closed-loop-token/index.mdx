@@ -64,7 +64,7 @@ Some applications, however, require constraining the scope of the token to a spe
 
 ![Comparison of Coin, which has key + store abilities, and Token, which has only the key ability](../images/difference-with-coin_closed-loop-token_v1.png)
 
-Unlike Coin, which has `key + store` abilities and thus supports wrapping and public transfers, Token has only the `key` ability. Because Token lacks the `store` ability, you cannot wrap it, store it as a dynamic field, or freely transfer it (unless there's a custom policy for that). Due to this restriction, Token **can only be owned by an account** and can't be stored in an application. You can, however, [spend a token](/onchain-finance/closed-loop-token/spending); spending is a protected action, not a free transfer.
+Unlike Coin, which has `key + store` abilities and thus supports wrapping and public transfers, Token has only the `key` ability. Because Token lacks the `store` ability, you cannot wrap it, store it as a dynamic field, or freely transfer it (unless there's a custom policy for that). Due to this restriction, you can't store Token in an application. You can, however, [spend a token](/onchain-finance/closed-loop-token/spending); spending is a protected action, not a free transfer.
 
 ```move
 // defined in `sui::coin`
@@ -110,6 +110,8 @@ Protected actions are disabled by default: a [`TokenPolicy`](/onchain-finance/cl
 
 ## Is permissioned issuance on Sui private? {#private-permissioned-issuance}
 
+Token policies and rules make a Closed-Loop Token a permissioned asset: only addresses that pass your rules can hold or move it. Issuing an asset this way is permissioned issuance.
+
 Closed-Loop Tokens, regulated currencies, and the [Permissioned Asset Standard (PAS)](/onchain-finance/pas) give you permissioning, not cryptographic privacy. They control who can hold and move an asset. They do not hide balances, amounts, or counterparties.
 
 What permissioning gives you:
@@ -124,6 +126,6 @@ What permissioning does not give you:
 - **Hidden participants:** Addresses that hold or move the asset are visible. Permissioning restricts which addresses can participate, not who can see them.
 - **Private network membership:** Sui is a public network. A permissioned asset runs on the same validators and ledger as every other asset.
 
-To keep documents or investor data that go with an asset private, store them offchain and encrypt them. [Seal](/sui-stack/seal) encrypts data with access controlled by onchain policies on Sui, so you can grant decryption only to addresses that pass the same checks as your token. Seal restricts who can decrypt the data. It does not change what the token itself exposes onchain.
+To keep documents or investor data that go with an asset private, store them offchain and encrypt them. Seal encrypts data with access controlled by onchain policies on Sui, so you can grant decryption only to addresses that pass the same checks as your token. Seal restricts who can decrypt the data. It does not change what the token itself exposes onchain.
 
 For the full set of issuer controls, see [Tokenized Assets and Regulated Issuance](/onchain-finance/tokenized-assets#compliance-jobs).
