@@ -187,6 +187,10 @@ currency.burn(coin);
 
 The `MetadataCap<T>` controls who can update the currency's name, description, and icon URL. The `finalize` function returns it.
 
+### What happens to the `MetadataCap` after `finalize`?
+
+`MetadataCap<T>` declares only the `key` and `store` abilities, so your transaction must transfer it, store it, or delete it. If you never want to change that metadata, call `finalize_and_delete_metadata_cap` instead of `finalize`. That function finalizes the currency and deletes the cap in one call. You can also delete an existing cap later with `delete_metadata_cap`. Deletion is irreversible, and you cannot claim the `MetadataCap` again afterward.
+
 ### Claim the metadata cap
 
 If you did not transfer the `MetadataCap` during initialization, or if you want to reclaim it from a shared `Currency`, use `claim_metadata_cap`:
