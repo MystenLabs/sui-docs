@@ -597,3 +597,7 @@ Both functions throw a plain `Error` for a network with no recorded deployment. 
 The following example creates an account, derives its wrapper ID, deposits into it, withdraws from it, decodes the creation receipt, and reads the custody balance:
 
 <ImportContent source="examples/deepbook-predict/src/create-manager.ts" mode="code" tag="create-manager" />
+
+## How a withdrawal reaches the address balance
+
+`sui::coin::send_funds` is a Sui framework function with the signature `send_funds<T>(coin: Coin<T>, recipient: address)`. It converts the `Coin<T>` into a `Balance<T>` and passes it to `balance::send_funds`, which adds the balance to the recipient's funds accumulator. The recipient therefore receives an address balance, not a new coin object.
