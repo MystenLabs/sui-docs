@@ -150,7 +150,7 @@ A directional position is a one-sided range: `side: 'up'` pays when settlement l
 
 Admission is the set of checks Predict runs on a mint, once when the order is placed and again at its fill price. An order that fails admission at the fill is refunded, and the order fee is kept. When a plan reports `plan.accepting` as false, read its typed `refusal` first. 3 rules decide whether the order lands:
 
-- **A strike near the money.** Admission refuses an entry probability outside the market's band, `0.15` to `0.75` on both networks, or narrower on a market created with a narrower band, and a window's reference strike drifts away from the money as the price moves. The sample reads the market's own band with `read.feePolicy`, aims the side's probability at the middle of it, snaps the strike onto the admission grid, and checks that the snapped strike still prices inside the band.
+- **A strike near the money.** Admission refuses an entry probability outside the market's band, which each market snapshots at creation, and a window's reference strike drifts away from the money as the price moves. The sample reads the market's own band with `read.feePolicy`, aims the side's probability at the middle of it, snaps the strike onto the admission grid, and checks that the snapped strike still prices inside the band.
 - **A premium of at least 1 USDC.** The premium is the quantity multiplied by the entry probability, so admission refuses a budget too small to buy 1 USDC of premium.
 - **An order fee on top.** Each queued order pays a flat 0.02 USDC on both networks. `plan.totalDebit` is the budget plus the fee, and unused budget comes back when the order fills.
 
@@ -185,3 +185,14 @@ For the objects behind these features, see [Design](/onchain-finance/deepbook/de
 import DocCardList from '@theme/DocCardList';
 
 <DocCardList />
+
+## How to read a market's entry band
+
+`client.predict.read.feePolicy` takes the market's coordinates: an object with `underlying`, `expiryMs`, and `marketId`. The policy it returns holds the market's entry band in `minEntryProbability` and `maxEntryProbability` as raw values. Convert each one with `rawToProbability` before you compare it to an entry probability. Each market snapshots its band at creation, and the band differs by network, so read it from the market you trade rather than hardcoding it.
+
+```ts
+	const coordinates = { underlying: UNDERLYING, expiryMs: market.expiryMs, marketId: market.id };
+	const policy = await client.predict.read.feePolicy(coordinates);
+	const min = rawToProbability(policy.minEntryProbability);
+	const max = rawToProbability(policy.maxEntryProbability);
+```
