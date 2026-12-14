@@ -61,3 +61,7 @@ A full node serves ledger history only down to its serving floor. The serving fl
 The full node returns the gRPC status code `OutOfRange` with an `ErrorInfo` detail whose reason is `BELOW_EARLIEST_AVAILABLE`. The `ErrorInfo` metadata key `lowestAvailableCheckpoint` holds the lowest checkpoint the full node still serves. The status message also states that checkpoint number. Match on the `ErrorInfo` reason rather than on the message text. Retrying the same request on the same full node fails the same way, so send it to the Archival Service instead.
 
 An `OutOfRange` status with the reason `ABOVE_LATEST_AVAILABLE` means something different. The request reads past the data the server has indexed, for example a cursor from a newer view of the ledger on another replica. That request becomes servable once the server catches up, so you can retry it.
+
+## Watermark at the serving floor
+
+The watermark is the trailing frame of the stream. The full node sends it before the `OutOfRange` error. It carries a boundary cursor at the serving floor position and claims the floor checkpoint as covered. Unlike a page that ends normally, it carries no `QueryEnd` reason. To continue the descending walk, pass that cursor as the `before` cursor of the same request to a server that holds older history. On the same full node, a `before` cursor at the floor or under it fails with `OutOfRange`, because no data above the floor remains to cover.
