@@ -68,3 +68,13 @@ Gas fee distribution at epoch change involves more steps than a two-way split:
 - A share of the storage fund's rewards, set by `storage_fund_reinvest_rate` in basis points, goes back into the storage fund.
 - Staking rewards left over from integer division go to the storage fund's non-refundable balance.
 - When other validators report a validator, the network can slash that validator's rewards by `reward_slashing_rate`. Unslashed validators share the slashed amount.
+
+## How validator commission works
+
+A validator's commission is a percentage of that validator's staking reward, not a fixed fee. At epoch change, the network computes the commission by multiplying the validator's staking reward by its commission rate, expressed in basis points. The network splits the commission off and deposits the rest of the staking reward into the validator's staking pool, where it auto-compounds for stakers.
+
+The validator reward is the commission plus the validator's storage fund rewards. The network adds the validator reward as new stake with the validator and transfers it to the validator's address.
+
+## Storage fund reinvestment rate
+
+`storage_fund_reinvest_rate` is a protocol configuration parameter, expressed in basis points. The protocol configuration documents it as reinvesting 5% of the storage fund's share of rewards back into the storage fund. The epoch change logic rejects any `storage_fund_reinvest_rate` or `reward_slashing_rate` above 100%.
