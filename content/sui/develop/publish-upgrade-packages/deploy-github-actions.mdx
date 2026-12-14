@@ -129,6 +129,8 @@ Add these steps to any job that runs the Sui CLI. They install `suiup`, install 
     echo "$HOME/.suiup/bin" >> "$GITHUB_PATH"
 ```
 
+This step builds `suiup` from source with `cargo`. The [suiup README](https://github.com/MystenLabs/suiup#installation) also documents an install script and prebuilt release binaries. Set `GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}` in the job's `env` so `suiup` does not hit GitHub rate limits.
+
 Pin to the release line that matches the target network. Use a Testnet release for the Testnet job and a Mainnet release for the Mainnet job, because the CLI must agree with the onchain Sui framework version. The CI, Testnet, and Mainnet workflows set `SUI_VERSION` per file, such as `testnet-1.51.4` or `mainnet-1.51.4`. Replace the version numbers with the current release you intend to pin.
 
 ## Test every pull request
@@ -339,7 +341,12 @@ Record both values. You need the package ID to call into the package and the `Up
 
 ### Commit the lock file through a release branch
 
-A successful publish or upgrade updates the package lock state for the target network. Depending on your toolchain version, the published address and version land in `Move.lock` under the environment section, or in a `Published.toml` file. Commit whichever file your build produces so the repository tracks what is live onchain.
+A successful publish or upgrade updates the package lock state for the target network. Depending on your toolchain version, the published address and version for that network land in one of two places:
+
+- The section of `Move.lock` for the target network environment
+- A separate `Published.toml` file
+
+To identify which file your toolchain produces, check which of these files changes after a publish. Commit that file so the repository tracks what is live onchain.
 
 Do not push directly from CI to a protected branch. Use a release branch flow instead:
 
