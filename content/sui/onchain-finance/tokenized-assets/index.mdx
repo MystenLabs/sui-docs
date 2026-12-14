@@ -11,6 +11,18 @@ keywords:
   - tokenized securities
   - permissioned assets
   - nft
+  - KYC allowlisting
+  - AML
+  - transfer restrictions
+  - freeze
+  - clawback
+  - deny list
+  - DenyCapV2
+  - closed-loop token
+  - Permissioned Asset Standard
+  - PAS
+  - regulated currency
+  - compliance controls
 goal:
   description: >-
     Reader can choose which Sui primitive implements each compliance job for a
@@ -54,7 +66,7 @@ Sui provides 3 building blocks for assets that need compliance controls. Each on
 
 - **[Regulated currency](/onchain-finance/fungible-tokens/regulated-tokens):** A standard `Coin<T>` created through the Coin Registry with `coin_registry::make_regulated`. The `DenyCapV2<T>` holder can add addresses to a deny list and, if enabled at creation, pause all use of the coin. Holders otherwise use the coin like any other coin, so it works with wallets, exchanges, and DeFi.
 - **[Closed-Loop Token](/onchain-finance/closed-loop-token):** A `Token<T>` that has only the `key` ability, so it cannot be wrapped or stored in another object. Every transfer, spend, or conversion to and from `Coin<T>` creates an `ActionRequest` that a `TokenPolicy` and its rules must approve.
-- **[Permissioned Asset Standard (PAS)](/onchain-finance/pas):** A Move package, published on Mainnet and Testnet, that holds each holder's `Balance<C>` in a derived `Account` object. Every send, unlock, or clawback creates a request that your package must approve with a witness type set in the asset's `Policy`.
+- **[Permissioned Asset Standard (PAS)](/onchain-finance/pas):** A Move package, published on Mainnet and Testnet, that holds each holder's `Balance<C>` in a derived `Account` object. Every send, unlock, or clawback creates a request that your package must approve with a witness type set in the asset's `Policy`. For example, the KYC example in [How do I gate transfers on a KYC registry?](#kyc-registry) checks a registry and then stamps each transfer request with its `TransferApproval` witness.
 
 Regulated currencies restrict who can use an asset by blocking addresses (a deny list). Closed-Loop Tokens and PAS restrict who can use an asset by approving each action, so they can enforce an allowlist, such as a KYC registry.
 
@@ -66,14 +78,14 @@ The following table maps common issuer and transfer-agent jobs to the Sui primit
 |---|---|---|---|
 | KYC or AML allowlisting | Not built in. The deny list blocks addresses; it does not allow only listed addresses. | Add an allowlist [rule](/onchain-finance/closed-loop-token/rules) to the `transfer` action. | Check a registry in your approval witness before calling `request.approve`. See [How do I define approval logic?](/onchain-finance/pas/integrating-pas#how-do-i-define-approval-logic). |
 | Transfer restrictions (limits, jurisdictions, lockups) | Not built in. | Combine rules per action in the [`TokenPolicy`](/onchain-finance/closed-loop-token/token-policy). | Implement the checks in your approval witness. |
-| Freeze one address | `coin::deny_list_v2_add`. See [How do I manage the deny list?](/onchain-finance/fungible-tokens/regulated-tokens#how-do-i-manage-the-deny-list). | Add a denylist rule or remove the address from the allowlist. | Reject the address in your approval witness. Check both `request.data().sender()` and `recipient()` against your registry. The KYC example checks only the recipient, so removing an address there stops it receiving but not sending. |
+| Freeze one address | `coin::deny_list_v2_add`. See [How do I manage the deny list?](/onchain-finance/fungible-tokens/regulated-tokens#how-do-i-manage-the-deny-list). | Add a denylist rule or remove the address from the allowlist. | Reject the address in your approval witness. Check both `request.data().sender()` and `recipient()` against your registry before calling `request.approve`. The KYC example's `approve_transfer` checks only the recipient, so removing an address there stops it receiving but not sending. |
 | Pause all transfers | `coin::deny_list_v2_enable_global_pause`, only if the coin was created with `allow_global_pause` set to `true`. | `token::disallow` the action with the `TokenPolicyCap`. | `policy::remove_action_approval` for `send_funds` makes every send request unresolvable. |
 | Forced transfer or clawback | Not supported. An issuer cannot move or burn a `Coin<T>` that another address owns. | Not supported. An issuer cannot move or burn a `Token<T>` that another address owns. | Supported when the policy is created with `clawback_allowed` set to `true` and the issuer sets a required approval for the `clawback_funds` action. See [How do I claw back a balance?](/onchain-finance/pas/pas-workflows#how-do-i-claw-back-a-balance). |
 | Mint and burn | `TreasuryCap<T>` | `token::mint` and `token::burn` with the `TreasuryCap<T>` | `TreasuryCap<C>` mints a `Balance<C>` that you deposit into an `Account`. Burn after a clawback. |
 | Issuer controls and roles | `TreasuryCap<T>`, `DenyCapV2<T>`, and `MetadataCap<T>` are separate objects that you can hold in different addresses or a multisig. | `TreasuryCap<T>` and `TokenPolicyCap<T>` | `TreasuryCap<C>` and `PolicyCap<T>`, plus any capabilities your approval package defines |
 | Holder and balance queries | Standard balance queries by address. | Standard owned-object queries by address. | Derive the holder's `Account` address and query its balance. See [Querying Assets](/onchain-finance/pas/querying-assets). |
 
-The deny list and global pause take effect in 2 steps. Adding an address immediately stops it from using the coin as a transaction input. The address can still receive the coin until the start of the next epoch. The same timing applies to the global pause. The doc comments on `deny_list_v2_add` and `deny_list_v2_enable_global_pause` in [`coin.move`](https://github.com/MystenLabs/sui/blob/mainnet/crates/sui-framework/packages/sui-framework/sources/coin.move) describe this behavior.
+On Mainnet, the deny list and global pause take effect in 2 steps. Adding an address immediately stops it from using the coin as a transaction input. The address can still receive the coin until the start of the next epoch. The same timing applies to the global pause. The doc comments on `deny_list_v2_add` and `deny_list_v2_enable_global_pause` in [`coin.move`](https://github.com/MystenLabs/sui/blob/mainnet/crates/sui-framework/packages/sui-framework/sources/coin.move) describe this behavior.
 
 :::info
 
