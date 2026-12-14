@@ -59,7 +59,7 @@ Sui's local fee market algorithm runs every time a new batch of sequenced transa
 
 Transaction priority is determined solely by gas price. If you want your transaction to be assigned access to shared objects ahead of others in the same consensus commit, you must pay a higher gas price than the others. This is the only way to get priority access.
 
-Every transaction can be submitted to 3 validators for consensus at no extra cost. A gas price of `n` times the reference gas price pays for `n` submissions, so a gas price above 3 times the reference gas price increases the likelihood that the network includes your transaction in the earliest possible consensus commit. See [SIP-45](https://github.com/sui-foundation/sips/blob/main/sips/sip-45.md) for details.
+Every transaction can be submitted to 3 validators for consensus at no extra cost. A gas price of `n` times the reference gas price pays for `n` submissions, so a gas price above 3 times the reference gas price increases the likelihood that the network includes your transaction in the earliest possible consensus commit. A transaction that restricts its proposers with the `allowed_proposers` field can name at most the larger of 3 and `gas_price / reference_gas_price` validators, and no more than the committee size. Naming more fails validation with an `InvalidExpiration` error. See [SIP-45](https://github.com/sui-foundation/sips/blob/main/sips/sip-45.md) for details.
 
 ### Cost estimation of transactions
 
@@ -90,7 +90,3 @@ There is no way to increase the total execution capacity of a particular shared 
 - When designing Move packages, avoid using a single shared object if possible. For example, a DEX application with a single, main shared object and dynamic fields for each currency pair suffers much more congestion than one with a separate object per currency pair.
 
 - If your object `O` is congested, optimize the execution time of the functions that are commonly used to access the object. For example, if all the accesses to your object happen through Move function `f`, halving the execution time of `f` effectively doubles the number of transactions that can touch `O` in a single commit.
-
-## How gas price pays for consensus submissions
-
-The gas price sets how many validators a transaction can name as allowed proposers in consensus. The limit is the larger of `MAX_UNPAID_ALLOWED_PROPOSERS` (3) and `gas_price / reference_gas_price`, and never more than the number of validators in the committee. If a transaction names more allowed proposers than its gas price pays for, validation rejects it with an `InvalidExpiration` error. Naming several proposers also keeps a transaction submittable when some of them are offline.
