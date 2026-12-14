@@ -744,11 +744,6 @@ A higher value is more restrictive. The `policy` field of an `UpgradeCap` holds 
 
 The `make_immutable` function takes the `UpgradeCap` by value, discards its `package`, `version`, and `policy` fields, and deletes the object:
 
-```move
-public entry fun make_immutable(cap: UpgradeCap) {
-    let UpgradeCap { id, package: _, version: _, policy: _ } = cap;
-    id.delete();
-}
-```
+<ImportContent source="crates/sui-framework/packages/sui-framework/sources/package.move" mode="code" fun="make_immutable" noComments />
 
 The function returns no value and emits no event, so no receipt exists to inspect afterward. To observe the change, check the transaction effects, which list the `UpgradeCap` among the deleted objects. Because no `UpgradeCap` remains, nobody can call `authorize_upgrade` for the package again. If you need an event for monitoring, emit one from your own code in the same transaction.

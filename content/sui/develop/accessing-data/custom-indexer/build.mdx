@@ -364,7 +364,16 @@ How sequential batching works:
 
 <ImportContent source="crates/sui-indexer-alt-framework/src/pipeline/sequential/collector.rs" mode="code" tag="batch" />
 
-You can override the default batch limits by implementing constants in your `Handler`.
+You can override the default batch limits by defining associated constants in your `Handler` implementation:
+
+- `MAX_BATCH_CHECKPOINTS: usize`: Maximum number of checkpoints the pipeline tries to write in a single batch. The default is `5 * 60`. A larger value gives the pipeline more chances to merge redundant writes, but each write transaction is likely to take longer.
+- `MAX_PENDING_ROWS: usize`: Number of pending rows at which the collector stops receiving processed checkpoints until it cuts a batch, once the next checkpoint to write has arrived. This applies back-pressure to the processor and ingestion. The default is `5000`.
+
+For example, `const MAX_BATCH_CHECKPOINTS: usize = 3;` inside `impl Handler` caps each batch at 3 checkpoints.
+
+To override these values for a single pipeline without changing the handler, set the `max_batch_checkpoints` and `max_pending_rows` fields of `SequentialConfig`. Both fields are `Option<usize>`.
+
+Concurrent pipeline handlers have no `MAX_BATCH_CHECKPOINTS`. They define `MAX_PENDING_ROWS: usize` (default `5000`) and `MAX_WATERMARK_UPDATES: usize` (default `10_000`), which `ConcurrentConfig` overrides through its `max_pending_rows` and `max_watermark_updates` fields.
 
 The `handlers.rs` file is now complete. Save the file.
 
