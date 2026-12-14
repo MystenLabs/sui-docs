@@ -511,3 +511,23 @@ The last parameter of `balance_spend`, `ctx: &TxContext`, is part of the Move si
 - `ENotStarted` (code 8): The allowance has a future start timestamp.
 - `EHasApp` (code 9): The allowance is app-bound, so spend through `app_balance_spend`.
 - `ESponsorWithdrawalNotEnabled` (code 17): The withdrawal comes from the sponsor, and sponsor allowance withdrawals are not enabled.
+
+## Deposit a spent balance into an address balance
+
+`balance_spend` returns a `Balance<T>`. To deposit it into an address balance, call `0x2::balance::send_funds` with the coin type, for example `0x2::sui::SUI`, as the type argument. Pass the balance and the recipient address as arguments. The function adds the balance to the recipient's funds accumulator:
+
+```move
+/// Send a `Balance` to an address's funds accumulator.
+public fun send_funds<T>(balance: Balance<T>, recipient: address) {
+    sui::funds_accumulator::add_impl(balance, recipient);
+}
+```
+
+## Rate-limit-only allowances
+
+A rate limit on its own satisfies both rules. You can issue an allowance with `lifetime_cap` and `expiration_timestamp_ms` both set to none and only `rate_limit` set. Such an allowance has no total cap and no expiration, and the recurring window limit bounds every spend. When the settings break a rule, `new` aborts during validation:
+
+```move
+    assert!(lifetime_cap.is_some() || rate_limit.is_some(), ENoLimit);
+    assert!(expiration_timestamp_ms.is_some() || rate_limit.is_some(), ENoExpiration);
+```
