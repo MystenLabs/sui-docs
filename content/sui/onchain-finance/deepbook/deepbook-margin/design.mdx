@@ -186,3 +186,7 @@ Interest compounds every time the state is updated (on any supply, borrow, repay
 ## How is a `MarginManager` registered?
 
 Registration with the `MarginRegistry` happens when you create a `MarginManager`. The same call that creates the manager also shares it and registers it in the registry, so the normal path has no separate registration step. After the transaction executes, read the created shared object whose type contains `MarginManager` from the transaction effects and persist its ID. The registry tracks managers for each owner across every pool. Reuse an existing manager instead of creating a new one on every run, because each new manager leaves an orphaned shared object that fragments your collateral.
+
+## What is a `SupplierCap`?
+
+A `SupplierCap` is a reusable owned object that authorizes you to supply to and withdraw from margin pools. The cap itself holds only its ID: each margin pool records your supply shares against that ID, so the cap represents ownership of your supply position. You do not receive a new one on each supply. Instead, you mint it once with `mint_supplier_cap` (the TypeScript SDK exposes this as `client.deepbook.marginPool.mintSupplierCap()`) and transfer it to your address in the same transaction. Read its ID from the created objects in the transaction effects, persist it, and pass it to every later supply call. Minting a fresh cap each time fragments your supply position across caps, so check for a persisted ID before you create one.

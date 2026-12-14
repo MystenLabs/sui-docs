@@ -55,3 +55,7 @@ import DocCardList from '@theme/DocCardList';
 Sui validators run [Mysticeti](/develop/sui-architecture/consensus#what-is-mysticeti), a consensus protocol based on a directed acyclic graph (DAG). A transaction travels from your app to a full node and then to the validators. The validators vote on every user transaction and commit it through consensus before they execute it.
 
 After consensus, validators execute transactions and commit their effects. The Move VM meters gas during execution, and transactions that do not conflict execute in parallel. This design gives Sui high throughput and low latency.
+
+## Do owned-object transactions go through consensus?
+
+Consensus sequences every user transaction, including transactions that use only owned or immutable objects. No separate fast path skips consensus. A transaction whose inputs are all owned or immutable needs no version assignment. It runs as soon as the object versions it references are available. If 2 transactions use the same version of an address-owned object, only the first in commit order acquires the lock and executes, and validators reject the others. A transaction with any consensus input, such as a `Shared` or `ConsensusAddressOwner` object, waits for consensus to assign that object's version.

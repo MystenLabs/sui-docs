@@ -157,6 +157,8 @@ The following table lists each signing scheme and its corresponding flag, signat
 | Passkey         | 0x06 | BCS serialized passkey inputs (`authenticatorData`, `clientDataJson`, `userSignature`), size varies | Compressed, 33 bytes |
 | ML-DSA-65       | 0x07 | FIPS 204 encoding, 3,309 bytes | FIPS 204 encoding, 1,952 bytes |
 
+The table skips flag `0x04`. That flag maps to the `BLS12381` scheme, which Sui does not support for user addresses. Validators use BLS12381 for [authority signatures](#protocol-pair).
+
 ### Signature requirements {#signature-requirements}
 
 The signature must commit to the hash of the intent message of the transaction data, which you can construct by appending the 3-byte intent before the BCS serialized transaction data. To learn more on what an intent is and how to construct an intent message, see [Intent Signing](/develop/transactions/transaction-auth/intent-signing).
@@ -191,7 +193,7 @@ For more information on advanced signature schemes:
 
 - **zkLogin:** See [zkLogin](/sui-stack/zklogin-integration) for details on zero-knowledge login signatures. The TypeScript SDK provides `ZkLoginSigner` (`@mysten/sui/zklogin`), which wraps an ephemeral signer and automatically produces zkLogin signatures. Its `getKeyScheme()` returns `'ZkLogin'` to distinguish it from other signing schemes.
 
-- **Passkey:** See [SIP-8](https://github.com/sui-foundation/sips/blob/main/sips/sip-9.md) for passkey implementation details.
+- **Passkey:** See [SIP-9](https://github.com/sui-foundation/sips/blob/main/sips/sip-9.md) for passkey implementation details.
 
 - **Multisig:** See [Multisig](/develop/transactions/transaction-auth/multisig) for multi-signature transactions.
 
@@ -205,7 +207,7 @@ Sui's [collection of validators](/operators/validator) holds 3 distinctive key p
 
 ### Protocol key pair {#protocol-pair}
 
-The protocol key pair provides authority signatures on user-signed transactions if they pass verification. When a stake of the authorities that provide signatures on user transactions passes the required 2/3 threshold, Sui executes the transaction. Sui uses the BLS12381 scheme for its fast verification on aggregated signatures for a given number of authorities. In particular, Sui uses the minSig BLS mode, where each individual public key is 96 bytes, while the signature is 48 bytes. The latter is important as typically validators register their keys once at the beginning of each epoch and then they continuously sign transactions; thus, Sui optimizes on minimum signature size.
+The protocol key pair provides authority signatures on user-signed transactions if they pass verification. When a stake of the authorities that provide signatures on user transactions passes the required 2/3 threshold, Sui executes the transaction. Sui uses the BLS12381 scheme for its fast verification on aggregated signatures for a given number of authorities. In particular, Sui uses the minSig BLS mode, which keeps signatures smaller than public keys: each individual public key is 96 bytes, while the signature is 48 bytes. The latter is important as typically validators register their keys once at the beginning of each epoch and then they continuously sign transactions; thus, Sui optimizes on minimum signature size.
 
 As with the BLS scheme, you can aggregate independent signatures resulting in a single BLS signature payload. Sui also accompanies the aggregated signature with a bitmap to denote which of the validators signed. This effectively reduces the authorities signature size from (2f + 1) × `BLS_sig` size to just 1 `BLS_sig` payload. This has significant network cost benefits resulting in compressed transaction certificates independently on the validators set size.
 
@@ -427,6 +429,8 @@ There are various ways to instantiate a `SuiKeyPair` and to derive its public ke
 ```
 
 Next, sign transaction data constructed using an example programmable transaction with default gas coin, gas budget, and gas price. See [Building Programmable Transaction Blocks](/develop/transactions/ptbs/building-ptb) for more information.
+
+The following snippet assumes that `gas_coin` already holds a coin object that the sender owns and uses to pay for gas. The snippet does not show how to fetch that object.
 
 ```rust
     // construct an example programmable transaction.
