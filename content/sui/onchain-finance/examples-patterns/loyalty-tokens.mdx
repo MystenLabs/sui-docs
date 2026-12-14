@@ -109,3 +109,11 @@ A `TokenPolicy` denies any action that has no record in its `rules` map. When yo
 The `disallow` function removes the record and blocks the action again. Use `is_allowed` to check whether an action has a record.
 
 In the loyalty example, `add_rule_for_action` enables `spend` and requires the `GiftShop` approval. A spend request without that approval aborts with `ENotApproved`.
+
+## When does `token::spend` consume the token?
+
+`token::spend` destroys the `Token` object as soon as you call it. The function unwraps the token, deletes its ID, and moves the balance into the `spent_balance` field of the `ActionRequest` it returns. The spent balance stays in the request until `confirm_request_mut` joins it with the `spent_balance` of the `TokenPolicy`. An `ActionRequest` has no abilities, so a confirm function must consume it in the same transaction. For a `spend` request, use `confirm_request_mut`, or `confirm_with_treasury_cap`, which burns the spent balance instead. `confirm_request` aborts with `ECantConsumeBalance` on a `spend` request. If confirmation aborts, the whole transaction aborts.
+
+## How does the `GiftShop` rule get registered?
+
+The module's `init` function registers the `GiftShop` rule during package publication. It calls `token::add_rule_for_action<LOYALTY, GiftShop>` with the new `TokenPolicy`, the matching `TokenPolicyCap`, and `token::spend_action()`. The second type parameter is the rule: `add_rule_for_action` inserts the type name of `GiftShop` into the set of rules for the `spend` action. The call aborts with `ENotAuthorized` if the `TokenPolicyCap` does not match the `TokenPolicy`. Because only the `examples::loyalty` module can construct `GiftShop {}`, only `buy_a_gift` can add the matching approval with `token::add_approval`.
