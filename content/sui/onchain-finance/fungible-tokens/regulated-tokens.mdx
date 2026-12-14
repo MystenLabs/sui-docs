@@ -1,6 +1,6 @@
 ---
 title: Regulated Currencies
-description: "Create regulated currencies on Sui using the Currency Standard's Coin Registry, with support for deny list access control, global pause functionality, compliance tooling integration, and migration from legacy regulated coins."
+description: "Create regulated currencies on Sui using the deny list for access control, with support for global pause functionality, compliance tooling integration, and migration from legacy regulated coins to the Currency Standard's Coin Registry."
 keywords:
   - regulated coin list
   - regulated coins
@@ -13,6 +13,12 @@ keywords:
   - how to create token
   - SUI token standards
   - coin registry
+  - global pause
+  - DenyCapV2
+  - CurrencyInitializer
+  - RegulatedState
+  - migration from legacy regulated coins
+  - DenyList
 goal:
   description: >-
     Reader can create regulated currencies on Sui using the Coin Registry system
@@ -211,6 +217,12 @@ If your legacy coin still uses the original `DenyCap`, migrate it to `DenyCapV2`
 
 ## What does `deny_list::MigratedKey` do?
 
+:::info
+
+`MigratedKey`, `ComplianceCap`, `migrate_to_compliance_cap`, and `make_compliance_regulated` are available on Devnet and Testnet but not yet on Mainnet.
+
+:::
+
 `MigratedKey` is a dynamic field key on the `DenyList` object. It marks a coin type as migrated off the legacy deny list. The framework adds the marker with `v2_mark_migrated`, which aborts if the type already carries it, and reads it with `v2_is_migrated`, which returns whether the field exists.
 
 Both functions are `public(package)`, so your package cannot write or read `MigratedKey` directly. Instead, you migrate a regulated coin through the Coin Registry. `migrate_to_compliance_cap` takes your `DenyCapV2<T>` and returns a `ComplianceCap<T>` with the same ID, and records it as the regulated state of the `Currency<T>`:
@@ -232,4 +244,16 @@ Before you migrate, consider these points:
 - After migration, the framework ignores the legacy deny list for `T`. Any denied address that you leave out of `frozen_addresses` becomes unrestricted unless you freeze it in the same transaction.
 - About 500 addresses fit in one call. If you have more, pause `T` first.
 
-For new currencies, `make_regulated` is deprecated. Call `make_compliance_regulated` on the `CurrencyInitializer<T>` instead. It takes the same `allow_global_pause` flag and returns a `ComplianceCap<T>` rather than a `DenyCapV2<T>`.
+## Create a currency with `make_compliance_regulated`
+
+On Devnet and Testnet, the framework deprecates `make_regulated` in favor of `make_compliance_regulated`. Call it on the `CurrencyInitializer<T>` before `finalize()`, the same way you call `make_regulated`. It takes the same `allow_global_pause` flag, but it returns a `ComplianceCap<T>` instead of a `DenyCapV2<T>`:
+
+```move
+public fun make_compliance_regulated<T>(
+    init: &mut CurrencyInitializer<T>,
+    allow_global_pause: bool,
+    ctx: &mut TxContext,
+): ComplianceCap<T> {
+```
+
+For example, `init.make_compliance_regulated(true, ctx)` creates a currency that allows global pause. The function aborts with `EDenyCapAlreadyCreated` if the currency is already regulated. To move an existing regulated currency to a `ComplianceCap`, call `coin_registry::migrate_to_compliance_cap` with its `DenyCapV2<T>`. If the currency still uses the original `DenyCap`, call `coin::migrate_regulated_currency_to_v2` first.

@@ -218,6 +218,8 @@ When a full node has pruned the data you request, `LedgerService` returns `OutOf
 
 A `NotFound` for a checkpoint sequence number at or above that floor means the node does not have the checkpoint. A lookup by digest that finds nothing also returns `NotFound`. The node cannot tell a pruned digest from one that never existed, so `NotFound` on a digest lookup does not prove that the digest never existed onchain. Read the reason from the `ErrorInfo` entry in the status details, not the message text. See [How do you detect a serving floor error?](/develop/accessing-data/archival-store#how-do-you-detect-a-serving-floor-error).
 
+For object reads, the node checks its object lower bound after the reads. A version that pruning removes during the request fails as pruned, not as missing.
+
 ### Ecosystem tools use different migration paths
 
 Not all tools in the Sui ecosystem require manual migration:
