@@ -86,7 +86,7 @@ In Object Display V1, you could have N displays per type and had to use events t
 
 ## How do I create a display?
 
-The `display_registry::new_with_publisher<T>` call creates a V2 `Display<T>` and `DisplayCap<T>` for a type. The display object has a deterministic derived ID, and the capability authorizes future updates.
+The `display_registry::new_with_publisher<T>` call creates a V2 `Display<T>` and `DisplayCap<T>` for a type. The display object has a deterministic derived ID, and the capability authorizes future updates. If a display for `T` already exists, the call aborts with `EDisplayAlreadyExists`.
 ```move
 module sui::display_registry;
 
@@ -114,6 +114,8 @@ public fun clear<T>(display: &mut Display<T>, cap: &DisplayCap<T>);
 ```
 
 When the display is ready, share it with `display_registry::share(display)`. The function takes only the `Display<T>` by value and returns nothing, so you keep the `DisplayCap<T>` and can transfer it to the account that manages future updates. Unlike V1, V2 does not rely on emitting an event and then scanning historical events to discover the display.
+
+<ImportContent source="crates/sui-framework/packages/sui-framework/sources/registries/display_registry.move" mode="code" fun="share" />
 
 ## Object Display patterns
 
