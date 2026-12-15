@@ -143,7 +143,7 @@ The upgrade objects work together in this order:
 
 Before you run an upgrade:
 
-- Verify the old and new package IDs and the upgrade `digest`, which the `upgrade` command generates for you.
+- Verify the old and new package IDs and the upgrade `digest`.
 - Confirm your dependencies resolve to the expected package IDs.
 - Confirm `UpgradeCap` custody (ideally multisig or timelock).
 
@@ -223,7 +223,7 @@ To ensure that upgrades to this package can limit access of the shared object to
 
 1. Track the current version of the shared object, `Counter`, in a new `version` field.
 
-1. Introduce an `AdminCap` to protect privileged calls, and associate the `Counter` with its `AdminCap` with a new field. You might already have a similar type for shared object administration, in which case you can reuse that. This cap is used to protect calls to migrate the shared object from version to version. Give the `AdminCap` only the `key` ability, as the following example does. Adding `store` allows any third-party package to wrap the capability into an arbitrary container or pass it through generic transfer helpers.
+1. Introduce an `AdminCap` to protect privileged calls, and associate the `Counter` with its `AdminCap` with a new field. You might already have a similar type for shared object administration, in which case you can reuse that. This cap is used to protect calls to migrate the shared object from version to version. Give the `AdminCap` only the `key` ability, as the following example does. With `store`, whoever holds the cap can move it with `transfer::public_transfer` or wrap it in another package's object, outside the rules your module defines.
 
 1. Guard the entry of all functions that access the shared object with a check that its `version` matches the package `VERSION`.
 
