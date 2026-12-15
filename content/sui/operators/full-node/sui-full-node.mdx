@@ -118,7 +118,7 @@ cmake
 
 ### gRPC quickstart checklist {#grpc-quickstart}
 
-Follow these steps to enable indexed gRPC functionality on a full node. The gRPC listener and core methods are available without indexing, but historical list queries require the indexes.
+Follow these steps to enable indexed gRPC functionality on a full node. The gRPC listener and core methods are available without indexing. The historical list queries, the `StateService` methods (such as `GetBalance`, `ListBalances`, and `ListOwnedObjects`), and `ListPackageVersions` require the indexes. Without them, the node answers these methods with `UNIMPLEMENTED` and an `ErrorInfo` reason of `NOT_SERVED_HERE`, so do not retry them on the same node.
 
 1. Add `rpc.enable-indexing: true` to `fullnode.yaml` (see config below).
 2. In the same configuration update, optionally configure the [ledger history list APIs](#ledger-history-configuration) and [retention window](#gRPC-retention).
@@ -152,6 +152,7 @@ rpc:
 The `rpc` configuration block supports additional settings. The most important options are:
 
 - `enable-indexing`: Set to `true` to enable gRPC-specific data indexing.
+- `http-address`: The plaintext gRPC listen address. Defaults to `0.0.0.0:9000`. It replaces the deprecated top-level `json-rpc-address`. The node uses `json-rpc-address` only when `http-address` is unset, and logs a deprecation warning at startup whenever `json-rpc-address` is set.
 - `https-address`: The HTTPS address for the RPC server, if the node handles TLS termination.
 - `tls`: TLS configuration for the RPC server.
 - `max-json-move-value-size`: Maximum size in bytes for JSON Move values returned by the RPC server.
@@ -223,7 +224,7 @@ authority-store-pruning-config:
 
 Adjust the gRPC data retention period based on your full node's resource profile and whether you've disabled JSON-RPC or not. In any case, test the longer retention period for performance and scalability before using gRPC in your application or offering it to other developers.
 
-gRPC queries for data pruned beyond the retention window return `NOT_FOUND`. To serve that data, query the [Archival Service](/develop/accessing-data/archival-store) or increase `num-epochs-to-retain` in your pruning config.
+gRPC queries for data pruned beyond the retention window return `OUT_OF_RANGE` with an `ErrorInfo` reason of `BELOW_EARLIEST_AVAILABLE`. A lookup by digest that the node no longer knows returns `NOT_FOUND`. To serve that data, query the [Archival Service](/develop/accessing-data/archival-store) or increase `num-epochs-to-retain` in your pruning config.
 
 ### Network ports {#network-ports}
 
@@ -231,7 +232,7 @@ A Sui full node uses the following ports by default:
 
 | Port | Protocol | Service | Expose publicly? |
 |------|----------|---------|------------------|
-| `9000` | TCP | gRPC and JSON-RPC API | Yes (through TLS proxy on port 443) |
+| `9000` | TCP | gRPC API | Yes (through TLS proxy on port 443) |
 | `8084` | UDP | P2P (state sync and peer discovery) | Yes (required for peering) |
 | `9184` | TCP | Prometheus metrics | No (binds to `0.0.0.0` by default; restrict in production) |
 | `1337` | TCP | Admin interface | No (binds to `localhost` by default) |
@@ -656,4 +657,4 @@ For network-specific upgrade instructions, see [Node Updates](/operators/full-no
 | Disk full (7TB+) | Pruning not configured or not active | Apply a [pruning configuration](/operators/data-management/managing-data#pruning) and wait 3 to 5 days for compaction. |
 | `genesis.blob` chain mismatch | Wrong genesis file for target network | Download the correct `genesis.blob` from [sui-genesis](https://github.com/MystenLabs/sui-genesis). See [Genesis](/operators/genesis#how-does-genesisblob-determine-network-identity). |
 | Peer connections rejected | Firewall blocking P2P ports | Open port 8084/UDP (P2P state sync and peer discovery) in your firewall. See [Network ports](#network-ports) for port requirements. |
-| gRPC queries return `NOT_FOUND` for old data | Data pruned beyond retention window | Query the [Archival Service](/develop/accessing-data/archival-store) for historical data, or increase `num-epochs-to-retain` in your pruning config. |
+| gRPC queries return `OUT_OF_RANGE` (`BELOW_EARLIEST_AVAILABLE`) or `NOT_FOUND` for old data | Data pruned beyond retention window | Query the [Archival Service](/develop/accessing-data/archival-store) for historical data, or increase `num-epochs-to-retain` in your pruning config. |

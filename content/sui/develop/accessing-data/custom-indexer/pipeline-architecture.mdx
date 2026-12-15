@@ -270,7 +270,7 @@ Sequential pipelines have two pipeline-specific components in addition to the sh
 
 #### `Collector` {#seq-collector}
 
-The sequential `Collector` receives out-of-order processed data from the `Processor`, orders it by checkpoint sequence, and assembles batches using your `batch()` logic. Once the next expected checkpoint has arrived, the `Collector` cuts pending rows into a batch as soon as the `Committer` has room for one, so batches only grow while the `Committer` is busy. To keep batches larger, set `min_batch_rows` and `max_batch_delay_ms` in `CommitterConfig`. The `Collector` also bounds how many checkpoints contribute to a single batch (`MAX_BATCH_CHECKPOINTS`). `MAX_PENDING_ROWS` is a soft cap: when exceeded, the `Collector` yields from eagerly draining its input channel to flush what it can. Receive itself is never hard-gated, because a missing predecessor for the next commit might still be sitting in the input channel and blocking receive would risk deadlock.
+The sequential `Collector` receives out-of-order processed data from the `Processor`, orders it by checkpoint sequence, and assembles batches using your `batch()` logic. Once the next expected checkpoint has arrived, the `Collector` cuts pending rows into a batch as soon as the `Committer` has room for one, so batches only grow while the `Committer` is busy. To keep batches larger, set `min_batch_rows` and `max_batch_delay_ms` in `CommitterConfig`. The `Collector` also bounds how many checkpoints contribute to a single batch (`MAX_BATCH_CHECKPOINTS`). Once `MAX_PENDING_ROWS` rows are pending and the next checkpoint to write has arrived, the `Collector` stops receiving until it cuts a batch, even below `min_batch_rows`. While the next checkpoint is missing, the `Collector` keeps receiving past the limit, because that checkpoint might still be in the input channel.
 
 `batch()`: Data merging logic.
 
@@ -298,7 +298,7 @@ Sequential pipelines use the same bounded-channel backpressure model as concurre
 - **Processor → Collector:** `processor_channel_size` slots (defaults to `num_cpus / 2`). Drives the processor's adaptive `fanout` controller (`fanout` is the processor's concurrency, which an adaptive controller adjusts based on how full this channel is).
 - **Collector → Committer:** `pipeline_depth` slots (defaults to `max(num_cpus / 2, 4)`). Lets the collector stage the next batch while the committer flushes the current one. When full, the collector blocks on send.
 
-Downstream pressure propagates backward: the committer slows, the collector-to-committer channel fills, the collector stops draining its reorder buffer, the processor-to-collector channel fills and collapses `fanout` to the minimum, and finally the broadcaster-to-processor channel fills and the broadcaster cuts `ingest_concurrency`. The collector itself holds an unbounded in-memory buffer of pending checkpoints so that out-of-order arrivals can still form a contiguous prefix to commit.
+Downstream pressure propagates backward: the committer slows, the collector-to-committer channel fills, the collector stops draining its reorder buffer, the processor-to-collector channel fills and collapses `fanout` to the minimum, and finally the broadcaster-to-processor channel fills and the broadcaster cuts `ingest_concurrency`. The collector buffers out-of-order checkpoints so they can form a contiguous prefix to commit. Once `max_pending_rows` rows are pending and the next checkpoint has arrived, it stops receiving, so the processor-to-collector channel fills and ingestion slows to the pipeline's pace.
 
 ### Performance tuning
 
@@ -350,7 +350,7 @@ let config = SequentialConfig {
 - `ingestion.subscriber_channel_size`: Capacity of the bounded broadcaster-to-processor channel. Defaults to `max(num_cpus / 2, 4)` when `None`. A pipeline that occasionally sees bursts can raise its own capacity, but note that a larger value makes this pipeline appear "less full" to the shared controller, so it triggers throttling later than its peers.
 - `processor_channel_size`: Controls the size of the channel between the processor and the collector. Defaults to `num_cpus / 2`. This channel is also the signal that drives the adaptive concurrency controller.
 - `pipeline_depth`: Controls the size of the channel between the collector and the committer. Defaults to `max(num_cpus / 2, 4)`. Larger values let the collector stay further ahead of a slow committer (absorbing bursts); `1` means one batch can be staged while another is committing.
-- `max_pending_rows`: Soft cap on how many rows the collector buffers before yielding to the flush phase. Unlike the concurrent pipeline's `MAX_PENDING_ROWS`, this is not a hard backpressure gate. Receive is never blocked on it, because a missing predecessor for the next commit might still be sitting in the input channel. It only bounds receive-to-flush latency in the happy path.
+- `max_pending_rows`: Reorder buffer limit. Overrides the handler's `MAX_PENDING_ROWS`, which defaults to `5000`. Under backpressure, this value also limits batch size, so raise it for pipelines with many rows per checkpoint that rely on large batches.
 
 ## How does a concurrent pipeline work? {#concurrent-pipeline-architecture}
 
