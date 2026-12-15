@@ -1330,12 +1330,12 @@ gRPC streams can terminate for several reasons. Understanding the server's conne
 
 **Connection age limits (GOAWAY):** The Sui full node closes connections after a configurable maximum age (default: 4 hours). When a connection reaches this limit, the server sends a GOAWAY frame, stops accepting new streams, and gives in-flight requests a grace period (default: 10 minutes) to complete. Clients observe this as a stream termination. Implement automatic reconnection with backfill from your last processed checkpoint, as shown in [Reconnect a checkpoint stream](#reconnect-a-checkpoint-stream).
 
-**Slow consumer eviction:** The server buffers up to 256 items per subscriber. If your client cannot keep up and the buffer fills, the server ends the subscription immediately and discards the items still buffered for it. Nodes running Sui v1.86 or later end the stream with a `RESOURCE_EXHAUSTED` status; earlier versions end it without an error status. To avoid this:
+**Slow consumer eviction:** The server buffers up to 256 items per subscriber. If your client cannot keep up and the buffer fills, the server ends the subscription immediately. Nodes running Sui v1.86.1 or later discard the items still buffered for the subscriber and end the stream with a `RESOURCE_EXHAUSTED` status; earlier versions end it without an error status. To avoid this:
 - Process items asynchronously. Write to a queue and process from the queue in a separate worker.
 - Use a `read_mask` to request only the fields you need, reducing frame size.
 - Use server-side filters to reduce the volume of matching items.
 
-**Source lag:** If the subscription service falls behind the checkpoint broadcast (for example, due to high server load), the server drops all subscribers. On Sui v1.86 or later, these streams end with an `ABORTED` status, and streams that end because the node shuts down end with `UNAVAILABLE`. Reconnect and backfill from your last processed checkpoint.
+**Source lag:** If the subscription service falls behind the checkpoint broadcast (for example, due to high server load), the server drops all subscribers. On Sui v1.86.1 or later, these streams end with an `ABORTED` status, and streams that end because the node shuts down end with `UNAVAILABLE`. Reconnect and backfill from your last processed checkpoint.
 
 **Server-side timeout:** Unary requests use the general gRPC timeout, which defaults to 60 seconds. Each streaming `List*` API has its own configurable `timeout-ms`; the full node configuration examples use 5 seconds. This deadline covers the entire list stream, so a long backfill can end even after returning frames. Resume from the latest `watermark.cursor` while preserving the original upper bound. Network, proxy, and GOAWAY interruptions require the same cursor-based recovery.
 
