@@ -112,7 +112,7 @@ The recipes on this page rely on the following terms:
 
 - **Field masks:** JSON-RPC selects response fields with per-field booleans such as `showContent` and `showEffects`. gRPC instead takes a `read_mask` that lists the field paths to return (`readMask` in the TypeScript proto client). The TypeScript SDK's `include` parameter expresses the same selection, so `include: { effects: true, events: true }` corresponds to `"read_mask": { "paths": ["effects", "events"] }` in `grpcurl`. See [field masks](/develop/accessing-data/grpc/using-grpc#field-masks).
 - **Cursor:** An opaque binary token that marks a position in a stream. Pass it as `options.after` to resume ascending pagination, or `options.before` for descending.
-- **Watermark:** A progress marker in each `List*` response frame. It carries a resume `cursor` and a `checkpoint` field that tells you how much of the checkpoint range the server scanned.
+- **Watermark:** A progress marker in each `List*` response frame. It carries a resume `cursor`, a `cursor_position` that gives the same resume point as a public ledger position (checkpoint, transaction index, and event index), and a `checkpoint` field that tells you how much of the checkpoint range the server scanned.
 - **`QueryEnd`:** Appears on the final frame of a `List*` stream with the reason the stream ended. See [List and paginate transactions](#list-and-paginate-transactions).
 
 ## Get a single object
@@ -653,7 +653,7 @@ Replace `sui_getCheckpoint` with `LedgerService.GetCheckpoint`.
 
 :::info
 
-A full node serves only checkpoints within its retention window. If you query an old sequence number and receive `NOT_FOUND`, either use a more recent checkpoint or query the [Archival Service](/develop/accessing-data/archival-store) instead.
+A full node serves only checkpoints within its retention window. If you query an old sequence number and receive `OUT_OF_RANGE` with reason `BELOW_EARLIEST_AVAILABLE`, either use a more recent checkpoint or query the [Archival Service](/develop/accessing-data/archival-store) instead.
 
 :::
 
@@ -1187,7 +1187,7 @@ To combine historical backfill with a live subscription without missing data:
 1. Open the subscription and immediately consume frames into durable, capacity-managed storage. Do not leave the stream unread during backfill.
 2. Use the first frame's cursor as the live boundary. Filtered subscriptions begin with a progress-only frame whose cursor is the checkpoint immediately before live delivery; unfiltered subscriptions can begin with a payload, which you must also spool.
 3. Backfill from the last durably processed cursor with the matching `List*` API. Keep the initial `before` cursor fixed while advancing `after` from each response watermark until the server returns `CURSOR_BOUND`. Checkpoint bounds are exclusive at the end, so for a filtered progress cursor at checkpoint `C - 1`, use `endCheckpoint: C`.
-4. Process the durable live spool after backfill catches up, deduplicating by cursor. Atomically persist each cursor with the corresponding application updates.
+4. Process the durable live spool after backfill catches up. For transaction and event streams, order frames and drop duplicates by `watermark.cursor_position`, not by comparing cursor bytes, because different cursors can name the same position, and their encoding can change. Checkpoint frames carry the checkpoint sequence number as their `cursor`, so order and deduplicate them by that number. Atomically persist each cursor with the corresponding application updates.
 5. If the spool reaches its capacity or the subscription ends, restart from the last durable cursor and backfill before resuming live processing.
 
 This pattern works with all three subscription and list API pairs: `SubscribeCheckpoints` with `ListCheckpoints`, `SubscribeTransactions` with `ListTransactions`, and `SubscribeEvents` with `ListEvents`. Reuse the same filter for the subscription and historical query.
@@ -1285,9 +1285,10 @@ do {
 
 ### Fall back to the Archival Store for pruned data
 
-A full node returns `NOT_FOUND` for data outside its retention window. Fall back to the [Archival Store](/develop/accessing-data/archival-store) for historical lookups:
+A full node returns `OUT_OF_RANGE` with reason `BELOW_EARLIEST_AVAILABLE` for data outside its retention window, or `NOT_FOUND` for a digest it no longer knows. `core.getTransaction` throws in both cases, so catch the error and fall back to the [Archival Store](/develop/accessing-data/archival-store) for historical lookups:
 
 ```ts
+import { TransactionError } from '@mysten/sui/client';
 import { SuiGrpcClient } from '@mysten/sui/grpc';
 
 const fullNode = new SuiGrpcClient({
@@ -1300,27 +1301,28 @@ const archive = new SuiGrpcClient({
   network: 'mainnet',
 });
 
+// The full node reports pruned history as OUT_OF_RANGE, or as a not-found
+// transaction when it no longer knows the digest.
+function isPrunedOrMissing(error: unknown) {
+  return (
+    error instanceof TransactionError ||
+    (error instanceof Error && 'code' in error && error.code === 'OUT_OF_RANGE')
+  );
+}
+
 async function getTransaction(digest: string) {
-  const result = await fullNode.core.getTransaction({
-    digest,
-    include: { effects: true },
-  });
+  const options = { digest, include: { effects: true } };
 
-  if (result.$kind === 'Transaction') {
-    return result.Transaction;
+  try {
+    return await fullNode.core.getTransaction(options);
+  } catch (error) {
+    if (!isPrunedOrMissing(error)) {
+      throw error;
+    }
   }
 
-  // Data was pruned, so fall back to the Archival Store.
-  const archiveResult = await archive.core.getTransaction({
-    digest,
-    include: { effects: true },
-  });
-
-  if (archiveResult.$kind === 'Transaction') {
-    return archiveResult.Transaction;
-  }
-
-  throw new Error(`Transaction ${digest} not found in full node or archive`);
+  // The full node no longer has the transaction, so fall back to the Archival Store.
+  return archive.core.getTransaction(options);
 }
 ```
 
@@ -1330,12 +1332,12 @@ gRPC streams can terminate for several reasons. Understanding the server's conne
 
 **Connection age limits (GOAWAY):** The Sui full node closes connections after a configurable maximum age (default: 4 hours). When a connection reaches this limit, the server sends a GOAWAY frame, stops accepting new streams, and gives in-flight requests a grace period (default: 10 minutes) to complete. Clients observe this as a stream termination. Implement automatic reconnection with backfill from your last processed checkpoint, as shown in [Reconnect a checkpoint stream](#reconnect-a-checkpoint-stream).
 
-**Slow consumer eviction:** The server buffers up to 256 items per subscriber. If your client cannot keep up and the buffer fills, the server drops the subscription immediately without a graceful close. To avoid this:
+**Slow consumer eviction:** The server buffers up to 256 items per subscriber. If your client cannot keep up and the buffer fills, the server ends the subscription immediately. On Sui v1.86.1 or later, the server discards the items still buffered for the client and ends the stream with a `RESOURCE_EXHAUSTED` status. Earlier versions deliver the buffered items and then close the stream without an error status. To avoid this:
 - Process items asynchronously. Write to a queue and process from the queue in a separate worker.
 - Use a `read_mask` to request only the fields you need, reducing frame size.
 - Use server-side filters to reduce the volume of matching items.
 
-**Source lag:** If the subscription service falls behind the checkpoint broadcast (for example, due to high server load), the server drops all subscribers. Reconnect and backfill from your last processed checkpoint.
+**Source lag:** If the subscription service falls behind the checkpoint broadcast (for example, due to high server load), the server drops all subscribers. On Sui v1.86.1 or later, these streams end with an `ABORTED` status. A stream that ends because the node shuts down ends with `UNAVAILABLE`. Reconnect and backfill from your last processed checkpoint.
 
 **Server-side timeout:** Unary requests use the general gRPC timeout, which defaults to 60 seconds. Each streaming `List*` API has its own configurable `timeout-ms`; the full node configuration examples use 5 seconds. This deadline covers the entire list stream, so a long backfill can end even after returning frames. Resume from the latest `watermark.cursor` while preserving the original upper bound. Network, proxy, and GOAWAY interruptions require the same cursor-based recovery.
 

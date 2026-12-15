@@ -145,7 +145,7 @@ The JSON-RPC `unsafe_*` builder methods do not have a one-to-one replacement on 
 
 ### No implicit archival fallback in full node gRPC
 
-JSON-RPC sometimes resolved requests for older data through fallback paths that were transparent to the caller. Full node gRPC does not do this. A full node serves only the data within its retention window. For a checkpoint or object version older than that window, `LedgerService` returns `OutOfRange` with reason `BELOW_EARLIEST_AVAILABLE`. For a transaction digest it has pruned, it returns `NotFound`, the same as for a digest that never existed.
+JSON-RPC sometimes resolved requests for older data through fallback paths that were transparent to the caller. Full node gRPC does not do this. A full node serves only the data within its retention window. For a checkpoint or object version older than that window, `LedgerService` returns `OutOfRange` with reason `BELOW_EARLIEST_AVAILABLE`. For a lookup by digest (`GetTransaction`, `BatchGetTransactions`, or `GetCheckpoint` by digest), it returns `OutOfRange` with reason `BELOW_EARLIEST_AVAILABLE` when it still knows the digest's checkpoint and that checkpoint is below its floor. When it no longer knows the digest, it returns `NotFound`, the same as for a digest that never existed.
 
 The 3 interfaces differ in how they reach pruned history:
 
@@ -210,13 +210,13 @@ JSON-RPC object queries supported `MatchAll`, `MatchAny`, and `MatchNone` filter
 
 ### Why does my migrated query return no historical data? {#retention-windows}
 
-A full node retains a configurable window of recent data and prunes older history. In gRPC, your application sees this as `OutOfRange` errors with reason `BELOW_EARLIEST_AVAILABLE`, or as `NotFound` for lookups by digest (see [How do I tell pruned data from missing data in gRPC?](#pruned-versus-missing)). For long-running queries, replays, or audits, plan to fall back to the [Archival Service](/develop/accessing-data/archival-store) for data outside the full node's retention.
+A full node retains a configurable window of recent data and prunes older history. In gRPC, your application sees this as `OutOfRange` errors with reason `BELOW_EARLIEST_AVAILABLE`, or as `NotFound` for lookups by a digest the node no longer knows (see [How do I tell pruned data from missing data in gRPC?](#pruned-versus-missing)). For long-running queries, replays, or audits, plan to fall back to the [Archival Service](/develop/accessing-data/archival-store) for data outside the full node's retention.
 
 #### How do I tell pruned data from missing data in gRPC? {#pruned-versus-missing}
 
 When a full node has pruned the data you request, `LedgerService` returns `OutOfRange` with reason `BELOW_EARLIEST_AVAILABLE` instead of `NotFound`. Pruned data includes a checkpoint below the node's lowest available checkpoint and a replaced object version that you name by its version. Treat this error as a sign that the data is older than the node's retained history. A full node that keeps only the latest version of each object answers reads of earlier versions with `OutOfRange` and reason `VERSION_NOT_RETAINED` instead. That node always refuses the request, but a node that keeps object version history might serve it.
 
-A `NotFound` for a checkpoint sequence number at or above that floor means the node does not have the checkpoint. A lookup by digest that finds nothing also returns `NotFound`. The node cannot tell a pruned digest from one that never existed, so `NotFound` on a digest lookup does not prove that the digest never existed onchain. Read the reason from the `ErrorInfo` entry in the status details, not the message text. See [How do you detect a serving floor error?](/develop/accessing-data/archival-store#how-do-you-detect-a-serving-floor-error).
+A `NotFound` for a checkpoint sequence number at or above that floor means the node does not have the checkpoint. A lookup by digest that finds nothing also returns `NotFound`. When the node no longer knows the digest, it cannot tell a pruned digest from one that never existed, so `NotFound` on a digest lookup does not prove that the digest never existed onchain. Read the reason from the `ErrorInfo` entry in the status details, not the message text. See [How do you detect a serving floor error?](/develop/accessing-data/archival-store#how-do-you-detect-a-serving-floor-error).
 
 For object reads, the node checks its object lower bound after the reads. A version that pruning removes during the request fails as pruned, not as missing.
 
