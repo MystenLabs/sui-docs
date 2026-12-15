@@ -182,11 +182,14 @@ Audit reports:
 
 A limiter protects funds by constraining the total value of assets leaving Sui Bridge in a 24-hour window. It tracks value hourly and aggregates from the last 24 hours, refreshing every hour. The limit applies globally and varies by direction (Ethereum → Sui versus Sui → Ethereum). It also caps the maximum single transfer.
 
-The validator committee sets limits by vote and announces them in the [mn-validator-announcements channel](https://discord.com/channels/916379725201563759/1093852827627040768) on Discord. The global limit is currently $16 million from Ethereum to Sui and $7 million from Sui to Ethereum per 24 hours.
+The validator committee sets limits by vote and announces them in the [mn-validator-announcements channel](https://discord.com/channels/916379725201563759/1093852827627040768) on Discord. The global limit is $25 million from Ethereum to Sui and $20 million from Sui to Ethereum per 24 hours. To get the current values, read them onchain:
+
+- **Ethereum → Sui:** the `limiter.transfer_limits` field of the `BridgeInner` object, which the Bridge object `0x9` stores as a dynamic field under its `inner` field. The route from source chain `10` (Ethereum) to destination chain `0` (Sui) holds the limit in USD with 8 decimals.
+- **Sui → Ethereum:** `chainLimits(0)` on the `BridgeLimiter` contract at `0x12183b0796bbc4678999100e8c6c5715d5736767` on Ethereum, also in USD with 8 decimals. The `limiter()` function on the Sui Bridge contract returns this address.
 
 ### Asset pricing
 
-Sui Bridge v1 uses static pricing to calculate limits. The validator committee sets these static prices by vote, so they can change over time. ETH is priced at $2,600. One ETH consumes $2,600 of the limit.
+Sui Bridge v1 uses static pricing to calculate limits. The validator committee sets these static prices by vote, so they can change over time. ETH is priced at $3,300. One ETH consumes $3,300 of the limit. To read the current prices, check the `notional_value` of each token in `treasury.supported_tokens` on the `BridgeInner` object on Sui, and call `tokenPrices(tokenID)` on the `BridgeConfig` contract at `0x72d34fe82c71bf8120647518e5128e53106a1540` on Ethereum. Both store prices in USD with 8 decimals.
 
 ### What are the minimum and maximum transfer amounts? {#minimum-and-maximum-transfers}
 
