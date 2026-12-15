@@ -147,6 +147,12 @@ The Sui gas price mechanism makes the $ReferencePrice$ a credible anchor for you
 
 All validators are surveyed at the start of each epoch, and every validator submits their reservation price. That is, each validator states the minimum gas price at which they are willing to process transactions. The protocol orders these quotes and chooses the 2/3 percentile by stake as the reference price. The gas price survey goal is to set a reference price under which a quorum of validators are willing to promptly process transactions.
 
+The survey sets the reference price for each epoch as follows:
+
+1. At the start of the epoch, each validator submits its reservation price, the minimum gas price at which it is willing to process transactions.
+1. The protocol orders these quotes.
+1. The protocol chooses the 2/3 percentile by stake as the reference price for the epoch.
+
 ### Tallying rule
 
 Throughout the epoch, validators obtain signals over the operations of other validators. Each validator uses these signals to build a subjective evaluation over the performance of every other validator. Specifically, each validator constructs a multiplier for the stake rewards of every other validator such that validators who behave well receive boosted rewards, and validators who do not receive reduced rewards. The tallying rule goal is to create a community-enforced mechanism for encouraging validators to honor the reference gas price.
@@ -208,4 +214,6 @@ Sui does not burn the non-rebateable portion of your storage fees, and validator
 
 A transaction can name one or more SUI coin objects as its gas payment. Each gas object must be address-owned. When you provide several coins, gas smashing merges them into a single gas coin that pays the fees. If you leave the gas payment empty, the transaction pays for gas from your SUI address balance. When you simulate a transaction with gas selection turned on, the simulation fills in the payment for you: it uses your address balance if that balance covers the budget and the transaction does not use the gas coin, and otherwise it selects coins.
 
-If the gas coins and the address balance available for gas together hold less than the gas budget, the transaction fails with `GasBalanceTooLow`. When you simulate a transaction with explicit gas coins, the simulation returns an error if their combined balance cannot cover the estimated gas budget.
+### Fails with `GasBalanceTooLow`
+
+If the gas coins and the address balance available for gas together hold less than the gas budget, the transaction fails with `GasBalanceTooLow`. The error message reports both amounts: `Balance of gas object {gas_balance} is lower than the needed amount: {needed_gas_amount}`. When you simulate a transaction with explicit gas coins, the simulation returns an error if their combined balance cannot cover the estimated gas budget.
