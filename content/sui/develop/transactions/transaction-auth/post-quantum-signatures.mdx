@@ -253,7 +253,7 @@ FIPS 204 defines a hedged signing mode, which mixes fresh randomness into each s
 ## What are the limitations of ML-DSA-65 on Sui? {#limitations}
 
 - zkLogin does not accept an ML-DSA-65 key as its ephemeral key. zkLogin proofs rely on classical cryptography, so a post-quantum ephemeral key does not make a zkLogin address post-quantum.
-- Move has no ML-DSA-65 verification function. Sui verifies ML-DSA-65 signatures only as transaction signatures.
+- Mainnet and Testnet accept ML-DSA-65 signatures for transactions, but their Move frameworks have no ML-DSA-65 verification function. On Devnet, Move verifies ML-DSA-65 signatures with `sui::mldsa::mldsa65_verify`. To verify a Sui account signature in Move, split the serialized signature `0x07 || signature || public_key`, and pass `blake2b256(intent || bcs(value))` as the message.
 - Validator keys do not change. Protocol keys stay BLS12-381, and network and worker keys stay Ed25519. Post-quantum validator keys are a separate effort.
 - The Sui Ledger app and the YubiKey external signer do not sign with ML-DSA-65 yet. Hardware wallets such as Ledger are actively working to bring ML-DSA signing to their devices in production, and Ledger's roadmap targets 2027. See [What Ledger Is Doing To Prepare for Post-Quantum Cryptography](https://www.ledger.com/blog-preparing-post-quantum-cryptography). Check that a wallet supports ML-DSA-65 signing before you create keys for it.
 - Wallets and explorers need updated SDKs to sign or display ML-DSA-65 signatures. Rust consumers need `sui-sdk-types` 0.5.0 or later, and `sui-crypto` 0.5.0 or later with the `mldsa65` feature. TypeScript consumers need `@mysten/sui` 2.38.0 or later.
