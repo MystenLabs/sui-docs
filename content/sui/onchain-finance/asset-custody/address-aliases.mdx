@@ -57,7 +57,7 @@ $ sui client ptb \
     --gas-budget 50000000
 ```
 
-In this command, `@0xa` is the address of the `AddressAliasState` singleton object, described in [How do I manage aliases?](#how-do-i-manage-aliases).
+In this command, `@0xa` is the address of the `AddressAliasState` singleton object, described in [How do I manage aliases?](#how-do-i-manage-aliases), not your own address. Sign the transaction with the address you want to configure: the function enables alias configuration for the transaction sender. For details, see [What argument does `enable` take?](#what-argument-does-enable-take).
 
 The enable transaction creates the `AddressAliases` object. Save its object ID: the `add` and `remove` commands on this page take it as their first argument (`<ADDRESS_ALIASES_OBJECT_ID>`), so you reuse the same ID every time you change the aliases for that address.
 
@@ -108,7 +108,7 @@ The `AddressAliasState` singleton object lives at address `0xa`. Use `sui client
 
 ## Can an alias remove the original address?
 
-An alias can remove the original address from the alias set. The `remove` function checks only 2 things: the address you remove must be in the set, and the set must contain more than one alias. If either check fails, the transaction aborts with `ENoSuchAlias` or `ECannotRemoveLastAlias`.
+An alias can remove the original address from the alias set. The `remove` function checks only 2 things: the address you remove must be in the set, and the set must contain more than one alias. If the address is not in the set, the transaction aborts with `ENoSuchAlias`. If the set contains only one alias, the transaction aborts with `ECannotRemoveLastAlias`.
 
 The set never becomes empty, so at least one key can always sign for the address. Nothing prevents an alias from removing the original address and every other alias, though. When that happens, the alias that remains holds sole control of the address and its assets.
 
@@ -139,3 +139,12 @@ The `enable` entry function takes the `AddressAliasState` object as its only exp
 ## How do I replace the whole alias set?
 
 `replace_all` takes the `AddressAliases` object and a vector of addresses, and overwrites the entire alias set with that vector in a single call. The call aborts with `ECannotRemoveLastAlias` if the vector is empty, and with `ETooManyAliases` if the new set holds more than `MAX_ALIASES` addresses. Unlike `add` and `remove`, it does not compare the new addresses with the current set. The vector must not contain the same address twice, or the call aborts with `EKeyAlreadyExists` from `sui::vec_set`. Use it when you rotate every signer at once, such as replacing the original key and all agent aliases with a new set, so you set the whole new list in one call instead of a series of `add` and `remove` calls.
+
+## What do the alias abort errors mean?
+
+The `sui::address_alias` functions on this page abort with these errors:
+
+- `ENoSuchAlias`: The given alias does not exist. `remove` aborts with this error if the address is not in the alias set.
+- `EAliasAlreadyExists`: The alias already exists. `enable` aborts with this error if the sender already has alias configuration.
+- `ECannotRemoveLastAlias`: The call would remove the last alias. `remove` aborts with this error if the address is the last remaining alias, and `replace_all` aborts with it if the vector is empty.
+- `ETooManyAliases`: The number of aliases exceeds the maximum allowed. `replace_all` aborts with this error if the new set holds more than `MAX_ALIASES` addresses.
