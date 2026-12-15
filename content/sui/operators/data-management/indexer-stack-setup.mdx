@@ -500,9 +500,9 @@ Scale the number of nodes based on the desired read throughput requirements of y
 ### GraphQL RPC server dependencies
 
 The GraphQL RPC server relies on multiple backend services to fulfill different types of queries:
-- Archival service (`--ledger-grpc-url`) provides historical data for most queries involving checkpoints, objects, and transactions.
+- Archival service (`--ledger-grpc-url`) serves checkpoint, object, transaction, and package lookups, and serves every `transactions` and `events` connection through its `ListTransactions` and `ListEvents` APIs. Point it at a `sui-kv-rpc` Archival Service or at a full node with `rpc.enable-indexing: true`.
 - Consistent store (`--consistent-store-url`) serves live data for queries related to current object and balance ownership.
-- Postgres database (`--database-url`) is the primary store for most queries, except for direct object and transaction lookups that the Archival service handles.
+- Postgres database (`--database-url`) serves object version history (`obj_versions`), package listings, epoch data, and the other tables in `unpruned.toml`. GraphQL does not read the `events.toml`, `tx_affected_addresses.toml`, `tx_affected_objects.toml`, `tx_calls.toml`, or `tx_kinds.toml` pipelines.
 - Fullnode gRPC (`--fullnode-rpc-url`) powers transaction simulation and execution.
 
 Set the appropriate service URLs in your run command based on the query types your GraphQL RPC server needs to support.
@@ -551,12 +551,7 @@ $ export FULLNODE_GRPC_URL=https://your-rpc-provider.example:443
 
 $ sui-indexer-alt-graphql rpc \
     --config graphql.toml \
-    --indexer-config events.toml \
     --indexer-config obj_versions.toml \
-    --indexer-config tx_affected_addresses.toml \
-    --indexer-config tx_affected_objects.toml \
-    --indexer-config tx_calls.toml \
-    --indexer-config tx_kinds.toml \
     --indexer-config unpruned.toml \
     --ledger-grpc-url https://archive.mainnet.sui.io:443 \
     --consistent-store-url http://127.0.0.1:7001 \
