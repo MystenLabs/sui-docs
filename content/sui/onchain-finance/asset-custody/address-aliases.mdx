@@ -57,7 +57,7 @@ $ sui client ptb \
     --gas-budget 50000000
 ```
 
-In this command, `@0xa` is the address of the `AddressAliasState` singleton object, described in [How do I manage aliases?](#how-do-i-manage-aliases), not your own address. Sign the transaction with the address you want to configure: the function enables alias configuration for the transaction sender. For details, see [What argument does `enable` take?](#what-argument-does-enable-take).
+In this command, `@0xa` is the address of the `AddressAliasState` singleton object, not your own address. For which address to sign with, see [What argument does `enable` take?](#what-argument-does-enable-take).
 
 The enable transaction creates the `AddressAliases` object. Save its object ID: the `add` and `remove` commands on this page take it as their first argument (`<ADDRESS_ALIASES_OBJECT_ID>`), so you reuse the same ID every time you change the aliases for that address.
 
@@ -145,6 +145,6 @@ The `enable` entry function takes the `AddressAliasState` object as its only exp
 The `sui::address_alias` functions on this page abort with these errors:
 
 - `ENoSuchAlias`: The given alias does not exist. `remove` aborts with this error if the address is not in the alias set.
-- `EAliasAlreadyExists`: The alias already exists. `enable` aborts with this error if the sender already has alias configuration.
+- `EAliasAlreadyExists`: `enable` aborts with this error if the sender already has alias configuration, and `add` aborts with it if the address is already in the alias set.
 - `ECannotRemoveLastAlias`: The call would remove the last alias. `remove` aborts with this error if the address is the last remaining alias, and `replace_all` aborts with it if the vector is empty.
-- `ETooManyAliases`: The number of aliases exceeds the maximum allowed. `replace_all` aborts with this error if the new set holds more than `MAX_ALIASES` addresses.
+- `ETooManyAliases`: `add` and `replace_all` abort with this error if the set would hold more than `MAX_ALIASES` (8) addresses.
