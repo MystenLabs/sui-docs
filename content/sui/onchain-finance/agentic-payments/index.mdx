@@ -68,7 +68,7 @@ The agentic payments pages use the following terms:
 - **Facilitator:** A service that verifies a payment and settles it for the seller. To settle a payment is to submit it to Sui and wait for finality.
 - **Funder:** The address that issues an [allowance](/onchain-finance/allowances) to the agent and holds the funds the agent spends.
 - **Escrow grant:** Permission to spend, within limits, from funds that an owner deposits in an escrow contract.
-- **SuiPay:** A managed payment gateway for agents that runs on Testnet only. In SuiPay, the owner funds a spend account and issues a spend account grant, which is an escrow grant, to the agent.
+- **SuiPay (Sui Agent Payments):** A managed payment gateway for agents. It runs on Testnet only, and paid calls are invite only. In SuiPay, the owner funds a spend account and issues a spend account grant, which is an escrow grant, to the agent.
 - **Delegate key:** The agent's own key, which a spend account grant authorizes.
 
 After the seller verifies that a payment settled correctly, it delivers the resource. This order is the verify-then-deliver pattern.
@@ -77,11 +77,11 @@ After the seller verifies that a payment settled correctly, it delivers the reso
 
 The pay-per-call model reuses the HTTP status code `402 Payment Required`. A paid resource answers an unpaid request with `402` and a description of what it accepts: the amount, the asset, the recipient, and the network. The agent builds a Sui transaction that pays that amount, signs it, and sends the request again with the signed payment attached. The seller, or a facilitator it trusts, checks the payment, submits it to Sui, and returns the resource ([x402 HTTP transport](https://github.com/x402-foundation/x402/blob/main/specs/transports-v2/http.md)).
 
-The proposed x402 `exact` scheme for Sui notes that Sui finality takes under a second, so the seller can settle before it does the work and still answer quickly ([x402 PR #3081](https://github.com/x402-foundation/x402/pull/3081)).
+The proposed x402 `exact` scheme for Sui notes that Sui finality takes under a second, so the seller can settle before it does the work and still answer quickly ([x402 PR #3081](https://github.com/x402-foundation/x402/pull/3081), [pinned at `84424d5`](https://github.com/x402-foundation/x402/blob/84424d56952497773b768c0eab8f3ec101c9892d/specs/schemes/exact/scheme_exact_sui.md)).
 
 ## x402 and MPP dialects
 
-A dialect is the way HTTP encodes a 402 exchange. Sui payments use 2 dialects:
+A dialect is the way HTTP encodes a 402 exchange. Agent payments on Sui use 2 dialects. x402 has a proposed `exact` scheme for Sui. MPP has no published Sui payment method, and the SuiPay gateway implements its own MPP dialect on Sui:
 
 - **x402:** The server sends its payment requirements in a `PAYMENT-REQUIRED` header, the client sends its payment in a `PAYMENT-SIGNATURE` header, and the server reports the result in a `PAYMENT-RESPONSE` header ([x402 HTTP transport](https://github.com/x402-foundation/x402/blob/main/specs/transports-v2/http.md)). [The proposed x402 `exact` scheme for Sui](/onchain-finance/agentic-payments/x402-on-sui) defines what the Sui transaction must contain and how a facilitator verifies and settles it ([x402 PR #3081](https://github.com/x402-foundation/x402/pull/3081)).
 - **MPP:** MPP sends the challenge and the payment in HTTP authentication headers. The server sends `WWW-Authenticate: Payment`, the client answers with `Authorization: Payment`, and the server returns a `Payment-Receipt` header ([Machine Payments Protocol specifications](https://paymentauth.org/)).
@@ -139,6 +139,8 @@ SuiPay ships as 3 npm packages:
 - `@mysten-incubation/suipay`: An embeddable client that quotes and pays a 402 from a spend account grant.
 - `@mysten-incubation/suipay-buyer`: The buyer SDK, with `createPayer`.
 - `@mysten-incubation/suipay-mcp`: A Model Context Protocol (MCP) server that lets an agent pay with its own delegate key.
+
+These packages depend on `@mysten/sui` 2.x, so a project that also uses `@mysten/sui` 3.x installs both versions. The source of the `suipay` Move package isn't public yet.
 
 The SuiPay gateway's x402 dialect does not yet follow the proposed x402 `exact` scheme for Sui. For the differences, see [SuiPay and the `exact` scheme](/onchain-finance/agentic-payments/x402-on-sui#suipay-and-the-exact-scheme).
 

@@ -85,7 +85,7 @@ A successful submission response means a full node accepted the bytes. It does n
 
 To wait for finality and read the result, look up the transaction digest with gRPC `LedgerService.GetTransaction` or the GraphQL `Query.transaction` field ([Life of a Transaction](/develop/transactions/transaction-lifecycle#how-do-i-resend-or-verify-a-pending-transaction)). In the TypeScript SDK, `client.waitForTransaction` and `client.getTransaction` wrap the same lookup. Request the effects and the balance changes explicitly. With gRPC, include `effects` and `balance_changes` in the read mask ([Querying Data with gRPC](/develop/accessing-data/grpc/using-grpc#field-path-reference)). The [proposed x402 `exact` scheme for Sui](/onchain-finance/agentic-payments/x402-on-sui) makes the same requirement for facilitators: ask for balance changes when the RPC returns them only on request, and treat a missing set as a failure, not a match (Effects check section of [x402 PR #3081](https://github.com/x402-foundation/x402/pull/3081)).
 
-## Check the execution status
+## How do I check the execution status? {#check-the-execution-status}
 
 A transaction that executed and failed onchain is still final. A failed transaction is also called aborted or reverted. The lookup returns it as a failed transaction, not as a missing one, so never treat a response as success without reading the status ([Life of a Transaction](/develop/transactions/transaction-lifecycle#how-do-i-resend-or-verify-a-pending-transaction)). In the TypeScript SDK, the result's `$kind` is `Transaction` on success and `FailedTransaction` on failure.
 
@@ -95,7 +95,7 @@ When a transaction fails during execution, Sui rolls back its state changes: no 
 
 A failed payment is final. Resubmitting the same bytes returns the same failure, so the agent needs a new, corrected transaction. Read the error from the failed result to decide whether that is worth attempting, for example when the agent's balance was too low, or whether the seller should stop and alert an operator.
 
-## Verify the balance changes
+## How do I verify the balance changes? {#verify-the-balance-changes}
 
 Execution status tells you the transaction succeeded. Balance changes tell you whether it paid you. Each balance change records a coin type, an address, and a signed amount. Sui combines balance changes per address and coin type, so the recipient normally has 1 entry for the payment's coin type.
 
@@ -119,7 +119,7 @@ An exact amount to the right recipient proves you were paid, but not which reque
 - If you issued a per-request reference, confirm the transaction carries it. The `exact` scheme puts a server-issued nonce in a `Pure` input of the transaction for this purpose (Server-issued nonce section of [x402 PR #3081](https://github.com/x402-foundation/x402/pull/3081)).
 - If you accept payments through [Payment Kit](/onchain-finance/payment-kit), its `PaymentReceipt` carries the nonce, amount, coin type, and receiver, and a `PaymentRegistry` rejects a second payment with the same composite key ([Payment Kit Standard](/onchain-finance/payment-kit#how-does-payment-kit-prevent-duplicate-payments)). Still check the balance changes as described in this section.
 
-## Handle each outcome
+## What does the seller do for each outcome? {#handle-each-outcome}
 
 | **What the lookup returns** | **What it means** | **What the seller does** |
 | --- | --- | --- |
@@ -130,7 +130,7 @@ An exact amount to the right recipient proves you were paid, but not which reque
 
 A transaction that sends funds to the wrong address is final and cannot be reversed. This is a bug in whatever built the transaction, not a network failure. Prevent it by validating the recipient address before anyone signs the transaction, and by signing only transactions whose recipient comes from a trusted source rather than from the counterparty's request.
 
-## Handle a transaction that is not found or times out {#when-a-transaction-is-not-found-or-times-out}
+## What if a transaction is not found or times out? {#when-a-transaction-is-not-found-or-times-out}
 
 A lookup that finds nothing does not prove the transaction never ran. The full node you asked might not have the transaction yet, because a node that missed submission learns about it only through state sync ([Life of a Transaction](/develop/transactions/transaction-lifecycle#how-do-i-resend-or-verify-a-pending-transaction)). A node that has pruned old checkpoints also answers not found for a transaction that executed long ago.
 
@@ -152,13 +152,13 @@ The `exact` scheme requires every payment to carry a `ValidDuring` or `Validity`
 A not-found result is conclusive only after all of the following are true:
 
 - The current epoch is past the transaction's `maxEpoch`. While the window is open, the bytes can still execute.
-- A margin has passed after the window closes. The specification keeps a successful settlement claim until at least 1 epoch after `maxEpoch` ends (Settlement deduplication section of [x402 PR #3081](https://github.com/x402-foundation/x402/pull/3081)), and the `@x402/sui` reference implementation explains that extra epoch as margin for a full node that lags behind ([x402 PR #3082](https://github.com/x402-foundation/x402/pull/3082)).
+- A margin has passed after the window closes. The specification keeps a successful settlement claim until at least 1 epoch after `maxEpoch` ends (Settlement deduplication section of [x402 PR #3081](https://github.com/x402-foundation/x402/pull/3081)), and the `@x402/sui` reference implementation explains that extra epoch as margin for a full node that lags behind ([x402 PR #3082](https://github.com/x402-foundation/x402/pull/3082), [`types.ts` pinned at `e6b762f`](https://github.com/x402-foundation/x402/blob/e6b762fb0238ef5c2a26a6160cb6fde5d958f0ee/typescript/packages/mechanisms/sui/src/types.ts)).
 - The digest lookup returned a definite not found. A network error or timeout means the outcome is unknown. It does not mean the transaction was not found.
 - The node you asked still holds history from before you first submitted the transaction, so a pruned result cannot pass for a missing one.
 
-SuiPay, a managed payment gateway for agents that runs on Testnet only, applies these rules to x402 payments from a spend account whose outcome is unknown. The SuiPay gateway records the signed bytes and digest as pending before it broadcasts them. A background job marks a pending payment failed only when it can prove the bytes can never execute. The proof requires 3 conditions: the `ValidDuring` window closed at least 1 epoch ago, the digest lookup returns not found, and every configured full node still holds history from when the record was written. Any unreadable input leaves the payment pending. For transactions that pin gas coins instead of carrying `ValidDuring`, the first condition becomes that every pinned gas coin has moved to a newer version. The digest and full node history conditions still apply.
+SuiPay, a managed payment gateway for agents that runs on Testnet only with invite-only paid calls, applies these rules to x402 payments from a spend account whose outcome is unknown. The SuiPay gateway records the signed bytes and digest as pending before it broadcasts them. A background job marks a pending payment failed only when it can prove the bytes can never execute. The proof requires 3 conditions: the `ValidDuring` window closed at least 1 epoch ago, the digest lookup returns not found, and every configured full node still holds history from when the record was written. Any unreadable input leaves the payment pending. For transactions that pin gas coins instead of carrying `ValidDuring`, the first condition becomes that every pinned gas coin has moved to a newer version. The digest and full node history conditions still apply.
 
-## Poll or stream
+## Should I poll or stream? {#poll-or-stream}
 
 Choose how the seller learns about outcomes based on its architecture:
 

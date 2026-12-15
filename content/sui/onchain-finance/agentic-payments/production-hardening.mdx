@@ -81,7 +81,7 @@ The `sui::allowance` module has no pause. Revocation is the only way to stop an 
 
 ### Pause or revoke a SuiPay spend account
 
-SuiPay is a managed payment gateway for agents that runs on Testnet only, with the `@mysten-incubation/suipay`, `@mysten-incubation/suipay-buyer`, and `@mysten-incubation/suipay-mcp` npm packages for clients. SuiPay holds the owner's funds onchain in its `spend_account` Move module. A shared `Account<T>` object holds the funds, `SpendPolicy` entries in the account set per-service ceilings, and a spend account grant (`Grant<T>`) lets 1 delegate key spend, with an optional budget, per-payment maximum, and expiry, and, for a policy grant, a list of the policies it can use. Only the owner can pause, resume, or revoke each of the 3 levels.
+SuiPay is a managed payment gateway for agents that runs on Testnet only, and paid calls are invite only. It has the `@mysten-incubation/suipay`, `@mysten-incubation/suipay-buyer`, and `@mysten-incubation/suipay-mcp` npm packages for clients. SuiPay holds the owner's funds onchain in its `spend_account` Move module. A shared `Account<T>` object holds the funds, `SpendPolicy` entries in the account set per-service ceilings, and a spend account grant (`Grant<T>`) lets 1 delegate key spend, with an optional budget, per-payment maximum, and expiry, and, for a policy grant, a list of the policies it can use. Only the owner can pause, resume, or revoke each of the 3 levels.
 
 | **Level** | **Pause and resume** | **Revoke (permanent)** | **What it stops** |
 | --- | --- | --- | --- |
@@ -93,7 +93,7 @@ Pausing is reversible, so it is the right response while you investigate. Revoki
 
 Choose the narrowest level that contains the problem. Pause the grant when 1 agent key misbehaves, the policy when 1 service is the problem, and the account when you do not yet know the cause.
 
-## Safe retries with idempotency keys
+## How do I make retries safe with idempotency keys? {#safe-retries-with-idempotency-keys}
 
 A Sui transaction is atomic: it either fully succeeds or makes no changes other than charging gas. A network failure can still make the outcome unknown, because the transaction might have executed even though the response never arrived. If the agent reacts by building and signing a new payment, and the original also executes, the agent pays twice. Idempotency keys prevent that.
 
@@ -120,7 +120,7 @@ The [proposed x402 `exact` scheme for Sui](/onchain-finance/agentic-payments/x40
 
 Do not expire idempotency keys on a timer. A record deleted while its transaction can still execute is as dangerous as no record. The agent forgets the payment is pending, signs a new one, and the original can still land.
 
-Keep each record until its transaction can no longer execute: the current epoch is past the transaction's `maxEpoch`, plus a margin of at least 1 more epoch. The `exact` scheme requires a successful claim to be kept until at least 1 epoch after `maxEpoch` ends (Settlement deduplication section of [x402 PR #3081](https://github.com/x402-foundation/x402/pull/3081)), and the `@x402/sui` reference implementation explains that extra epoch as margin for a full node that lags behind ([x402 PR #3082](https://github.com/x402-foundation/x402/pull/3082)). Pending records follow the rules in [Confirm that a pending transaction can no longer execute](/onchain-finance/agentic-payments/settlement-verification#when-a-pending-transaction-can-no-longer-execute). After that point you can archive or delete the record.
+Keep each record until its transaction can no longer execute: the current epoch is past the transaction's `maxEpoch`, plus a margin of at least 1 more epoch. The `exact` scheme requires a successful claim to be kept until at least 1 epoch after `maxEpoch` ends (Settlement deduplication section of [x402 PR #3081](https://github.com/x402-foundation/x402/pull/3081)), and the `@x402/sui` reference implementation explains that extra epoch as margin for a full node that lags behind ([x402 PR #3082](https://github.com/x402-foundation/x402/pull/3082), [`types.ts` pinned at `e6b762f`](https://github.com/x402-foundation/x402/blob/e6b762fb0238ef5c2a26a6160cb6fde5d958f0ee/typescript/packages/mechanisms/sui/src/types.ts)). Pending records follow the rules in [Confirm that a pending transaction can no longer execute](/onchain-finance/agentic-payments/settlement-verification#when-a-pending-transaction-can-no-longer-execute). After that point you can archive or delete the record.
 
 Store keys somewhere that survives process restarts and that every agent instance shares. An in-memory store forgets pending payments on restart, and 2 instances with separate stores can each submit a payment for the same operation.
 
