@@ -75,13 +75,13 @@ Any transaction that requires access to `sui::clock::Clock` must go through cons
 
 Transactions that use this workflow must accept it as an immutable reference, not a mutable reference or value. This prevents contention, as transactions that access `sui::clock::Clock` can only read it, so they do not need sequencing relative to each other. Validators refuse to sign transactions that do not meet this requirement. Packages that include entry functions that accept `sui::clock::Clock` by value (`Clock`) or as a mutable reference (`&mut Clock`) fail to publish.
 
-The following functions test `sui::clock::Clock`-dependent code by manually creating a `Clock` object and manipulating its timestamp. This is only possible in test code:
+To test `sui::clock::Clock`-dependent code, read the `Clock` with `sui::clock::borrow` and set its time from a `sui::test_scenario` test. Call `set_clock_timestamp` or `increment_clock_timestamp` on the `TxContextBuilder` that you pass to `begin_with_context` or `next_with_context`. Without either call, each new transaction in the scenario advances the `Clock` by 1 millisecond. `set_clock_timestamp` aborts with `EClockTimestampNotIncreased` if the new timestamp is not later than the current one. The older `sui::clock` test helpers (`create_for_testing`, `share_for_testing`, `increment_for_testing`, `set_for_testing`, and `destroy_for_testing`) are deprecated.
 
-<ImportContent source="crates/sui-framework/packages/sui-framework/sources/clock.move" mode="code" fun="create_for_testing,share_for_testing,increment_for_testing,set_for_testing,destroy_for_testing" noComments />
+<ImportContent source="crates/sui-framework/packages/sui-framework/sources/test/test_scenario.move" mode="code" fun="set_clock_timestamp,increment_clock_timestamp" noComments />
 
-The next example presents a basic test that creates a `Clock` object, increments it, and then checks its value:
+The following test sets the `Clock` to 100, then checks that each later transaction and epoch change advances it by 1 millisecond:
 
-<ImportContent source="crates/sui-framework/packages/sui-framework/tests/clock_tests.move" mode="code" noComments />
+<ImportContent source="crates/sui-framework/packages/sui-framework/tests/clock_tests.move" mode="code" fun="new_transactions_advance_the_clock" noComments />
 
 ## How do I read the time without a `Clock` parameter?
 
