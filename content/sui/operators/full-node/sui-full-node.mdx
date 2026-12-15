@@ -232,7 +232,7 @@ A Sui full node uses the following ports by default:
 
 | Port | Protocol | Service | Expose publicly? |
 |------|----------|---------|------------------|
-| `9000` | TCP | gRPC and JSON-RPC API | Yes (through TLS proxy on port 443) |
+| `9000` | TCP | gRPC API | Yes (through TLS proxy on port 443) |
 | `8084` | UDP | P2P (state sync and peer discovery) | Yes (required for peering) |
 | `9184` | TCP | Prometheus metrics | No (binds to `0.0.0.0` by default; restrict in production) |
 | `1337` | TCP | Admin interface | No (binds to `localhost` by default) |
@@ -657,4 +657,4 @@ For network-specific upgrade instructions, see [Node Updates](/operators/full-no
 | Disk full (7TB+) | Pruning not configured or not active | Apply a [pruning configuration](/operators/data-management/managing-data#pruning) and wait 3 to 5 days for compaction. |
 | `genesis.blob` chain mismatch | Wrong genesis file for target network | Download the correct `genesis.blob` from [sui-genesis](https://github.com/MystenLabs/sui-genesis). See [Genesis](/operators/genesis#how-does-genesisblob-determine-network-identity). |
 | Peer connections rejected | Firewall blocking P2P ports | Open port 8084/UDP (P2P state sync and peer discovery) in your firewall. See [Network ports](#network-ports) for port requirements. |
-| gRPC queries return `NOT_FOUND` for old data | Data pruned beyond retention window | Query the [Archival Service](/develop/accessing-data/archival-store) for historical data, or increase `num-epochs-to-retain` in your pruning config. |
+| gRPC queries return `OUT_OF_RANGE` (`BELOW_EARLIEST_AVAILABLE`) or `NOT_FOUND` for old data | Data pruned beyond retention window | Query the [Archival Service](/develop/accessing-data/archival-store) for historical data, or increase `num-epochs-to-retain` in your pruning config. |

@@ -205,7 +205,7 @@ For checkpoint ingestion, the public `https://checkpoints.mainnet.sui.io` and `h
 
 ### Run config recommendations {#indexer-run-config}
 
-Use the following TOML files, which group pipelines by speed. The slowest pipeline in an instance limits all pipelines in that instance, so each file contains pipelines that run at approximately the same speed.
+Use the following TOML files, which group pipelines by speed. The slowest pipeline in an instance limits all pipelines in that instance, so each file contains pipelines that run at approximately the same speed. The GraphQL RPC server needs only `obj_versions.toml` and `unpruned.toml`; it does not read the tables that `events.toml` and the `tx_*.toml` files write.
 
 You can include an optional `[ingestion]` section in each TOML file to tune checkpoint ingestion. The `min-cohort-boundary` setting controls how the indexer groups pipelines into ingestion cohorts based on their distance from the tip. The default is `25000` checkpoints. A higher value prevents the indexer from fragmenting nearly caught-up pipelines into many small cohorts. You do not need to set this for most deployments.
 
@@ -500,9 +500,9 @@ Scale the number of nodes based on the desired read throughput requirements of y
 ### GraphQL RPC server dependencies
 
 The GraphQL RPC server relies on multiple backend services to fulfill different types of queries:
-- Archival service (`--ledger-grpc-url`) serves checkpoint, object, transaction, and package lookups, and serves every `transactions` and `events` connection through its `ListTransactions` and `ListEvents` APIs. Point it at a `sui-kv-rpc` Archival Service or at a full node with `rpc.enable-indexing: true`.
+- Archival service (`--ledger-grpc-url`) serves checkpoint, object, transaction, and package lookups, and serves every `transactions` and `events` connection through its `ListTransactions` and `ListEvents` APIs. Point it at a `sui-kv-rpc` Archival Service.
 - Consistent store (`--consistent-store-url`) serves live data for queries related to current object and balance ownership.
-- Postgres database (`--database-url`) serves object version history (`obj_versions`), package listings, epoch data, and the other tables in `unpruned.toml`. GraphQL does not read the `events.toml`, `tx_affected_addresses.toml`, `tx_affected_objects.toml`, `tx_calls.toml`, or `tx_kinds.toml` pipelines.
+- Postgres database (`--database-url`) serves object version history (`obj_versions`), checkpoint ranges (`cp_sequence_numbers`), epoch data, protocol configs and feature flags, package listings (`kv_packages`), and Display (`sum_displays`). GraphQL does not read the `events.toml`, `tx_affected_addresses.toml`, `tx_affected_objects.toml`, `tx_calls.toml`, or `tx_kinds.toml` pipelines.
 - Fullnode gRPC (`--fullnode-rpc-url`) powers transaction simulation and execution.
 
 Set the appropriate service URLs in your run command based on the query types your GraphQL RPC server needs to support.

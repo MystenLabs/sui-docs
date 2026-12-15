@@ -273,12 +273,12 @@ batch-write-flow-control = false
 | Option | Default | Description |
 |--------|---------|-------------|
 | `initial-pool-size` | 10 | Channels created at startup. |
-| `min-pool-size` | 1 | Minimum channels. |
+| `min-pool-size` | 4 | Minimum channels. |
 | `max-pool-size` | 200 | Maximum channels. |
-| `min-rpcs-per-channel` | 5 | Load below which the pool scales down. |
-| `max-rpcs-per-channel` | 50 | Load above which the pool scales up. |
-| `max-resize-delta` | 2 | Max channels removed per scale-down. |
-| `downscale-threshold` | 3 | Low-load observations before scaling down. |
+| `min-rpcs-per-channel` | 1 | Peak in-flight requests per channel below which the pool scales down. |
+| `max-rpcs-per-channel` | 25 | Peak in-flight requests per channel above which the pool scales up. |
+| `max-resize-delta` | 2 | Max channels added or removed per resize. |
+| `downscale-threshold` | N/A | **Deprecated** and ignored. Setting it logs a warning. |
 | `maintenance-interval-ms` | 60000 | Time between maintenance cycles. |
 | `refresh-age-ms` | 2700000 | Channel age before refresh (45 min). |
 | `refresh-jitter-ms` | 300000 | Jitter on refresh age (5 min). |
@@ -378,13 +378,13 @@ Run `sui-kv-rpc --config-schema` to print the full JSON Schema with per-field do
 | `bigtable-initial-pool-size` | 40 | Channels created at startup. Defaults to the larger of 40 and `bigtable-min-pool-size`, capped at `bigtable-max-pool-size`. |
 | `bigtable-min-pool-size` | 40 | Fewest channels the pool keeps when load is low. Defaults to 40, or to `bigtable-initial-pool-size` or `bigtable-max-pool-size` if either is lower. |
 | `bigtable-max-pool-size` | 200 | Maximum channels. |
-| `enable-object-at-checkpoint` | `false` | Serve `GetObject` and `BatchGetObjects` requests that set `at_checkpoint` or `max_version`, and serve `ListObjectVersions`. Enable it only after the alpha `kvstore_object_versions_by_checkpoint` and `kvstore_object_tombstones` pipelines are backfilled from genesis. When `false`, these requests return `Unimplemented` with an `ErrorInfo` reason of `NOT_SERVED_HERE`. |
+| `enable-object-at-checkpoint` | `false` | Serve `GetObject` and `BatchGetObjects` requests that set `at_checkpoint` or `max_version`, serve `ListObjectVersions`, and serve the running epoch's `GetEpoch` `system_state`. Enable it only after the alpha `kvstore_object_versions_by_checkpoint` and `kvstore_object_tombstones` pipelines are backfilled from genesis. When `false`, these requests return `Unimplemented` with an `ErrorInfo` reason of `NOT_SERVED_HERE`. |
 | `enable-protocol-configs-v2` | `false` | Serve `GetProtocolConfig`, and the `protocol_config` of `GetEpoch`, from the alpha `kvstore_protocol_configs_v2` pipeline. Enable it only after that pipeline is backfilled from genesis. When `false`, `GetProtocolConfig` returns `Unimplemented`. |
 | `request-bigtable-concurrency` | 50 | Per-request cap on concurrent Bigtable operations. |
 | `ledger-history` | See List API tuning | List API tuning. |
 | `stages` | See Read stages | Read concurrency tuning. |
 
-`sui-kv-rpc` always serves the three List APIs, so the `kvstore_tx_seq_digest`, `kvstore_transaction_dimensions`, and `kvstore_event_dimensions` pipelines must run, and their watermarks bound the served checkpoint. It ignores the `enable-list-apis` and `enable-experimental-query-apis` settings, so config files that still set them keep loading.
+`sui-kv-rpc` always serves the three List APIs, so the `kvstore_tx_seq_digest`, `kvstore_transaction_dimensions`, and `kvstore_event_dimensions` pipelines (with the default `bitmap-schema`) must run, and their watermarks bound the served checkpoint. It ignores the `enable-list-apis` and `enable-experimental-query-apis` settings, so config files that still set them keep loading.
 
 The old positional and flag form (`<INSTANCE_ID>`, `<ADDRESS>`, `--credentials`, `--tls-cert`, and so on) still works, takes precedence over the config file, and logs a deprecation warning. Use the config file.
 

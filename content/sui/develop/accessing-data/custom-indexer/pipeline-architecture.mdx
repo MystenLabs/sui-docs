@@ -350,7 +350,7 @@ let config = SequentialConfig {
 - `ingestion.subscriber_channel_size`: Capacity of the bounded broadcaster-to-processor channel. Defaults to `max(num_cpus / 2, 4)` when `None`. A pipeline that occasionally sees bursts can raise its own capacity, but note that a larger value makes this pipeline appear "less full" to the shared controller, so it triggers throttling later than its peers.
 - `processor_channel_size`: Controls the size of the channel between the processor and the collector. Defaults to `num_cpus / 2`. This channel is also the signal that drives the adaptive concurrency controller.
 - `pipeline_depth`: Controls the size of the channel between the collector and the committer. Defaults to `max(num_cpus / 2, 4)`. Larger values let the collector stay further ahead of a slow committer (absorbing bursts); `1` means one batch can be staged while another is committing.
-- `max_pending_rows`: Limit on how many rows the collector buffers. Overrides the handler's `MAX_PENDING_ROWS`, which defaults to `5000`. Once the limit is reached and the next checkpoint to write has arrived, the collector stops receiving until it cuts a batch, which applies back-pressure to the processor and ingestion. Under back-pressure, this value also limits batch size, so raise it for pipelines with many rows per checkpoint that rely on large batches.
+- `max_pending_rows`: Reorder buffer limit. Overrides the handler's `MAX_PENDING_ROWS`, which defaults to `5000`. Under backpressure, this value also limits batch size, so raise it for pipelines with many rows per checkpoint that rely on large batches.
 
 ## How does a concurrent pipeline work? {#concurrent-pipeline-architecture}
 
