@@ -20,6 +20,10 @@ keywords:
   - joining the validator set
   - leaving the validator set
   - private security fixes
+  - authorities_db
+  - consensus_db
+  - RUST_LOG
+  - journalctl
 sidebar_label: Management
 goal:
   description: >-
@@ -227,11 +231,13 @@ To update metadata, a validator makes a `MoveCall` transaction that interacts wi
 $ sui client call --package 0x3 --module sui_system --function update_validator_name --args 0x5 \"new_validator_name\" --gas-budget 10000
 ```
 
-2. To update the p2p address starting from next epoch to `/ip4/192.168.1.1`, use the Sui Client CLI to call `sui_system::update_validator_next_epoch_p2p_address`:
+2. To update the p2p address starting from next epoch to `/ip4/192.168.1.1/udp/8084`, use the Sui Client CLI to call `sui_system::update_validator_next_epoch_p2p_address`:
 
 ```sh
-$ sui client call --package 0x3 --module sui_system --function update_validator_next_epoch_p2p_address --args 0x5 "[4, 192, 168, 1, 1]" --gas-budget 10000
+$ sui client call --package 0x3 --module sui_system --function update_validator_next_epoch_p2p_address --args 0x5 "/ip4/192.168.1.1/udp/8084" --gas-budget 10000
 ```
+
+The function takes the bytes of a multiaddr string, as in the example. The address must be a multiaddr that starts with `/ip4/<IP>/udp/<PORT>`, `/ip6/<IP>/udp/<PORT>`, or `/dns/<HOST>/udp/<PORT>`. Any other form aborts with `EMetadataInvalidP2pAddr` (5).
 
 See the [full list of metadata update functions](https://github.com/MystenLabs/sui/blob/main/crates/sui-framework/packages/sui-system/sources/sui_system.move#L267-L444).
 
@@ -296,6 +302,8 @@ After `2f + 1` other validators by voting power report a validator, the network 
 
 ### How to join the validator set
 
+To generate your validator keys and metadata, run `sui validator make-validator-info <name> <description> <image-url> <project-url> <host-name> <gas-price>` with an Ed25519 active address. The command writes `protocol.key`, `account.key`, `network.key`, `worker.key`, and `validator.info` to the current directory. `validator.info` holds the public keys, the proof of possession, and the network (`/dns/<host-name>/tcp/8080/http`), p2p (`/dns/<host-name>/udp/8084`), primary, and worker addresses. The proof of possession is your protocol key's signature over an intent message that holds the protocol public key bytes followed by your Sui address. `sui validator become-candidate validator.info` submits the following call for you.
+
 To join the validator set, you need to first sign up as a validator candidate by calling `sui_system::request_add_validator_candidate` with your metadata and initial configs:
 
 ```sh
@@ -325,10 +333,10 @@ There might be instances where urgent security fixes need to roll out before pub
 This release process is different, and you should expect that announcements of the directory for such binaries arrive out of band.
 [View the public key used to verify these binaries](https://sui-private.s3.us-west-2.amazonaws.com/sui_security_release.pem).
 
-A script is also available that downloads all the necessary signed binaries and Docker artifacts incorporating the security fixes.
+The [`download_private.sh`](https://github.com/MystenLabs/sui/blob/main/nre/download_private.sh) script downloads the signed `sui`, `sui-node`, and `sui-tool` binaries for a commit and verifies each signature with `cosign`, which you must install first.
 
 - Usage: `./download_private.sh <commit-sha>`
 
-You can also download and verify specific binaries that might not be included by the above script using the `download_and_verify_private_binary.sh` script.
+You can also download and verify specific binaries that might not be included by the above script using the [`download_and_verify_private_binary.sh`](https://github.com/MystenLabs/sui/blob/main/nre/download_and_verify_private_binary.sh) script.
 
 - Usage: `./download_and_verify_private_binary.sh <commit-sha> <binary-name>`

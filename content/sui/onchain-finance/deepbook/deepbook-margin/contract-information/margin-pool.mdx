@@ -35,7 +35,7 @@ answer: Learn about margin pools and how they enable liquidity for leveraged tra
 
 The `MarginPool` is a shared object that manages liquidity for a specific asset, enabling lenders to supply assets and margin traders to borrow them. Each margin pool tracks supply and borrow positions, accrues interest over time, and enforces risk parameters to maintain system health.
 
-Margin pools use a shares-based accounting system where suppliers receive shares representing their proportion of the total supply. Interest accrues continuously, increasing the value of these shares over time. Borrowers can only borrow from pools that have enabled their specific DeepBook trading pool. The pool's current interest and risk settings, such as `interest_rate`, `max_utilization_rate`, `protocol_spread`, and `min_borrow`, are readable through the pool's read endpoints. The pool emits `DeepbookPoolUpdated` when you enable or disable a DeepBook pool for lending, `InterestParamsUpdated` when you update interest rate parameters, and `MarginPoolConfigUpdated` when you update the margin pool configuration.
+Margin pools use a shares-based accounting system where suppliers receive shares representing their proportion of the total supply. Interest accrues continuously, increasing the value of these shares over time. Borrowers can only borrow from pools that have enabled their specific DeepBook trading pool. The pool's current interest and risk settings, such as `interest_rate`, `max_utilization_rate`, `protocol_spread`, and `min_borrow`, are readable through the pool's read endpoints. The pool emits `MarginPoolCreated` when you create a new margin pool, `DeepbookPoolUpdated` when you enable or disable a DeepBook pool for lending, `InterestParamsUpdated` when you update interest rate parameters, and `MarginPoolConfigUpdated` when you update the margin pool configuration.
 
 ## What is a margin pool?
 
@@ -292,6 +292,12 @@ The system emits this event when it accrues protocol fees from interest payments
 Margin traders do not supply a `SupplierCap`. They borrow through a `MarginManager`, which draws from the margin pool for either the base or the quote asset of a DeepBook pool. Each side borrows from a separate, isolated margin pool, and a `MarginManager` borrows from one margin pool at a time, not both. To borrow with the TypeScript SDK:
 
 1. Deposit collateral into your `MarginManager`.
-2. Call `client.deepbook.marginManager.borrowQuote(managerKey, amount)`. The contract rejects the borrow unless the resulting risk ratio stays at or above the pool's Min Borrow Risk Ratio, so size the borrow from the pool's risk parameters.
+2. Call `client.deepbook.marginManager.borrowQuote(managerKey, amount)`. The contract rejects the borrow unless the resulting risk ratio stays at or above the pool's [min borrow risk ratio](#how-does-the-min-borrow-risk-ratio-differ-from-min_borrow), so size the borrow from the pool's risk parameters.
 3. Place orders through `client.deepbook.poolProxy.placeLimitOrder`, which keeps the borrow and the trade bound to the `MarginManager`.
 4. Call `client.deepbook.marginManager.repayQuote(managerKey, amount)` to repay the debt plus accrued interest. Pass an amount to repay part of the debt, or `undefined` to repay the full outstanding balance.
+
+## How does the min borrow risk ratio differ from `min_borrow`?
+
+The min borrow risk ratio (`minBorrowRiskRatio` in the SDK) is the lowest risk ratio a `MarginManager` can hold after a borrow. It is a different parameter from `min_borrow`, which sets the smallest borrow amount in the margin pool. The `MarginRegistry` stores this threshold per pool, and the margin admin (the `MarginAdminCap` holder) can change it with `update_risk_params`, so read it onchain with `getMinBorrowRiskRatio(poolKey)` instead of hardcoding it. The thresholds always satisfy `liquidationRiskRatio < minBorrowRiskRatio < minWithdrawRiskRatio`.
+
+The risk ratio reflects the value of your collateral relative to your debt. `getMarginManagerState` returns your current risk ratio. It values your collateral and debt through the pool's Pyth oracles, so the ratio moves with prices and drifts down as interest accrues on your debt.

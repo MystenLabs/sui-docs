@@ -52,7 +52,7 @@ This pattern is similar to the [ERC1155](https://eips.ethereum.org/EIPS/eip-1155
 
 ### Asset creation
 
-Each asset is fractionalized into a fixed total supply. When you create an asset, you define its metadata, including name, description, symbol, and icon URL. This metadata is shared across all fractions and stored in the `AssetMetadata<T>` object.
+Each asset is fractionalized into a fixed total supply. When you create an asset, you define its metadata, including name, description, symbol, and icon URL. This metadata applies to all fractions, and the `AssetMetadata<T>` object stores it.
 
 Each fraction is a `TokenizedAsset<T>` with a balance that, across all fractions, adds up to the total supply.
 
@@ -61,7 +61,7 @@ The following table summarizes the objects involved:
 | Object | Role |
 | --- | --- |
 | `AssetCap<T>` | Returned when you create a new asset representation, together with `AssetMetadata<T>`. |
-| `AssetMetadata<T>` | Stores the metadata shared across all fractions: name, description, symbol, and icon URL. |
+| `AssetMetadata<T>` | Stores the metadata common to all fractions: name, description, symbol, and icon URL. |
 | `TokenizedAsset<T>` | A single fraction of the asset, with a balance that counts toward the total supply. |
 
 ### When should a tokenized asset be fungible?
@@ -130,11 +130,11 @@ For full struct and function details, see the [`unlock` source](https://github.c
 
 ### `template` package
 
-The `template` package is an example use case package that enables asset creation through a browser using Rust WebAssembly (WASM). The WASM library modifies the asset constants in the `template` module at publish time, which lets you define a new asset from the browser. The package serves as a starting point whenever a new asset type needs to be represented as a tokenized asset.
+The `template` package is an example use case package that enables asset creation through a browser using Rust WebAssembly (WASM). The `npm run publish-template` script uses the WASM library to edit the template constants and identifiers before it publishes, which lets you define a new asset from the browser without editing the Move source. The package serves as a starting point whenever a new asset type needs to be represented as a tokenized asset.
 
 The package contains 2 modules:
 
 - [`template`](https://github.com/MystenLabs/asset-tokenization/blob/main/move/template/sources/template.move): Defines a new asset by calling `tokenized_asset::new_asset`. Fields such as name, symbol, description, total supply, and burnability are defined as constants that the WASM library can modify at publish time.
 - [`genesis`](https://github.com/MystenLabs/asset-tokenization/blob/main/move/template/sources/genesis.move): A minimal module that includes a One-Time Witness so the sender can claim the publisher.
 
-For more information on WASM bytecode manipulation and how to deploy, see [Deploy a Tokenized Asset](/onchain-finance/tokenized-assets/deploy-tokenized-asset).
+Publish the packages in order: `asset_tokenization` first, then `template`, because the `template` package depends on `asset_tokenization`. For more information on WASM bytecode manipulation and how to deploy, see [Deploy a Tokenized Asset](/onchain-finance/tokenized-assets/deploy-tokenized-asset).

@@ -56,7 +56,7 @@ For a contract-by-contract mapping of OpenZeppelin contracts, such as `ERC20`, `
 | Data storage | The smart contract stores data. | Move objects store data. |
 | Inheritance | Supports multiple inheritance, including polymorphism. | No inheritance and no interfaces. Move supports parametric polymorphism through generics, like `Type<T>`. |
 | Dynamic dispatch | Allowed | Not allowed |
-| Asset or token accessibility | Bound to smart contract. | Anyone can access shared objects. Only the object owner can access owned objects. |
+| Asset or token accessibility | Bound to smart contract. | Any address can use a shared object, subject to Move checks, and consensus assigns its versions. Only the object owner can access address-owned objects. |
 | Access control | Identity or role-based access control through `Ownable` and `AccessControl` contract. | Mostly [capability based access control](https://move-book.com/programmability/capability) through owned objects. Identity or role-based access control is possible. |
 | Contract upgrades | Proxy contract forwards user transactions. | When you upgrade a package, the new version must be [layout-compatible](/develop/publish-upgrade-packages/upgrade#which-changes-are-compatible-with-a-package-upgrade) with the old one. Need to consider versioning shared objects. |
 | Development environment | Hardhat, Foundry | [Move VSCode extension](https://marketplace.visualstudio.com/items?itemName=mysten.move), Sui CLI. |
@@ -72,8 +72,8 @@ For simplicity, you can think of objects as assets or NFTs. Objects have ownersh
 
 There are some nuances to object ownership, but key types include:
 
-- **Address-owned objects:** A single address owns these objects. You can transfer or receive these objects without interacting with a smart contract. For example, currency, NFTs, or tokens gating access to certain functions.
-- **Shared objects:** Publicly accessible objects that anyone can use. Mutating the data stored in these objects typically involves defining rules in the smart contract.
+- **Address-owned objects:** A single address owns these objects. Only the owner can use them, and the sender names the version in the object reference rather than waiting for consensus to assign one. You can transfer or receive these objects without interacting with a smart contract. For example, currency, NFTs, or tokens gating access to certain functions.
+- **Shared objects:** Publicly accessible objects that any address can use, subject to Move checks. Consensus assigns the versions of the shared objects that a transaction uses. Mutating the data stored in these objects typically involves defining rules in the smart contract.
 
 For all types of ownership on Sui, see [Object Ownership](/develop/objects/object-ownership).
 
@@ -129,7 +129,7 @@ See [Building Transactions](/develop/transactions/ptbs/building-ptb) for the ful
 | Topic | Sui | Ethereum |
 |-------|-----|----------|
 | Digital signature algorithm | `Ed25519`, `secp256k1`, `secp256r1`, `ML-DSA-65` | `secp256k1` |
-| Consensus mechanism | DPoS | PoS |
+| Consensus mechanism | Mysticeti (BFT), with voting power from delegated stake | PoS |
 | VM and its languages | MoveVM, Move Lang | EVM, Solidity, Vyper |
 | Chain data structure | Directed acyclic graph (DAG) | Blocks |
 | Common standards (coin, token, NFT, and so on) | Currency Standard, Closed-Loop Token | ERC-20, ERC-721, ERC-1155 |
@@ -149,7 +149,7 @@ See [Building Transactions](/develop/transactions/ptbs/building-ptb) for the ful
 | Network upgrade strategy | Validators vote on protocol flags and framework upgrades, then the network enables them. | EIPs + Hardforking, no onchain mechanism. |
 | IDE | VSCode | Many |
 | Transaction lifecycle | The client submits the transaction to a full node, which forwards it to a validator through Transaction Driver. Validators vote on it, consensus commits it in a block, and every validator executes it against the same ordered state. Low latency. | The network gossips the transaction, verifies it, and adds it to the mempool. Validators select transactions from the mempool. A random validator proposes a block, and the other validators vote on it. After enough blocks pass, the network considers a transaction final. High latency, because finality depends on block height. |
-| Parallel execution vs Ethereum serial execution, fast path | Sui runs transactions in parallel when they can be parallel. | Ethereum runs every transaction sequentially. |
+| Parallel execution vs Ethereum serial execution | Sui runs transactions in parallel when they can be parallel. | Ethereum runs every transaction sequentially. |
 | Storage fees, storage rebates, storage accounts to pay for fees over time | Low, rebates on destroying objects. | High, no rebates. |
 | Contract immutability | Native mutable and immutable support using upgrade capabilities. | Not native, requires auditing the Solidity code deployed. You can discern it from some operation codes. |
 | Contract upgrading | Native, upgrade capability mediated. | Achieved using proxy pattern to delegate calls. Upgrades change where the proxy directs calls. |
@@ -167,3 +167,10 @@ When you build a transaction with `sui client ptb`, the CLI handles gas for you 
 - **Gas price:** If you do not set a price, the CLI fetches the reference gas price from RPC.
 
 You can also use the gas coin as an input inside the PTB, for example `--split-coins gas [1000, 5000, 75000]`.
+
+## How do owned and shared objects affect execution?
+
+Consensus sequences every transaction on Sui before execution, including transactions that use only address-owned objects. Sui has no separate fast path that skips consensus. The difference between the 2 kinds of input is version assignment:
+
+- **Owned or immutable inputs only:** The transaction needs no version assignment. It runs once its referenced versions are available. If 2 transactions use the same version of an address-owned object, only the first in commit order acquires the lock and executes.
+- **Any consensus object input, such as a shared object:** The transaction waits for consensus to assign that object's version.

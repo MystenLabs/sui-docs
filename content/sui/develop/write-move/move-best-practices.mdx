@@ -510,3 +510,18 @@ Move generates `Published.toml` when you publish a package. The file records 1 e
 - Flavor-specific metadata, such as `build-config` (edition and flavor) or an upgrade capability.
 
 The `sui client test-publish` and `sui client test-upgrade` commands publish ephemerally and do not write to `Published.toml`. They record publication information in the file you pass with `--pubfile-path` instead, or in `Pub.<alias>.toml` (where `<alias>` is your active environment alias) if you omit the flag. Do not commit that ephemeral file to source control.
+
+## What is the flavor in `Published.toml`?
+
+Each environment entry in `Published.toml` records a `build-config` with an `edition` and a compiler `flavor`. The Sui CLI currently writes `flavor = "sui"` and `edition = "2024"` on every publish and upgrade, whatever edition your `Move.toml` sets. The flavor selects the syntax and semantic rules the compiler applies: `sui` for Sui packages or `core` for generic Move. The `sui` flavor also turns on the Sui-specific linters. Alongside `build-config`, the Sui package system records `toolchain-version` and `upgrade-capability` in each entry.
+
+```toml
+[published.testnet]
+chain-id = "4c78adac"
+published-at = "0x745a39bd6058ed853de1cef41b976266486dd286db48491a20a6e1df4bce8a34"
+original-id = "0x745a39bd6058ed853de1cef41b976266486dd286db48491a20a6e1df4bce8a34"
+version = 1
+toolchain-version = "1.76.0"
+build-config = { flavor = "sui", edition = "2024" }
+upgrade-capability = "0xb1e66de71201747a0e23c4e6183a7f481e07658836b426cc6449113d0e7f4906"
+```

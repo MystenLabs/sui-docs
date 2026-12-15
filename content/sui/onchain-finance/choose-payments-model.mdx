@@ -211,7 +211,7 @@ For allowlisted stablecoins sent through `balance::send_funds`, the network waiv
 - `gasPayment` is empty and `gasPrice` is 0.
 - The transaction writes no objects, and it consumes or converts all input coins to address balances.
 
-Build the transfer with `SuiGrpcClient`, which detects eligibility during simulation and sets the gas price and budget to 0 for you. Replace `senderAddress`, `recipient`, and `keypair` with your own values:
+Build the transfer with `SuiGrpcClient`, which detects eligibility during simulation and sets the gas price and budget to 0 for you. The example passes the `Balance<T>` argument with `tx.balance()`, which requires `@mysten/sui` 2.13.0 or later. Replace `senderAddress`, `recipient`, and `keypair` with your own values:
 
 ```tsx title='gasless-transfer.ts'
 import { SuiGrpcClient } from '@mysten/sui/grpc';
@@ -272,7 +272,7 @@ Submit dual-signed transactions directly to a full node rather than through the 
 
 ## Gasless stablecoin minimum transfer amounts
 
-On Mainnet, the protocol sets the gasless minimum per token type in base units: each allowlisted stablecoin (USDC, USDSUI, SUI_USDE, USDY, FDUSD, AUSD, and USDB) has a minimum of `10_000` base units. All listed tokens have 6 decimals, so the minimum equals $0.01 of each stablecoin. The check applies to the net amount each recipient receives per token type in the transaction. A transfer below the minimum fails with an error of the form `Gasless transfer of {net_amount} to {recipient} is below minimum {min_amount} for token type {token_type}`.
+On Mainnet, the protocol sets the gasless minimum per token type in base units: each stablecoin on the gasless allowlist has a minimum of `10_000` base units. These tokens all have 6 decimals, so the minimum equals $0.01 of each stablecoin. The check applies to the net amount each recipient receives per token type in the transaction. A transfer below the minimum fails with an error of the form `Gasless transfer of {net_amount} to {recipient} is below minimum {min_amount} for token type {token_type}`.
 
 ## Choose `balance::send_funds` or `coin::send_funds`
 

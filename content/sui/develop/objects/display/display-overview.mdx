@@ -47,15 +47,15 @@ answer: >-
 
 Object Display is a way to render any object on Sui using templating syntax. It renders Sui Move object values into human-readable strings, JSON, or encoded representations. A Display object defines a set of key-value pairs where both keys and values are format strings, that is, template strings into which data from an object is substituted when the object is rendered.
 
-Object Display enables onchain management of offchain representation for a type. In other words, the rules for how an object of that type is presented offchain are defined and managed onchain, in a Display object. You can create fully composable and dynamic NFTs by substituting data for an object into a template string.
+Object Display enables onchain management of offchain representation for a type. In other words, the rules for how an object of that type is presented offchain are defined and managed onchain, in a Display object. You can create fully composable and dynamic NFTs by substituting data for an object into a template string. Each template maps a display property, such as `name`, `description`, or `image_url`, to a format string that references fields on your object using `{field_name}` syntax.
 
-Check out the [interactive preview application](/develop/objects/display/display-preview) to see how you can use Object Display. The application covers the templating language and includes a visual display builder. 
+Check out the [interactive preview application](/develop/objects/display/display-preview) to see how you can use Object Display. The application covers the templating language and includes an interactive preview tool, where you can modify template values and see the rendered output update in real time. 
 
 ## What changed in Display V2?
 
 Object Display V2 is the current Object Display standard. The legacy standard, Display V1, used an event-discovery model. V2 replaces it with a registry-backed model, which means each object type `T` has one deterministic `Display<T>` derived from the global display registry and that type. This makes the display for any type predictable: there is exactly one `Display<T>` for each type, and it comes from the registry.
 
-Use the `sui::display_registry` APIs when creating a display from Move code. For legacy displays, use `migrate_v1_to_v2` only if you are explicitly migrating a V1 display that was not already migrated by the system snapshot.
+Use the `sui::display_registry` APIs when creating a display from Move code. For legacy displays, use `migrate_v1_to_v2` only if you are explicitly migrating a V1 display that has no V2 display yet.
 
 ### What features does Display V2 add?
 
@@ -71,7 +71,7 @@ Display V2 brings a richer templating model, improved rendering pipeline, and be
 
 ## Where can I learn the templating syntax?
 
-[Read more about the templating language and try the visual display builder](/develop/objects/display/display-preview).
+[Read more about the templating language and try the interactive preview tool](/develop/objects/display/display-preview). For the full reference on creating and managing displays programmatically, see [Using Object Display](/develop/objects/display/using-display).
 
 ## Migrate a V1 display to V2
 
@@ -86,3 +86,7 @@ Each type has only one V2 display, so a second migration for the same type abort
 ```move
     let (display, cap) = registry.new_with_publisher<T>(&mut publisher, scenario.ctx());
 ```
+
+## How do you access the display registry?
+
+`DisplayRegistry` is a singleton shared object. The system creates and shares it at the hardcoded ID `0xd` through an end-of-epoch transaction sent from `0x0`, so you never create it yourself. Registry functions such as `migrate_v1_to_v2` take it as a `registry: &mut DisplayRegistry` parameter. To call one, pass the shared object at `0xd` as the registry input of your transaction, the same way you pass other system shared objects such as the `Clock` at `0x6`.

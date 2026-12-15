@@ -43,8 +43,8 @@ If you are new to Sui, start with ["Hello, World!"](/getting-started/onboarding)
 ## How do I run an example?
 
 1. Clone the repository.
-2. Publish the Move package to Testnet.
-3. Run the app by following the setup and run instructions in the repository README.
+2. If the example includes a Move package, publish it to Testnet.
+3. Follow the setup and run instructions in the example's README.
 
 ## Move patterns
 
@@ -79,3 +79,11 @@ The [CTF repository](https://github.com/MystenLabs/CTF) holds capture-the-flag c
 | Lootbox | Why functions that consume `sui::random` must be `entry` rather than `public`. |
 | Merchant using USDC | Passing exact `Coin<T>` amounts to Move functions with `splitCoins`. |
 | Staking with time-accumulation | How time-based access control breaks when the client controls accumulation. |
+
+## Why should functions that use randomness be private `entry`?
+
+The Sui Move linter warns when a `public` function takes `random::Random` or `random::RandomGenerator`. This is the rule the Lootbox challenge teaches. A `public entry` function is still `public`. The `entry` modifier on a `public` function adds no additional permissions or restrictions, and other code can still call it. Declare functions that consume randomness as private `entry` functions instead, as the `basics::random` example does:
+
+<ImportContent source="examples/move/basics/sources/random.move" mode="code" fun="new" />
+
+To learn why, see [Why use non-public `entry` functions?](/sui-stack/on-chain-primitives/randomness-onchain#use-non-public-entry-functions).

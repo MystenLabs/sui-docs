@@ -1,6 +1,6 @@
 ---
 title: Regulated Currencies
-description: "Create regulated currencies on Sui using the Currency Standard's Coin Registry, with support for deny list access control, global pause functionality, compliance tooling integration, and migration from legacy regulated coins."
+description: "Create regulated currencies on Sui using the deny list for access control, with support for global pause functionality, compliance tooling integration, and migration from legacy regulated coins to the Currency Standard's Coin Registry."
 keywords:
   - regulated coin list
   - regulated coins
@@ -13,6 +13,12 @@ keywords:
   - how to create token
   - SUI token standards
   - coin registry
+  - global pause
+  - DenyCapV2
+  - CurrencyInitializer
+  - RegulatedState
+  - migration from legacy regulated coins
+  - DenyList
 goal:
   description: >-
     Reader can create regulated currencies on Sui using the Coin Registry system
@@ -213,7 +219,7 @@ If your legacy coin still uses the original `DenyCap`, migrate it to `DenyCapV2`
 
 :::info
 
-`MigratedKey`, `ComplianceCap`, `migrate_to_compliance_cap`, and `make_compliance_regulated` are available on Devnet only and are not yet on Testnet or Mainnet.
+`MigratedKey`, `ComplianceCap`, `migrate_to_compliance_cap`, and `make_compliance_regulated` are available on Devnet and Testnet but not yet on Mainnet.
 
 :::
 
@@ -238,4 +244,38 @@ Before you migrate, consider these points:
 - After migration, the framework ignores the legacy deny list for `T`. Any denied address that you leave out of `frozen_addresses` becomes unrestricted unless you freeze it in the same transaction.
 - About 500 addresses fit in one call. If you have more, pause `T` first.
 
-On Devnet, `make_regulated` is deprecated for new currencies. Call `make_compliance_regulated` on the `CurrencyInitializer<T>` instead. It takes the same `allow_global_pause` flag and returns a `ComplianceCap<T>` rather than a `DenyCapV2<T>`.
+## Create a currency with `make_compliance_regulated`
+
+On Devnet and Testnet, the framework deprecates `make_regulated` in favor of `make_compliance_regulated`. Call it on the `CurrencyInitializer<T>` before `finalize()`, the same way you call `make_regulated`. It takes the same `allow_global_pause` flag, but it returns a `ComplianceCap<T>` instead of a `DenyCapV2<T>`:
+
+```move
+public fun make_compliance_regulated<T>(
+    init: &mut CurrencyInitializer<T>,
+    allow_global_pause: bool,
+    ctx: &mut TxContext,
+): ComplianceCap<T> {
+```
+
+For example, `init.make_compliance_regulated(true, ctx)` creates a currency that allows global pause. The function aborts with `EDenyCapAlreadyCreated` if the currency is already regulated. To move an existing regulated currency to a `ComplianceCap`, call `coin_registry::migrate_to_compliance_cap` with its `DenyCapV2<T>`. If the currency still uses the original `DenyCap`, call `coin::migrate_regulated_currency_to_v2` first.
+
+## What is the `FreezeList`?
+
+`FreezeList` is a shared system object from the `sui::coin_regulation` module, with the object ID `0xcf`. It exists on Devnet and Testnet but not yet on Mainnet. Only genesis or `change_epoch` transactions create it, so you cannot create your own. Pass it as the `freeze_list` argument of `migrate_to_compliance_cap`.
+
+## How do I pause a regulated currency?
+
+If you created the currency with `allow_global_pause` set to `true`, the `DenyCapV2` bearer controls the pause through 2 functions in the `sui::coin` module:
+
+- `deny_list_v2_enable_global_pause` pauses the currency.
+- `deny_list_v2_disable_global_pause` lifts the pause.
+
+Both functions take the shared `DenyList` (`&mut DenyList`), the `&mut DenyCapV2<T>`, and `&mut TxContext`.
+
+The pause and the unpause take effect at different times:
+
+- **Enable:** All addresses immediately lose the ability to use coins of that type as transaction inputs. At the start of the next epoch, no address can receive them.
+- **Disable:** All addresses immediately regain the ability to use the coins as inputs. Receiving stays paused until the start of the next epoch.
+
+Both calls abort with `EGlobalPauseNotAllowed` if the `DenyCapV2` does not allow global pause. The global pause does not change per-address deny list entries or the result of the contains functions.
+
+After you migrate to a `ComplianceCap` (Devnet and Testnet), the `deny_list_v2_*` pause functions abort with `ECoinTypeMigrated`. Use `coin_regulation::enable_global_pause` and `coin_regulation::disable_global_pause` with the `FreezeList` and your `ComplianceCap<T>` instead.

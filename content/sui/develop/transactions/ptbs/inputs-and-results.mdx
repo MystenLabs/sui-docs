@@ -98,7 +98,7 @@ Each transaction command produces an array of values. The array can be empty. Th
 
 - `Publish`: Returns a single `sui::package::UpgradeCap`. Module bytes and dependency IDs are embedded in the command structure; they are not `Argument` values. After the package is staged, `init` functions run for each module in order.
 
-- `Upgrade`: Takes exactly one `Argument`: a `sui::package::UpgradeTicket` (by value). Returns a single `sui::package::UpgradeReceipt`. Module bytes and dependency IDs are embedded in the command, not supplied as `Argument` values. Calls `init` only for modules the upgrade adds (protocol 130 and later); modules that already existed do not run `init` again.
+- `Upgrade`: Takes exactly one `Argument`: a `sui::package::UpgradeTicket` (by value). Returns a single `sui::package::UpgradeReceipt`. Module bytes and dependency IDs are embedded in the command, not supplied as `Argument` values. On protocol version 130 and later, it calls `init` only for modules the upgrade adds; modules that already existed do not run `init` again.
 
 - `TransferObjects` and `MergeCoins` produce an empty result vector.
 
@@ -146,7 +146,7 @@ public fun equip_sword(self: &mut Hero, sword: Sword) {
 }
 ```
 
-Combine the creation of `Hero`, a `Sword`, and attaching the sword to the hero in a single transaction using TypeScript. Each `tx.moveCall` adds a `MoveCall` command and returns its result, which you can pass as an argument to later commands, and `tx.pure.u64(10)` supplies a pure input as a `u64`. The address `0x123` is a placeholder; replace it with the address of the package where you published the `hero` module.
+The following TypeScript example creates a `Hero` and a `Sword` and attaches the sword to the hero in a single transaction. Each `tx.moveCall` adds a `MoveCall` command and returns its result, which you can pass as an argument to later commands, and `tx.pure.u64(10)` supplies a pure input as a `u64`. The address `0x123` is a placeholder; replace it with the address of the package where you published the `hero` module.
 
 ```ts
 const tx = new Transaction();
@@ -187,3 +187,7 @@ Keep the following in mind when you add the transfer step:
 - Results from `tx.moveCall` are `TransactionArgument` references, so the same `character` result that the equip call receives also goes to `tx.transferObjects`.
 - `tx.pure.address(playerAddress)` supplies the recipient as a pure `address` input. `transferObjects` also accepts a plain address string as the recipient, so `tx.transferObjects([hero], recipientAddress)` works too.
 - All commands run in order. If any command fails, the entire transaction reverts, so the player never receives a partially built object.
+
+## How do I get an owned object's version and digest?
+
+The `ObjectID`, `SequenceNumber`, and `ObjectDigest` together form the object reference of the object's current version. To get them, read the object from the network and take its reference. The Sui Client PTB CLI does this for you: when you pass an object ID, it fetches the object, computes its reference, and uses `ObjectArg::ImmOrOwnedObject` when the object is address-owned or immutable. If another transaction changes the object before yours executes, the version you supplied is no longer available and you receive an error stating that the transaction needs to be rebuilt.

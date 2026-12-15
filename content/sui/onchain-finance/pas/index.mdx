@@ -44,7 +44,17 @@ When a holder initiates a transfer, the system creates a Request. That Request m
 
 ## How PAS differs from closed-loop tokens
 
-PAS supports a unified account model in which Accounts hold permissioned assets and are subject to the rules defined by the associated Policy, making discoverability almost free. It also uses derived objects for policy and account discovery, and PTB templates for "automated" client-side policy resolution.
+In PAS, each address has a single Account that holds all of that address's permissioned balances. PAS derives Account and Policy addresses with derived objects, so wallets and SDKs can compute them without an indexer. PAS also uses PTB templates for "automated" client-side policy resolution.
+
+## How does PAS derive Account and Policy addresses?
+
+A derived object has a deterministic address that the `sui::derived_object` module computes from a parent object's ID and a key. The `derive_address` function hashes the parent address together with the key. Any client that knows the parent ID and the key computes the same address without reading chain state:
+
+<ImportContent source="crates/sui-framework/packages/sui-framework/sources/derived_object.move" mode="code" fun="derive_address" noComments />
+
+PAS uses its shared `Namespace` object as the parent. An `Account` derives from the key `AccountKey(owner)`, and a `Policy<Balance<C>>` derives from `PolicyKey<Balance<C>>`, so a client that knows the `Namespace` ID and the owner address or currency type can compute either address. See [Namespace](/onchain-finance/pas/pas-architecture#namespace).
+
+Each parent-key combination maps to one object. A second claim of the same combination aborts with `EObjectAlreadyExists` until `derived_object::release` removes the claim. After creation, a derived object operates independently of its parent, and the parent only records which derived addresses are claimed. For more, see [Derived Objects](/develop/objects/derived-objects).
 
 import DocCardList from '@theme/DocCardList';
 

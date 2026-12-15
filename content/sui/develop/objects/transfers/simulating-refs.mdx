@@ -204,3 +204,13 @@ const EWrongBorrow: u64 = 0;
 /// An attempt to swap the `Referent.value` with another object of the same type.
 const EWrongValue: u64 = 1;
 ```
+
+## Can you reuse a PTB result in several commands?
+
+You can pass the same result, such as `asset`, to more than one command without cloning it. When `use_asset` takes `&Asset`, the command borrows `asset` immutably, and the value stays available for later commands. Because `return_asset` takes `Asset` by value and `Asset` does not have `copy`, that command moves `asset` out of the result.
+
+The borrowing rules still apply:
+
+- A command cannot take or mutably borrow a value while an immutable borrow of it is active.
+- A mutable borrow requires unique usage.
+- Once a command takes a value, no later command can use it. The transaction fails with an `ArgumentWithoutValue` command argument error.

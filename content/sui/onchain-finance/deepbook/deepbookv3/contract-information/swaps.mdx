@@ -42,7 +42,7 @@ answer: Use DeepBookV3 to execute token swaps.
 
 ## How do I swap tokens through DeepBook?
 
-DeepBook provides a swap-like interface commonly seen in automatic market makers (AMMs). Unlike the order functions, you can call `swap_exact_amount` without a `BalanceManager`. You call it directly with `Coin` objects instead. The direction of the swap determines which input must be zero:
+DeepBook provides a swap-like interface commonly seen in automatic market makers (AMMs). Unlike the order functions, you can call `swap_exact_quantity` without a `BalanceManager`. You call it directly with `Coin` objects instead. The direction of the swap determines which input must be zero:
 
 | Direction | `base_in` | `quote_in` |
 | --- | --- | --- |
@@ -51,7 +51,7 @@ DeepBook provides a swap-like interface commonly seen in automatic market makers
 
 Some `deep_in` amount is required to pay for trading fees. You can overestimate this amount, because the call returns the unused DEEP tokens at the end.
 
-You can use the `get_amount_out` endpoint to simulate a swap. The function returns the exact amount of DEEP tokens that the swap requires.
+To simulate a swap, call `get_quote_quantity_out` or `get_base_quantity_out`. Each returns the base quantity out, the quote quantity out, and the amount of DEEP the swap requires.
 
 ## Which swap function should I use?
 
@@ -116,7 +116,7 @@ The following is the `swap_exact_quote_for_base` function from `pool.move`:
 <details>
 <summary>Swap exact quantity</summary>
 
-This function is what the previous two functions call with `coin::zero()` set for the third coin. Users can call this directly for base → quote or quote → base as long as base or quote have a zero value.
+This function is what the previous two functions call with `coin::zero()` set for the unused input coin. Users can call this directly for base → quote or quote → base as long as base or quote have a zero value: for a base → quote swap, `base_in` is positive and `quote_in` is zero; for a quote → base swap, `quote_in` is positive and `base_in` is zero.
 
 The following is the `swap_exact_quantity` function from `pool.move`:
 

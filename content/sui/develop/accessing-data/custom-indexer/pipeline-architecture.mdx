@@ -345,7 +345,7 @@ let config = SequentialConfig {
 ```
 
 - `min_batch_rows` and `max_batch_delay_ms`: With the default `min_batch_rows` of 0, pending rows are written as soon as the committer has room. Raise `min_batch_rows` for stores that prefer fewer, larger writes; rows then wait until that many are pending, or until the oldest has waited `max_batch_delay_ms`.
-- `write_concurrency`: A field of the `CommitterConfig` struct that both pipeline types share. Not applicable to sequential pipelines (always single-threaded writes).
+- `write_concurrency`: A field of the `CommitterConfig` struct that both pipeline types share. It does not apply to sequential pipelines, which always use single-threaded writes. You can omit it from `SequentialConfig` and let `..Default::default()` fill it in.
 - `fanout`: By default, processor concurrency is adaptive: it starts at 1 and scales up to the number of CPUs based on downstream channel pressure. The controller monitors the fill fraction of the processor-to-collector channel and adjusts concurrency using a dead band between 60% and 85% fill. You can override this with fixed concurrency (`ConcurrencyConfig::Fixed`) or customize the adaptive bounds (`ConcurrencyConfig::Adaptive`). The default max of `num_cpus` is for CPU-bound processors. If your processor performs IO (for example, fetching data from an external service), you might want a higher max. The adaptive controller also exposes a `dead_band` parameter to override the fill-fraction thresholds, but the defaults should work well for most workloads.
 - `ingestion.subscriber_channel_size`: Capacity of the bounded broadcaster-to-processor channel. Defaults to `max(num_cpus / 2, 4)` when `None`. A pipeline that occasionally sees bursts can raise its own capacity, but note that a larger value makes this pipeline appear "less full" to the shared controller, so it triggers throttling later than its peers.
 - `processor_channel_size`: Controls the size of the channel between the processor and the collector. Defaults to `num_cpus / 2`. This channel is also the signal that drives the adaptive concurrency controller.
@@ -451,7 +451,7 @@ The `Pruner` operates in the range between the current `pruner_hi` and the safe 
 
 ### Handler abstraction
 
-The `Handler` is where you implement your indexing business logic. This follows a callback pattern: you implement the trait methods, and the framework calls them at the appropriate pipeline stage. The framework calls three key methods:
+The `Handler` is where you implement your indexing business logic. This follows a callback pattern: you implement the trait methods, and the framework calls them at the appropriate pipeline stage. The framework calls three key methods. The following simplified sketch follows the Postgres-specific `Handler` trait; in the framework's concurrent `Handler` trait, the connection type depends on the store you use:
 
 ```rust
 trait Processor {
@@ -467,6 +467,8 @@ trait Handler {
     async fn prune(&self, from: u64, to: u64, &mut Connection) -> Result<usize>;
 }
 ```
+
+In this sketch, `commit` is an associated function without `&self`, as in the Postgres-specific `Handler` trait. The framework's concurrent `Handler` trait declares both `commit` and `prune` as methods that take `&self`. See [`Handler` commit and prune signatures](#handler-commit-and-prune-signatures) for both forms.
 
 :::important
 
@@ -666,3 +668,9 @@ Tuning guidelines:
 - **`max_chunk_size`:** Larger values faster pruning, but longer database transactions.
 - **`prune_concurrency`:** Do not exceed database connection limits.
 - **`delay_ms`:** Increase for safety, decrease for aggressive storage optimization.
+
+## `Handler` commit and prune signatures
+
+The framework's concurrent `Handler` trait declares both `commit` and `prune` as methods that take `&self`. Each receives the connection as `&mut <Self::Store as Store>::Connection<'a>`, so the connection type depends on the store you use, and each returns `anyhow::Result<usize>`. `prune` is optional and defaults to returning `Ok(0)`, which prunes nothing.
+
+The Postgres-specific `Handler` trait differs. Its `commit` is an associated function without `&self`, declared as `async fn commit<'a>(values: &[Self::Value], conn: &mut Connection<'a>)`. Its `prune` takes `&self`. Both use the concrete Postgres `Connection` type. A blanket implementation adapts any type that implements the Postgres `Handler` trait to the framework's concurrent `Handler` trait.

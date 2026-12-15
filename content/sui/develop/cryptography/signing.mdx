@@ -324,3 +324,14 @@ The last argument of the Secp256k1 and Secp256r1 verify and ecrecover functions 
 Pass the value that matches how the signer hashed the message. For example, Ethereum signatures use the Keccak256 hash of the message, so you pass `0` when you recover an Ethereum signer.
 
 Any other value is rejected. The `secp256k1_verify` and `secp256r1_verify` functions return `false`, and the `secp256k1_ecrecover` and `secp256r1_ecrecover` functions abort with `EFailToRecoverPubKey` (error code `0`). The `sui::ecdsa_k1` and `sui::ecdsa_r1` modules name these values `KECCAK256` and `SHA256`, but the constants are private, so pass the literal `0` or `1` from your own module.
+
+## How do BLS verify functions handle invalid inputs?
+
+The `bls12381_min_sig_verify` and `bls12381_min_pk_verify` functions take no hash function identifier. They return `false` instead of aborting when the signature does not verify against the message and public key, when the signature bytes fail to decode, or when the public key is the point at infinity or outside the prime-order subgroup.
+
+Both functions accept compressed and uncompressed encodings:
+
+- `bls12381_min_sig_verify`: public key of 96 or 192 bytes, signature of 48 or 96 bytes
+- `bls12381_min_pk_verify`: public key of 48 or 96 bytes, signature of 96 or 192 bytes
+
+Because one valid public key has more than one accepted encoding, do not use the raw `public_key` bytes as a unique identity, for example by hashing or comparing them. Require one length or convert the key to a canonical encoding first.

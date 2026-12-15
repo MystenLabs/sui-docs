@@ -279,7 +279,7 @@ To release an owned derived object:
 2. Call `release` with `&mut` access to the parent's `UID` and the derived `UID`.
 3. Optionally, call `claim` with the same parent and key to create a new object at the same ID.
 
-Transaction effects report the released object as deleted. When you claim the same key again and create a new object, the effects report that same ID as created. Because of this, release and reclaim let you recycle a derived ID instead of retiring it permanently. Dynamic fields of the released `UID`, objects sent to its address, and its address balances persist, and they become reachable again after you claim the address again.
+Transaction effects report the released object as deleted. When you claim the same key again and create a new object, the effects report that same ID as created. Because of this, release and reclaim let you recycle a derived ID instead of retiring it permanently. Dynamic fields of the released `UID`, objects sent to its address, and its address balances persist, and they become reachable again after you claim the address again. Between release and re-claim, no `UID` exists for the address, and only `claim` can create one, because `object::new_uid_from_hash` is package-private to the Sui framework.
 
 `release` aborts in the following cases:
 
@@ -287,3 +287,14 @@ Transaction effects report the released object as deleted. When you claim the sa
 - You pass a `UID` that did not come from `claim`, such as a regular `UID` from `ctx.new()`. The call aborts with `EObjectNotClaimed`.
 - You release the same address twice. The call aborts with `EObjectNotClaimed`.
 - The derived object is shared. The call aborts with `ESharedObjectRelease`, so you cannot release a shared derived object.
+
+## What are the function signatures in the `derived_object` module?
+
+The key type `K` in `derive_address`, `claim`, and `exists` must have the `copy`, `drop`, and `store` abilities:
+
+- `derive_address<K: copy + drop + store>(parent: ID, key: K): address`: Takes the parent `ID` and returns the derived `address`. Call `.to_id()` on the result when you need an `ID`.
+- `claim<K: copy + drop + store>(parent: &mut UID, key: K): UID`: Takes a mutable reference to the parent's `UID` and returns the claimed `UID` for the new object's `id` field.
+- `exists<K: copy + drop + store>(parent: &UID, key: K): bool`: Takes an immutable reference to the parent's `UID` and returns whether the key is claimed.
+- `release(parent: &mut UID, id: UID)`: Takes a mutable reference to the parent's `UID` and the derived `UID`, deletes the derived `UID`, and removes its claimed marker so that the key can be claimed again. It takes no key, so `K` does not apply.
+
+For example, the framework tests call `derived_object::derive_address(registry.id.to_inner(), key)` and `derived_object::claim(&mut registry.id, key)`.
