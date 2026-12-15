@@ -145,7 +145,7 @@ The JSON-RPC `unsafe_*` builder methods do not have a one-to-one replacement on 
 
 ### No implicit archival fallback in full node gRPC
 
-JSON-RPC sometimes resolved requests for older data through fallback paths that were transparent to the caller. Full node gRPC does not do this. A full node serves only the data within its retention window. For a checkpoint or object version older than that window, `LedgerService` returns `OutOfRange` with reason `BELOW_EARLIEST_AVAILABLE`. For a transaction digest it has pruned, it returns `NotFound`, the same as for a digest that never existed.
+JSON-RPC sometimes resolved requests for older data through fallback paths that were transparent to the caller. Full node gRPC does not do this. A full node serves only the data within its retention window. For a checkpoint or object version older than that window, `LedgerService` returns `OutOfRange` with reason `BELOW_EARLIEST_AVAILABLE`. For a lookup by digest (`GetTransaction`, `BatchGetTransactions`, or `GetCheckpoint` by digest), it returns `OutOfRange` with reason `BELOW_EARLIEST_AVAILABLE` when it still knows the digest's checkpoint and that checkpoint is below its floor. When it no longer knows the digest, it returns `NotFound`, the same as for a digest that never existed.
 
 The 3 interfaces differ in how they reach pruned history:
 
@@ -210,7 +210,7 @@ JSON-RPC object queries supported `MatchAll`, `MatchAny`, and `MatchNone` filter
 
 ### Why does my migrated query return no historical data? {#retention-windows}
 
-A full node retains a configurable window of recent data and prunes older history. In gRPC, your application sees this as `OutOfRange` errors with reason `BELOW_EARLIEST_AVAILABLE`, or as `NotFound` for lookups by digest (see [How do I tell pruned data from missing data in gRPC?](#pruned-versus-missing)). For long-running queries, replays, or audits, plan to fall back to the [Archival Service](/develop/accessing-data/archival-store) for data outside the full node's retention.
+A full node retains a configurable window of recent data and prunes older history. In gRPC, your application sees this as `OutOfRange` errors with reason `BELOW_EARLIEST_AVAILABLE`, or as `NotFound` for lookups by a digest the node no longer knows (see [How do I tell pruned data from missing data in gRPC?](#pruned-versus-missing)). For long-running queries, replays, or audits, plan to fall back to the [Archival Service](/develop/accessing-data/archival-store) for data outside the full node's retention.
 
 #### How do I tell pruned data from missing data in gRPC? {#pruned-versus-missing}
 
