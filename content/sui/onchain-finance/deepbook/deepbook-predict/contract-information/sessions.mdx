@@ -174,7 +174,7 @@ The way the contract applies those bounds has 4 consequences:
 
 - **Absolute expiry:** `authorize_session` reads the `Clock` at execution time and stores `timestamp_ms + duration_ms`, so a queued or retried transaction still gets its full duration rather than a window measured from when you built it.
 - **Strict expiry:** The grant is dead at its expiration timestamp. The wrapper asserts `now < expires_at_ms`, not `now <= expires_at_ms`. A grant whose expiry equals the current timestamp is already unusable.
-- **Re-authorization:** Calling `authorize_session` again for an address that already holds a grant overwrites its expiration in place and consumes no additional slot, which is the intended way to extend a running session.
+- **Re-authorization:** Calling `authorize_session` again for an address that already holds a grant overwrites its expiration in place, keeps any [builder approval](#queued-wrappers) the session holds, and consumes no additional slot, which is the intended way to extend a running session.
 - **Permanent data slot:** Once the first grant attaches `SessionsData` to an account, the slot stays attached even after the map empties.
 
 ### The transaction result cannot confirm a revocation {#revocation-is-silent}
@@ -348,7 +348,7 @@ From Sessions protocol version 4, `place_limit_order` and `place_market_order` a
 	noComments
 />
 
-`admin_allow_pool` adds a DeepBook pool ID and aborts inside `vec_set` if the pool is already listed. `admin_disallow_pool` removes one and aborts with `EPoolNotAllowed` if it is not listed. Both require the executing package version to be at or above the watermark, and they emit `SessionPoolAllowed` and `SessionPoolDisallowed`. `allowed_pools` returns the list in the order the admin added the pools. The list is empty until the first `admin_allow_pool`, and an empty list allows no pool. The Testnet list holds 7 pools, and the Mainnet list holds the 25 spot pools offered for session trading. The admin can change the list at any time, so read it live with `allowed_pools`.
+`admin_allow_pool` adds a DeepBook pool ID and aborts inside `vec_set` if the pool is already listed. That abort comes from `vec_set` itself, not from a named `session_config` error. `admin_disallow_pool` removes one and aborts with `EPoolNotAllowed` if it is not listed. Both require the executing package version to be at or above the watermark, and they emit `SessionPoolAllowed` and `SessionPoolDisallowed`. `allowed_pools` returns the list in the order the admin added the pools. The list is empty until the first `admin_allow_pool`, and an empty list allows no pool. The Testnet list holds 7 pools, and the Mainnet list holds the 25 spot pools offered for session trading. The admin can change the list at any time, so read it live with `allowed_pools`.
 
 The DeepBook admin-cap owner must authorize `DeepbookCoreAccountApp` in the supplied DeepBook registry before spot order placement works, separately from the `SessionsApp` authorization these wrappers already require. Both DeepBook registries authorize it, Testnet's `0x7c256edbda983a2cd6f946655f4bf3f00a41043993781f8674a7046e8c0e11d1` and Mainnet's `0xaf16199a2dff736e9f07a845f23c5da6df6f756eddb631aed9d24a93efc4549d`, so the spot wrappers execute on both networks. They run only through a Sessions package that compiles version 4, because each network's `SessionsConfig` watermark is 4.
 
