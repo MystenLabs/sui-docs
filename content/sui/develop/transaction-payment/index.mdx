@@ -284,8 +284,10 @@ Set `gasPrice` (in MIST) to at least the current reference gas price (RGP). Vali
 `ValidDuring` is a variant of a transaction's `TransactionExpiration` setting. Transactions that pay gas from an address balance use it for replay protection. It carries these fields, shown as the Rust name with the TypeScript name in parentheses:
 
 - `min_epoch` (`minEpoch`) and `max_epoch` (`maxEpoch`): Optional epoch bounds.
-- `min_timestamp` (`minTimestamp`) and `max_timestamp` (`maxTimestamp`): Optional time bounds, in Unix seconds, inclusive.
+- `min_timestamp` (`minTimestamp`) and `max_timestamp` (`maxTimestamp`): Optional time bounds, in Unix seconds, inclusive. Only Devnet accepts them.
 - `chain`: The chain identifier of the network the transaction targets, which prevents cross-chain replay.
 - `nonce`: A `u32` value that differentiates otherwise identical transactions.
 
-When the gas payment is empty (address balance gas) and you have not set an expiration, the SDK sets one for you when you build with a connected client. It covers the current and next epoch and uses a random nonce. The expiration is `ValidDuring`, or `Validity` when the full node that resolves the transaction also names its [allowed proposers](/develop/transactions/soft-bundles#what-are-allowed-proposers). When you build offline, set it yourself with `tx.setExpiration()`.
+A `Validity` expiration has the same fields plus `allowed_proposers` (`allowedProposers`), an optional set of [allowed proposers](/develop/transactions/soft-bundles#what-are-allowed-proposers).
+
+When the gas payment is empty (address balance gas) and you have not set an expiration, building with a connected client sets one for you: the full node that resolves the transaction sets it during simulation, or the SDK sets it if the node did not. It covers the current and next epoch and uses a random nonce. A full node running Sui v1.86 or later sets `Validity` with its allowed proposers when it can name them. Otherwise the expiration is `ValidDuring`. When you build offline, set it yourself with `tx.setExpiration()`.
