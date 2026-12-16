@@ -364,7 +364,6 @@ export default {
           'onchain-finance/payment-kit',
           'onchain-finance/stripe-stablecoin-payments',
           'onchain-finance/payment-intents',
-          'onchain-finance/agent-payments',
           'onchain-finance/funding-wallets',
         ],
       },
@@ -376,6 +375,18 @@ export default {
           'onchain-finance/allowances/allowances-overview',
           'onchain-finance/allowances/using-allowances',
           'onchain-finance/allowances/allowances-faq',
+        ],
+      },
+      {
+        type: 'category',
+        label: 'Agentic Payments',
+        link: { type: 'doc', id: 'onchain-finance/agentic-payments/index' },
+        items: [
+          'onchain-finance/agentic-payments/x402-on-sui',
+          'onchain-finance/agentic-payments/agent-wallets',
+          'onchain-finance/agentic-payments/agent-payments',
+          'onchain-finance/agentic-payments/settlement-verification',
+          'onchain-finance/agentic-payments/production-hardening',
         ],
       },
       {
