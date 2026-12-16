@@ -61,7 +61,7 @@ These values ship with the node binary. You do not set them in `fullnode.yaml`, 
 Node releases that still included the JSON-RPC server accepted `name-service-package-address`, `name-service-registry-id`, and `name-service-reverse-registry-id` in `fullnode.yaml`. A current node ignores these fields. If your configuration file still contains them, remove them to avoid confusion:
 
 1. Open your node's YAML configuration file. The default file is `fullnode.yaml`.
-1. Remove any `name-service-*` fields from the top level of the file.
+1. Remove the `name-service-package-address:`, `name-service-registry-id:`, and `name-service-reverse-registry-id:` keys from the top level of the file.
 1. Save the file.
 1. Restart the full node process. For how to start the node, see [Running a full node](/operators/full-node/sui-full-node#running-a-full-node).
 
@@ -80,4 +80,4 @@ For complete details on configuring a Sui Full Node, see [Run a Sui Full Node](/
 
 ## Is name resolution available over JSON-RPC?
 
-Current full nodes do not run a JSON-RPC server. The full node JSON-RPC service no longer exists, so a node does not expose name resolution over JSON-RPC. Name lookups go through the gRPC `NameService` methods `/sui.rpc.v2.NameService/LookupName` and `/sui.rpc.v2.NameService/ReverseLookupName`. Rust clients that used the JSON-RPC client in `sui-sdk` can switch to the [`sui-rust-sdk`](https://github.com/MystenLabs/sui-rust-sdk) crate, which talks to Sui over gRPC and GraphQL.
+Current full node releases do not run a JSON-RPC server. Only earlier node releases include the full node JSON-RPC service, so a current node does not expose name resolution over JSON-RPC. Name lookups go through the gRPC `NameService` methods `/sui.rpc.v2.NameService/LookupName` and `/sui.rpc.v2.NameService/ReverseLookupName`. Rust clients that used the JSON-RPC client in `sui-sdk` can switch to the [`sui-rust-sdk`](https://github.com/MystenLabs/sui-rust-sdk) crate, which talks to Sui over gRPC and GraphQL.
