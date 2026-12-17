@@ -50,8 +50,8 @@ questions:
   - Why does tx.claimSettled abort on DeepBook Predict?
   - How do I quote what an all-in budget buys on DeepBook Predict?
 answer: >-
-  Both networks run Predict protocol version 5, where every trade is a queued
-  order. Call `read.planMint` to quote an order and turn a slippage in cents per
+  Mainnet runs Predict protocol version 5 and Testnet version 6, and on both
+  every trade is a queued order. Call `read.planMint` to quote an order and turn a slippage in cents per
   contract into its limits, build it with `tx.enqueuePlan`, read the record ID
   with `decode.enqueue`, and follow it with `read.waitForOutcome`. A filled mint
   is an Open record in the market's queue, which `read.planSell` and
@@ -59,13 +59,13 @@ answer: >-
   builders `tx.mint`, `tx.mintAmount`, `tx.mintCost`, and `tx.redeem` are
   deprecated and abort on both networks, and so does `tx.claimSettled`, because
   protocol version 5 retires the settled redeem it builds.
-last_verified: 2026-11-06
-verified_against: '@mysten/deepbook-v3 2.7.0 (ts-sdks 26f6fdfa) and 2.8.0 (ts-sdks 82a8cdb6); predict protocol version 5 on both networks at deepbookv3 046ffd1e (Mainnet after its Version 5 cutover), where quote_mint_for_account charges no builder fee and redeem_settled aborts; queued-order examples at MystenLabs/sui 856527de type-checked against @mysten/deepbook-v3 2.11.0 (strike selection reads each market''s own entry band)'
+last_verified: 2026-12-10
+verified_against: '@mysten/deepbook-v3 2.7.0 (ts-sdks 26f6fdfa) and 2.8.0 (ts-sdks 82a8cdb6); predict protocol version 5 on Mainnet at deepbookv3 046ffd1e (after its Version 5 cutover) and version 6 on Testnet at deepbookv3 53d2ebbe (watermark 6 read 2026-12-10), where quote_mint_for_account charges no builder fee and redeem_settled aborts; queued-order examples at MystenLabs/sui 856527de type-checked against @mysten/deepbook-v3 2.11.0 (strike selection reads each market''s own entry band)'
 ---
 
 The position functions in the DeepBook Predict SDK place and follow queued orders, quote a mint, list the positions an account holds, and decode the receipt of each trade. [Predict](/onchain-finance/deepbook/deepbook-predict/contract-information/predict) explains the mechanics that these builders wrap.
 
-Both networks run Predict protocol version 5, where every trade is a queued order, so use the functions under [Queued orders](#queued-orders). Mainnet needs version 2.13.0 or later, as [DeepBook Predict SDK](/onchain-finance/deepbook/deepbook-predict-sdk#client) explains. `read.executionMode()` confirms which path a network is on.
+Mainnet runs Predict protocol version 5 and Testnet version 6, and on both every trade is a queued order, so use the functions under [Queued orders](#queued-orders). Mainnet needs version 2.13.0 or later and Testnet version 3.2.0 or later, as [DeepBook Predict SDK](/onchain-finance/deepbook/deepbook-predict-sdk#client) explains. `read.executionMode()` confirms which path a network is on.
 
 Every function is a member of `client.predict`, which [DeepBook Predict SDK](/onchain-finance/deepbook/deepbook-predict-sdk#client) shows how to register. Each builder and quote that targets a market takes the market as a [market descriptor](/onchain-finance/deepbook/deepbook-predict-sdk/markets): an object that names the market by its `underlying`, `expiryMs`, and optional `marketId`, plus the strike, as a binary or range position, where the call needs one. The function then reads the chain to resolve the market object and caches it per client, so those functions are asynchronous. The SDK takes and returns amounts as decimal USDC values and converts them to 6-decimal base units; see [Units](/onchain-finance/deepbook/deepbook-predict-sdk#units).
 

@@ -17,8 +17,8 @@ keywords:
   - oracle freshness
   - svi_decimals
   - set_block_scholes_svi_decimals
-last_verified: 2026-11-17
-verified_against: deepbook-predict-mainnet 7b169bde; deepbook-predict-testnet 4d752fb8; deepbookv3 046ffd1e (predict protocol version 5, propbook protocol version 2, and deepbook_predict_math version 2); Testnet SVI store decimals re-read 2026-11-12 at 18, and Mainnet's re-read 2026-11-17 at 18 after its Version 5 cutover; both ProtocolConfig objects read 2026-10-13; Mainnet block_scholes_svi_freshness_ms read after its cutover, and both networks' freshness windows re-read after Mainnet's reopen
+last_verified: 2026-12-10
+verified_against: deepbook-predict-mainnet 7b169bde; deepbook-predict-testnet 4d752fb8; deepbookv3 046ffd1e (predict protocol version 5, propbook protocol version 2, and deepbook_predict_math version 2); Testnet ETH PythFeed, Block Scholes stores, registry bindings, and SVI decimals read 2026-12-10; Testnet SVI store decimals re-read 2026-11-12 at 18, and Mainnet's re-read 2026-11-17 at 18 after its Version 5 cutover; both ProtocolConfig objects read 2026-10-13; Mainnet block_scholes_svi_freshness_ms read after its cutover, and both networks' freshness windows re-read after Mainnet's reopen
 goal:
   description: >-
     Reader can resolve the canonical Propbook oracle objects for an underlying,
@@ -51,7 +51,7 @@ answer: >-
 
 DeepBook Predict declares no oracle object of its own. Oracle data lives in the separate `propbook` package, which publishes an `OracleRegistry` plus one shared object per feed, and Predict reads those objects by reference at call time. The feeds come from 2 providers: Pyth supplies spot prices, and Block Scholes, a data vendor, supplies spot, forward, and stochastic volatility inspired (SVI) surface values. Every priced call therefore takes concrete oracle objects as arguments, and Predict checks each one against the registry's current canonical binding before it prices anything.
 
-The Mainnet and Testnet deployments run the same package sources, so everything on this page holds on both networks; only the object IDs differ. The IDs below come from each network's deployment manifest and match `getConfig(network).underlyings.BTC` in `@mysten/deepbook-v3/predict`. Resolve them from the registry at runtime rather than caching them, because rebinding an underlying changes which object is canonical.
+The Mainnet and Testnet deployments run the same package sources, so everything on this page holds on both networks; only the object IDs differ. The BTC IDs below come from each network's deployment manifest and match `getConfig(network).underlyings.BTC` in `@mysten/deepbook-v3/predict`. Testnet also runs ETH, which was registered after the deployment, so its IDs come from the Testnet `OracleRegistry` and match `getConfig('testnet').underlyings.ETH`. Resolve them from the registry at runtime rather than caching them, because rebinding an underlying changes which object is canonical.
 
 | **Object** | **Mainnet** | **Testnet** |
 | --- | --- | --- |
@@ -59,8 +59,11 @@ The Mainnet and Testnet deployments run the same package sources, so everything 
 | BTC `PythFeed` | `0x4c5d2b4c8238f04b7687c3a8df915b69c50d5f4d291fc49aea44bdb6b52e1a20` | `0x8ef99c3d14e57612d09a67bcc9b5bff568a80992df6beca2bfcd922973192faa` |
 | BTC `BlockScholesValueStore` | `0xe83f843b15ae63045b2cea445fb8ea7ad85c5fc2a05f66db122a511e1f2c67bc` | `0x1e5142471311505a7428b072230c9ffe8a747b3b9392720e39246af4aea08216` |
 | BTC `BlockScholesSVIStore` | `0xfdd447be39d847747caf18ecf3355031bb33979c472581f1a5481375d3748bfb` | `0x0f1cbefd1dd2ba08ae700a7067c32e0718edf926fa18cea80bd231c02d509ece` |
+| ETH `PythFeed` | None | `0x0fecc87531e32a221c8c7f7876661374918de0fd0eca610f1ca996246537bca4` |
+| ETH `BlockScholesValueStore` | None | `0x0bdf3bde174059bbfc8c3f182d4313e801f4d4c63c0cde85aac5e00a56d6d0ba` |
+| ETH `BlockScholesSVIStore` | None | `0x4caa9167f0d4e7fe1053bfbf8aca791edea8bfabafbaaab75824054910cdb31c` |
 
-BTC is `propbook_underlying_id` `1` on both networks. The underlying ID is the first of the 3 keys that `OracleRegistry` binds feeds by, as [The oracle registry](#the-oracle-registry) describes. For any other underlying, resolve its feed objects through the lookups in [Discover the canonical objects](#discover-the-canonical-objects). The full package and object tables are on [Contract Information](/onchain-finance/deepbook/deepbook-predict/contract-information).
+BTC is `propbook_underlying_id` `1` on both networks, and ETH is `propbook_underlying_id` `2` on Testnet, read from Pyth Lazer feed `2` and the Block Scholes base asset `ETH`. The underlying ID is the first of the 3 keys that `OracleRegistry` binds feeds by, as [The oracle registry](#the-oracle-registry) describes. For any other underlying, resolve its feed objects through the lookups in [Discover the canonical objects](#discover-the-canonical-objects). The full package and object tables are on [Contract Information](/onchain-finance/deepbook/deepbook-predict/contract-information).
 
 ## Oracle objects
 
