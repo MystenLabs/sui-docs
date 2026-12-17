@@ -4,15 +4,26 @@
  * JSON-RPC over Streamable HTTP with search_docs {query} and get_document {url}.
  * No auth (public docs).
  */
-import { Bm25Retriever } from "@mystenlabs/docs-assistant/index/retrieve";
 import type { Passage } from "@mystenlabs/docs-assistant/index/chunk";
+import type { Bm25Retriever } from "@mystenlabs/docs-assistant/index/retrieve";
 import indexPassages from "../src/sui-index.json";
 
 const PROTOCOL = "2024-11-05";
 const SERVER = { name: "sui-docs", version: "0.1.0" };
 
-const passages = indexPassages as unknown as Passage[];
-const bm25 = passages.length ? new Bm25Retriever(passages) : null;
+// docs-assistant is ESM-only; this CommonJS-bundled function loads it via
+// dynamic import() (a static import would throw ERR_REQUIRE_ESM).
+let IDX: Promise<{ passages: Passage[]; bm25: Bm25Retriever | null }> | null = null;
+function index() {
+  if (!IDX) {
+    IDX = (async () => {
+      const { Bm25Retriever } = await import("@mystenlabs/docs-assistant/index/retrieve");
+      const passages = indexPassages as unknown as Passage[];
+      return { passages, bm25: passages.length ? new Bm25Retriever(passages) : null };
+    })();
+  }
+  return IDX;
+}
 
 const TOOLS = [
   { name: "search_docs", description: "Search the Sui documentation and return matching passages with their source URLs.", inputSchema: { type: "object", properties: { query: { type: "string", description: "What to search for" } }, required: ["query"] } },
@@ -21,6 +32,7 @@ const TOOLS = [
 const text = (s: string) => ({ content: [{ type: "text", text: s }] });
 
 async function callTool(name: string, args: any) {
+  const { passages, bm25 } = await index();
   if (!bm25) return { ...text("The Sui index is not available right now."), isError: true };
   if (name === "search_docs") {
     const hits = await bm25.search(String(args?.query || ""), 8);
