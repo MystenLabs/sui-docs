@@ -58,7 +58,7 @@ To interact with your tokenized asset, first publish the [asset tokenization](/o
 To deploy a tokenized asset:
 
 1. [Clone the reference repository and install the setup dependencies](#get-the-framework).
-2. Initialize the Sui Client CLI.
+2. [Initialize the Sui Client CLI](#initialize-the-sui-client-cli).
 3. [Publish the `asset_tokenization` package](#publishing-packages) and store its package ID and registry ID in your `.env` file.
 4. Publish the `template` package and store its package ID, asset metadata ID, asset cap ID, and Publisher ID in your `.env` file.
 5. [Use the TypeScript setup scripts](#typescript-commands) to interact with your tokenized asset.
@@ -248,7 +248,7 @@ const bytesToPublish = wasm.serialize(JSON.stringify(compiledModule));
  
 The `updateConstant` method takes 4 arguments:
  
-- `idx`: The index of the constant in the constant pool, sequential starting from 0.
+- `idx`: The index of the constant in the constant pool, sequential starting from 0. In this example, the indices follow the order in which the `template` module declares the constants, from `TOTAL_SUPPLY` at 0 to `BURNABLE` at 5.
 - `value`: The updated value for the constant.
 - `expectedValue`: The current value of the constant, used to reduce the risk of accidentally updating the wrong constant.
 - `expectedType`: The current type of the constant, for the same reason.
@@ -277,7 +277,7 @@ const tx = new Transaction();
 ...
 ```
  
-The `modules` array contains 2 elements: the edited template module and the genesis module. The `packageId` is the address where you deployed the `asset_tokenization` package.
+The `tx.setGasBudget(100000000)` call fixes the gas budget at 0.1 SUI. The call is optional: if you omit it, the TypeScript SDK simulates the transaction and sets the budget for you, just as the CLI no longer requires `--gas-budget`. The `modules` array contains 2 elements: the edited template module and the genesis module. The `packageId` is the address where you deployed the `asset_tokenization` package.
  
 ## How do I interact with my tokenized asset? {#typescript-commands}
  
