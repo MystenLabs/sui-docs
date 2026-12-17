@@ -120,6 +120,8 @@ Enoki's `prepareSponsoredTransaction` sets this up for you, and the `@mysten-inc
 
 Your server can relay transactions, but it should not hold the keys that control player assets. In a sponsored flow, the player signs the transaction bytes and your server adds the sponsor signature and submits. For actions the game server performs on its own authority, such as settling a match or minting a reward, sign with a server key that holds the relevant capability object. Use `ParallelTransactionExecutor` to send many of those at once. It manages a pool of gas coins, or gas from an address balance, and orders transactions that share objects.
 
+Choose by who signs and how the transactions relate: use `SerialTransactionExecutor` when one server key sends transactions in sequence, `ParallelTransactionExecutor` when one server key sends many transactions at once, and your own [per-player queue](#serialize-owned-objects) for sponsored player transactions.
+
 ### Show results immediately and reconcile {#optimistic-ui}
 
 Update the game screen as soon as the player acts, then confirm with the transaction result. If the transaction fails, reload the object from the network and reset the screen. Solitaire does this with `handleFailedTransaction`, which refetches the `Game` object after an invalid move.
