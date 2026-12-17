@@ -99,7 +99,7 @@ const config = {
   clientModules: [
     require.resolve("./src/client/pushfeedback-toc.js"),
     require.resolve("./src/client/webmcp.js"),
-    require.resolve("./src/client/kapa-sidebar.js"),
+    require.resolve("./src/client/ask-sui-ai.js"),
   ],
   plugins: [
     function llmsTxtDirectivePlugin() {
@@ -358,25 +358,6 @@ const config = {
 
   scripts: [
     //{ src: "./src/js/tabs-md.js", defer: true },
-    {
-      src: "https://widget.kapa.ai/kapa-widget.bundle.js",
-      "data-website-id": "b05d8d86-0b10-4eb2-acfe-e9012d75d9db",
-      "data-project-name": "Sui Knowledge",
-      "data-project-color": "#298DFF",
-      "data-button-hide": "true",
-      "data-view-mode": "sidebar",
-      "data-modal-title": "Ask Sui AI",
-      "data-modal-ask-ai-input-placeholder": "Ask me anything about Sui!",
-      "data-modal-example-questions":"How do I deploy to Sui?,What is Mysticeti?,What are object ownership types for Sui Move?,What are programmable transaction blocks (PTBs)?",
-      "data-modal-overlay-hidden": "true",
-      "data-modal-lock-scroll": "false",
-      "data-modal-image": "/img/logo.svg",
-      "data-mcp-enabled": "true",
-      "data-mcp-server-url": "https://sui.mcp.kapa.ai",
-      "data-mcp-button-text": "Use Sui MCP Server",
-      "data-chat-disclaimer": "**New:** Install [Sui Agent Skills](https://docs.sui.io/skills) to supercharge your AI coding agent with Sui expertise.",
-      async: true,
-    },
   ],
   stylesheets: [
     {

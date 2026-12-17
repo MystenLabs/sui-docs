@@ -122,8 +122,8 @@ function SearchLauncher() {
 
 function KapaButton() {
   const handleClick = () => {
-    if (typeof window !== "undefined" && window.Kapa) {
-      window.Kapa.open();
+    if (typeof window !== "undefined" && window.DocsAssistant) {
+      window.DocsAssistant.open();
     }
   };
 
@@ -131,7 +131,7 @@ function KapaButton() {
     <button
       type="button"
       onClick={handleClick}
-      className="kapa-trigger-btn flex items-center gap-2.5 cursor-pointer bg-white text-gray-900 font-semibold text-base px-5 py-2.5 rounded-full border border-gray-200 hover:bg-gray-50 transition-colors"
+      className="ask-ai-trigger-btn flex items-center gap-2.5 cursor-pointer bg-white text-gray-900 font-semibold text-base px-5 py-2.5 rounded-full border border-gray-200 hover:bg-gray-50 transition-colors"
     >
       <img src="/img/logo.svg" alt="" width="23" height="23" />
       <span className="hidden min-[1400px]:inline">Ask Sui AI</span>

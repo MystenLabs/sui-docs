@@ -222,8 +222,8 @@ export default function MultiIndexSearchModal({
             className="w-full flex items-center gap-3 px-4 py-3.5 mb-3 rounded-xl bg-gradient-to-r from-[#298DFF] to-[#1B6FD1] text-white border-none cursor-pointer transition-all hover:shadow-lg hover:shadow-blue-500/20 active:scale-[0.99]"
             onClick={() => {
               onClose();
-              if (typeof window !== "undefined" && window.Kapa) {
-                setTimeout(() => window.Kapa.open(query || undefined), 100);
+              if (typeof window !== "undefined" && window.DocsAssistant) {
+                setTimeout(() => window.DocsAssistant.open(query || undefined), 100);
               }
             }}
           >

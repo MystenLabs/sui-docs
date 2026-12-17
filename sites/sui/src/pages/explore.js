@@ -173,7 +173,7 @@ const agentActions = [
     // link away in the secondary row.
     label: "Connect over MCP",
     detail: "Streamable HTTP endpoint. Works in any MCP client.",
-    command: "https://sui.mcp.kapa.ai",
+    command: "https://docs.sui.io/api/mcp",
     event: "mcp",
   },
 ];
