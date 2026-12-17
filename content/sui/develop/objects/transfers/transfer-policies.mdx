@@ -231,7 +231,7 @@ module examples::time_rule {
         request: &mut TransferRequest<T>,
         clock: &Clock
     ) {
-        let config: &Config = policy::get_rule(Rule {}, policy)
+        let config: &Config = policy::get_rule(Rule {}, policy);
         assert!(clock::timestamp_ms(clock) >= config.start_time, ETooSoon);
         policy::add_receipt(Rule {}, request)
     }
@@ -372,5 +372,7 @@ public fun unset<T>(policy: &mut TransferPolicy<T>, cap: &TransferPolicyCap<T>) 
 ## Who calls `confirm_request`?
 
 The buyer calls `confirm_request`. A kiosk `purchase` returns the item together with a `TransferRequest`. In the same transaction, the buyer calls the actionable function of every rule to collect receipts, then passes the `TransferPolicy` and the request to `0x2::transfer_policy::confirm_request`. `TransferRequest` is a hot potato, so the transaction fails unless `confirm_request` consumes it.
+
+### Why does `confirm_request` abort?
 
 `confirm_request` aborts with `EPolicyNotSatisfied` when the number of receipts does not match the policy's rules, and with `EIllegalRule` when a receipt belongs to a rule that the policy does not contain.
