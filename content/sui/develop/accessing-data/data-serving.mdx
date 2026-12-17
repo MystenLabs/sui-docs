@@ -89,7 +89,7 @@ You can use the following SDKs to interact with data on Sui.
 
 ## When to use GraphQL or gRPC
 
-Choose the RPC interface based on the client you are building and the data access pattern you need. GraphQL offers the broadest query surface and can combine data from multiple sources in one request. gRPC offers strongly typed generated clients, lower protocol overhead, and streaming subscriptions.
+Choose the RPC interface based on the client you are building and the data access pattern you need. GraphQL offers the broadest query surface and can combine data from multiple sources in one request. gRPC offers strongly typed generated clients, lower protocol overhead, and streaming subscriptions. gRPC defines its requests and responses as protobuf (Protocol Buffers) messages, and the generated clients expose those messages as typed structures in your language.
 
 | Dimension | Prefer GraphQL RPC | Prefer gRPC API |
 | -------- | ------------------ | --------------- |
@@ -101,13 +101,13 @@ Choose the RPC interface based on the client you are building and the data acces
 
 A good default is GraphQL for frontends, tools, and flexible query workloads, and gRPC for backend systems, indexers, streaming, and performance-sensitive typed clients. You can use both interfaces in one application when different components have different requirements.
 
-To apply the table as rules, check these conditions in order and use the first one that matches:
+To apply the table as rules, check these conditions in order and stop at the first one that matches:
 
 - If you need streaming, use gRPC. GraphQL subscriptions are not yet available for use.
 - If you need historical data beyond a full node's retention, use GraphQL with Archival configured by the operator, or query an Archival Service gRPC endpoint directly.
 - If you need flexible, nested, or filtered queries that combine transactions, objects, events, balances, and checkpoints in one request, use GraphQL.
 - If you need generated typed clients, low-latency point lookups, or protobuf-based workflows, use gRPC.
-- Otherwise, use GraphQL for frontends, tools, and flexible query workloads, and gRPC for backend systems, indexers, streaming, and performance-sensitive typed clients.
+- Otherwise, choose by client type: use GraphQL for frontends, dashboards, developer tools, and scripts, and use gRPC for backends, indexers, and exchanges.
 
 Refer to the following articles outlining general differences between gRPC and GraphQL. Validate the accuracy and authenticity of the differences using your own experiments.
 
