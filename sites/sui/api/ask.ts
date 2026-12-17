@@ -1,16 +1,15 @@
 /**
- * Ask Sui AI — the @mystenlabs/docs-assistant pipeline on Vercel.
- *
- * Sui's index is large (framework reference + supplementary, ~16k passages), so
- * it is built out-of-band and served from Vercel Blob rather than inlined. This
- * function fetches it from SUI_INDEX_URL once per warm instance, builds the
- * retriever, and answers; per-IP rate limits and a token spend cap use Upstash.
+ * Ask Sui AI — the real @mystenlabs/docs-assistant pipeline on Vercel. BM25
+ * retrieval over the committed Sui index (src/sui-index.json, built out-of-band
+ * and refreshed by rebuilding + committing), query translation, the composed
+ * house style, and the real claim-check, wrapped with per-IP rate limits and a
+ * combined token spend cap (Upstash).
  *
  *   POST /api/ask  { "question": string, "history"?: string[], "page"?: string }
  *   -> { answer, citations: [{url,title,quote}], uncertain }
  *
- * Env: ANTHROPIC_API_KEY (required); SUI_INDEX_URL (the public Blob URL of the
- * built index); UPSTASH_REDIS_REST_URL/_TOKEN (limits); ASSISTANT_* (optional).
+ * Env: ANTHROPIC_API_KEY (required); UPSTASH_REDIS_REST_URL/_TOKEN (limits);
+ * ASSISTANT_MODEL, ASSISTANT_TRANSLATE_MODEL, ASSISTANT_* caps (optional).
  */
 import { Redis } from "@upstash/redis";
 import { Ratelimit } from "@upstash/ratelimit";
@@ -20,10 +19,10 @@ import { AnthropicModel } from "@mystenlabs/docs-assistant/model";
 import { isSupplementary } from "@mystenlabs/docs-assistant/context";
 import { loadConfig } from "@mystenlabs/docs-assistant/config";
 import type { Passage } from "@mystenlabs/docs-assistant/index/chunk";
+import indexPassages from "../src/sui-index.json";
 
 export const maxDuration = 60;
 
-const INDEX_URL = process.env.SUI_INDEX_URL || "";
 const MONTHLY_CAP = Number(process.env.ASSISTANT_MONTHLY_TOKEN_CAP || 30_000_000);
 const DAILY_CAP = Number(process.env.ASSISTANT_DAILY_TOKEN_CAP || 3_000_000);
 
@@ -34,34 +33,26 @@ const perDay = redis && new Ratelimit({ redis, prefix: "rl:sui:d", limiter: Rate
 const month = () => new Date().toISOString().slice(0, 7);
 const day = () => new Date().toISOString().slice(0, 10);
 
-// The index comes from Blob; fetch and build the deps once per warm instance.
-let depsPromise: Promise<AnswerDeps | null> | null = null;
-function getDeps(): Promise<AnswerDeps | null> {
-  if (!depsPromise) {
-    depsPromise = (async () => {
-      if (!INDEX_URL) return null;
-      let passages: Passage[] = [];
-      try {
-        const r = await fetch(INDEX_URL);
-        if (!r.ok) return null;
-        const d: any = await r.json();
-        passages = (Array.isArray(d) ? d : d.passages) || [];
-      } catch { return null; }
-      if (!passages.length) return null;
-      const extra = passages.filter(isSupplementary);
-      const supplementary = extra.length ? new Bm25Retriever(extra) : undefined;
-      const docs = extra.length ? passages.filter((p) => !isSupplementary(p)) : passages;
-      const bm25 = new Bm25Retriever(docs);
-      const config = loadConfig();
-      const model = new AnthropicModel({ model: config.model, effort: config.answerEffort, fallbacks: config.fallbacks });
-      const translator = config.translate ? new AnthropicModel({ model: config.translateModel, fallbacks: false }) : undefined;
-      return {
-        retriever: bm25, model, topK: config.topK, maxOutputTokens: config.maxOutputTokens,
-        maxDroppedShare: config.maxDroppedShare, translator, lexical: bm25, supplementary,
-      };
-    })();
+// Retrievers need no API key, so build them at cold start; defer the models
+// (which construct the SDK) until a request has passed the key check.
+const config = loadConfig();
+const passages = indexPassages as unknown as Passage[];
+const extra = passages.filter(isSupplementary);
+const supplementary = extra.length ? new Bm25Retriever(extra) : undefined;
+const docs = extra.length ? passages.filter((p) => !isSupplementary(p)) : passages;
+const bm25 = new Bm25Retriever(docs);
+
+let DEPS: AnswerDeps | null = null;
+function deps(): AnswerDeps {
+  if (!DEPS) {
+    const model = new AnthropicModel({ model: config.model, effort: config.answerEffort, fallbacks: config.fallbacks });
+    const translator = config.translate ? new AnthropicModel({ model: config.translateModel, fallbacks: false }) : undefined;
+    DEPS = {
+      retriever: bm25, model, topK: config.topK, maxOutputTokens: config.maxOutputTokens,
+      maxDroppedShare: config.maxDroppedShare, translator, lexical: bm25, supplementary,
+    };
   }
-  return depsPromise;
+  return DEPS;
 }
 
 export default async function handler(req: any, res: any) {
@@ -71,6 +62,7 @@ export default async function handler(req: any, res: any) {
   if (question.length > 1000) return res.status(400).json({ error: "question too long" });
   const ip = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() || "0.0.0.0";
 
+  // Rate limit — soft (fail open on a store hiccup).
   if (perMinute && perDay) {
     try {
       const [m, d] = await Promise.all([perMinute.limit(ip), perDay.limit(ip)]);
@@ -80,6 +72,7 @@ export default async function handler(req: any, res: any) {
       }
     } catch { /* fail open */ }
   }
+  // Spend cap — hard, fail closed.
   if (redis) {
     try {
       const [m, d] = await redis.mget<(number | null)[]>(`tokens:${month()}`, `tokens:${day()}`);
@@ -88,16 +81,13 @@ export default async function handler(req: any, res: any) {
   }
   if (!process.env.ANTHROPIC_API_KEY) return res.status(503).json({ error: "assistant not configured" });
 
-  const deps = await getDeps();
-  if (!deps) return res.status(503).json({ error: "index unavailable" });
-
   const history = Array.isArray(req.body?.history)
     ? req.body.history.filter((x: any) => typeof x === "string").slice(-6).map((content: string) => ({ role: "user" as const, content }))
     : undefined;
 
   let result;
   try {
-    result = await answer({ question, site: "sui", history, page: req.body?.page }, deps);
+    result = await answer({ question, site: "sui", history, page: req.body?.page }, deps());
   } catch (err: any) {
     return res.status(502).json({ error: "answer failed", detail: String(err?.message || err).slice(0, 200) });
   }

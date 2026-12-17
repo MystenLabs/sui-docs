@@ -1,32 +1,18 @@
 /**
  * MCP endpoint for the Sui docs, backed by @mystenlabs/docs-assistant's BM25
- * retriever over the Blob-hosted index. Speaks MCP's JSON-RPC over Streamable
- * HTTP with search_docs {query} and get_document {url}. No auth (public docs).
- * Reads the index from SUI_INDEX_URL (Vercel Blob) once per warm instance.
+ * retriever over the committed Sui index (src/sui-index.json). Speaks MCP's
+ * JSON-RPC over Streamable HTTP with search_docs {query} and get_document {url}.
+ * No auth (public docs).
  */
 import { Bm25Retriever } from "@mystenlabs/docs-assistant/index/retrieve";
 import type { Passage } from "@mystenlabs/docs-assistant/index/chunk";
+import indexPassages from "../src/sui-index.json";
 
 const PROTOCOL = "2024-11-05";
 const SERVER = { name: "sui-docs", version: "0.1.0" };
-const INDEX_URL = process.env.SUI_INDEX_URL || "";
 
-let loaded: Promise<{ passages: Passage[]; bm25: Bm25Retriever | null }> | null = null;
-function index() {
-  if (!loaded) {
-    loaded = (async () => {
-      if (!INDEX_URL) return { passages: [], bm25: null };
-      try {
-        const r = await fetch(INDEX_URL);
-        if (!r.ok) return { passages: [], bm25: null };
-        const d: any = await r.json();
-        const passages: Passage[] = (Array.isArray(d) ? d : d.passages) || [];
-        return { passages, bm25: passages.length ? new Bm25Retriever(passages) : null };
-      } catch { return { passages: [], bm25: null }; }
-    })();
-  }
-  return loaded;
-}
+const passages = indexPassages as unknown as Passage[];
+const bm25 = passages.length ? new Bm25Retriever(passages) : null;
 
 const TOOLS = [
   { name: "search_docs", description: "Search the Sui documentation and return matching passages with their source URLs.", inputSchema: { type: "object", properties: { query: { type: "string", description: "What to search for" } }, required: ["query"] } },
@@ -35,7 +21,6 @@ const TOOLS = [
 const text = (s: string) => ({ content: [{ type: "text", text: s }] });
 
 async function callTool(name: string, args: any) {
-  const { passages, bm25 } = await index();
   if (!bm25) return { ...text("The Sui index is not available right now."), isError: true };
   if (name === "search_docs") {
     const hits = await bm25.search(String(args?.query || ""), 8);
