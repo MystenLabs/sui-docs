@@ -747,3 +747,24 @@ The `make_immutable` function takes the `UpgradeCap` by value, discards its `pac
 <ImportContent source="crates/sui-framework/packages/sui-framework/sources/package.move" mode="code" fun="make_immutable" noComments />
 
 The function returns no value and emits no event, so no receipt exists to inspect afterward. To observe the change, check the transaction effects, which list the `UpgradeCap` among the deleted objects. Because no `UpgradeCap` remains, nobody can call `authorize_upgrade` for the package again. If you need an event for monitoring, emit one from your own code in the same transaction.
+
+## What is the upgrade digest?
+
+The upgrade digest is the SHA256 digest of the bytecode and transitive dependencies that the upgrade uses. When you authorize an upgrade, the `UpgradeTicket` records this digest along with the package ID and upgrade policy. During the upgrade, the digest computed for the package you submit must match the digest in the ticket. If the 2 values differ, the upgrade fails with `Digest in upgrade ticket and computed digest disagree`. This check ensures that the code you publish is exactly the code that you authorized.
+
+## How `Published.toml` stores publication data
+
+Move generates `Published.toml` in your package directory and records 1 publication for each environment, keyed by environment name. Commit this file to source control. A publication looks like this:
+
+```toml
+[published.testnet]
+chain-id = "4c78adac"
+published-at = "0x745a39bd6058ed853de1cef41b976266486dd286db48491a20a6e1df4bce8a34"
+original-id = "0x745a39bd6058ed853de1cef41b976266486dd286db48491a20a6e1df4bce8a34"
+version = 1
+toolchain-version = "1.76.0"
+build-config = { flavor = "sui", edition = "2024" }
+upgrade-capability = "0xb1e66de71201747a0e23c4e6183a7f481e07658836b426cc6449113d0e7f4906"
+```
+
+If you omit `--upgrade-capability`, `sui client upgrade` reads `upgrade-capability` from this file. If the file has no publication or no upgrade capability, the command fails and asks you to pass `-c <UPGRADE_CAP>`. A `Published.toml` address takes precedence over a legacy `Move.lock` or manifest `published-at` address. `sui client test-upgrade` does not write to `Published.toml`.
