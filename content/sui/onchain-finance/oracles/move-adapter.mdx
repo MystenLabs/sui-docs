@@ -105,7 +105,7 @@ Move module code cannot catch an abort, so a fallback inside the module cannot w
 2. Test the primary's freshness without aborting; if it is fresh, use it.
 3. If the primary is stale, call the checked reader on the fallback, which aborts if the fallback is stale too.
 
-A consumer gets a fresh price or a clear abort (a stale checked read aborts in `pyth::check_price_is_fresh` with `E_STALE_PRICE_UPDATE`, code `3`), never a silently stale one, and the defined behavior when both feeds are stale is to pause, not guess.
+A consumer gets a fresh price or a clear abort (a stale checked read aborts inside Pyth's checked reader), never a silently stale one, and the defined behavior when both feeds are stale is to pause, not guess.
 
 `price_or_fallback` implements these three steps:
 
@@ -141,3 +141,18 @@ sui move test
 The `Price` type and the guards name no provider, so a second provider's reader is an additive function, such as `price_from_<provider>`, that returns the same `Price` and reuses the same guards. Consumers never change. If the provider's read function does not reject stale prices, the reader applies `assert_fresh` itself where the Pyth reader relies on `get_price_no_older_than`.
 
 With the read behind a safe interface, the remaining work is deciding what each consumer additionally requires, and how to keep push feeds fresh: [Oracle safety for high-stakes consumers](/onchain-finance/oracles/oracle-safety).
+
+## How the freshness tests set the clock
+
+`clock_at` takes an absolute time in seconds, creates a test `Clock`, and sets it to that time in milliseconds:
+
+```move
+fun clock_at(secs: u64): clock::Clock {
+    let mut ctx = tx_context::dummy();
+    let mut c = clock::create_for_testing(&mut ctx);
+    clock::set_for_testing(&mut c, secs * 1000);
+    c
+}
+```
+
+`is_fresh` divides the clock's `timestamp_ms` by 1000 to get the current time in seconds. It then takes the absolute difference from the price's `timestamp` and treats the price as fresh only when that age is strictly less than `max_age_secs`. The freshness tests call `clock_at(1000)` and pass a publish timestamp of `990` or `900` as the last argument of `pa::new_for_testing`. Against the 60-second bound, these give ages of 10 and 100 seconds.
