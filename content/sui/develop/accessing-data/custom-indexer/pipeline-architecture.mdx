@@ -672,3 +672,24 @@ Tuning guidelines:
 The framework's concurrent `Handler` trait declares both `commit` and `prune` as methods that take `&self`. Each receives the connection as `&mut <Self::Store as Store>::Connection<'a>`, so the connection type depends on the store you use, and each returns `anyhow::Result<usize>`. `prune` is optional and defaults to returning `Ok(0)`, which prunes nothing.
 
 The Postgres-specific `Handler` trait differs. Its `commit` is an associated function without `&self`, declared as `async fn commit<'a>(values: &[Self::Value], conn: &mut Connection<'a>)`. Its `prune` takes `&self`. Both use the concrete Postgres `Connection` type. A blanket implementation adapts any type that implements the Postgres `Handler` trait to the framework's concurrent `Handler` trait.
+
+## How `WatermarkPart` tracks partial commits
+
+A concurrent pipeline can split the rows of one checkpoint across several batches. Each batch carries a `WatermarkPart` for every checkpoint it holds rows from:
+
+```rust
+struct WatermarkPart {
+    /// The watermark itself
+    watermark: CommitterWatermark,
+    /// The number of rows from this watermark that are in this part
+    batch_rows: usize,
+    /// The total number of rows from this watermark
+    total_rows: usize,
+}
+```
+
+- `watermark`: The `CommitterWatermark` for the checkpoint. It holds `epoch_hi_inclusive`, `checkpoint_hi_inclusive`, `tx_hi`, and `timestamp_ms_hi_inclusive`.
+- `batch_rows`: The number of rows from that checkpoint in this part.
+- `total_rows`: The number of rows the checkpoint produced in total.
+
+Parts for the same checkpoint add their `batch_rows` together. A part is complete when `batch_rows` equals `total_rows`. Only complete checkpoints count toward the committer watermark.
