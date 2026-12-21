@@ -122,7 +122,7 @@ The multisig publish workflow runs in this order:
 1. Serialize the unsigned publish transaction with `sui client publish --serialize-unsigned-transaction`. It outputs base64-encoded transaction bytes.
 1. Distribute the transaction bytes to your multisig signers.
 1. Collect enough signatures from the signers.
-1. Submit the signed transaction with `sui client execute-signed-tx`.
+1. Submit the signed transaction with `sui client execute-signed-tx`. Check the [Sui CLI client](/references/cli/client) reference for the arguments this command takes.
 
 ## How source verification picks a toolchain
 
@@ -140,6 +140,10 @@ To combine the collected signatures, run `sui keytool multi-sig-combine-partial-
 
 ## What is `Published.toml`?
 
-`Published.toml` is the publication file that the Sui CLI keeps in your package root directory, next to `Move.toml`. It stores the addresses and metadata for your package's publications in each environment, such as the `published-at` address. The CLI also stores the upgrade capability in this file automatically. When the file contains it, you don't need to pass the upgrade capability on the command line, although you still can.
+`Published.toml` is the publication file that the Sui CLI keeps in your package root directory, next to `Move.toml`. It stores the addresses and metadata for your package's publications in each environment, such as the `published-at` address. The CLI also stores the upgrade capability in this file automatically. When the file contains the upgrade capability and you have not burned it, you don't need to pass the upgrade capability on the command line, although you still can.
 
 If your project uses the legacy `Move.lock` format, the newer CLI converts the lockfile and moves the published addresses into `Published.toml` the first time you run it.
+
+## Publish a package with unpublished dependencies
+
+If a dependency in your `Move.toml` is not yet published on the target network, `sui client publish` stops with an error that lists the unpublished dependencies. Publish each dependency first, one at a time, and then publish your package. As an alternative, you can pass the `--with-unpublished-dependencies` flag to include the unpublished dependencies in your publish transaction, but the CLI does not recommend this approach.
