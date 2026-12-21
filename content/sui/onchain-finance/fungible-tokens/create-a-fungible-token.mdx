@@ -231,3 +231,7 @@ The `make_supply_burn_only` function takes the `TreasuryCap` by value and conver
 - `burn_balance`: Burns a `Balance<T>`.
 
 Both functions abort with `ESupplyNotBurnOnly` if the `Currency` does not have a burn-only supply state. Each burn decreases the value that `total_supply` returns. You cannot make a supply fixed or burn-only twice.
+
+## Open-loop and closed-loop tokens
+
+`Currency<T>` and `Coin<T>` form an open-loop system. You can freely transfer, wrap, and store `Coin<T>` objects, which have the `key` and `store` abilities. The `sui::token` module implements the alternative, a Closed-Loop Token (`Token<T>`), which has only the `key` ability. A Closed-Loop Token uses a configurable policy, a set of rules that an action must satisfy before the token holder can perform it. Choose a Closed-Loop Token when your app requires control over the currency that an open-loop system can't provide. Both systems use `TreasuryCap<T>` to mint and burn, and `Token<T>` can act as a replacement, extension, or companion to an open-loop `Coin<T>`.
