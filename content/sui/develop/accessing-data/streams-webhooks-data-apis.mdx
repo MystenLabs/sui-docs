@@ -50,7 +50,7 @@ Applications often need 3 kinds of data beyond single reads: a live feed of new 
 
 The gRPC [`SubscriptionService`](/develop/accessing-data/grpc/what-is-grpc#subscriptions-for-streaming-data) on full nodes provides 3 server-streaming methods: `SubscribeCheckpoints`, `SubscribeTransactions`, and `SubscribeEvents`. Each takes a filter, such as a sender address, an affected address or object, a Move function, or an event type.
 
-The TypeScript SDK wraps these methods as `streamCheckpoints`, `streamTransactions`, and `streamEvents` on `SuiGrpcClient`. Each stream:
+The TypeScript SDK wraps these methods as `streamCheckpoints`, `streamTransactions`, and `streamEvents` on `SuiGrpcClient`. A stream returns a series of frames. A frame is one message from the stream: it holds the streamed data, such as `frame.transaction` or `frame.event`, and a `resumeToken`. Each stream:
 
 - Starts at the current tip, or replays history from a `start` checkpoint and then follows live data.
 - Reconnects after transient failures and continues from the last frame.
@@ -70,7 +70,7 @@ Sui full nodes do not send webhooks. Some providers, such as [Inodra](https://do
 
 ## How do I build a wallet tracker? {#wallet-tracker}
 
-A wallet tracker shows an address's current balances and updates when they change. The following script reads every balance the wallet holds with `listBalances`, then follows new transactions that affect the wallet and prints each balance change:
+A wallet tracker shows an address's current balances and updates when they change. The following script creates a `SuiGrpcClient`, which you import from `@mysten/sui/grpc`. It reads every balance the wallet holds with `listBalances`, then follows new transactions that affect the wallet and prints each balance change:
 
 ```ts
 import { SuiGrpcClient } from '@mysten/sui/grpc';
@@ -149,7 +149,7 @@ for await (const frame of client.streamEvents({
 }
 ```
 
-Write the package address in the event type in full, with all 64 hexadecimal digits. To watch your own protocol, replace the event type with one your package emits, such as `0x<package>::<module>::<EventName>`. The `json` field's shape can differ between gRPC and GraphQL. For a stable format, decode the `bcs` field instead.
+Write the package address in the event type in full, with all 64 hexadecimal digits. To watch your own protocol, replace the event type with one your package emits, such as `0x<package>::<module>::<EventName>`. The preceding example reads `frame.event.json`, which is the quickest way to inspect an event, but the `json` field's shape can differ between gRPC and GraphQL. For a stable format in production, decode the `bcs` field instead of reading `json`.
 
 ## How do I get NFT metadata for a marketplace? {#nft-metadata}
 
