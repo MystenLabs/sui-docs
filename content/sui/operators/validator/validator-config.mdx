@@ -202,3 +202,24 @@ Voting power is measured out of a total of 10,000. The minimum joining voting po
 - Phase 1: 12 voting power (0.12% of total stake)
 - Phase 2: 6 voting power (0.06% of total stake)
 - Phase 3: 3 voting power (0.03% of total stake)
+
+## What is an Operation Cap?
+
+The Operation Cap is an `UnverifiedValidatorOperationCap` object. Sui creates it when it creates your validator, and you can create a new one to rotate or revoke it. The address that holds the Operation Cap can perform operations such as reference gas price setting and tallying rule reporting on behalf of your validator. To keep these operation keys separate from your fund and staking keys, transfer the Operation Cap to another address. Creating a new cap object revokes the permission of the previous holder.
+
+To find your Operation Cap ID, run the `display-metadata` subcommand. It takes an optional `validator-address` argument and an optional `json` option.
+
+## `update-gas-price` arguments
+
+The `update-gas-price` subcommand takes the following arguments:
+
+- `gas-price`: Required. The gas price quote, as an unsigned integer.
+- `operation-cap-id`: A long option. Optional when the sender is the validator itself and holds the Operation Cap. Required when the sender is not the validator itself.
+
+## `report-validator` arguments
+
+The `report-validator` subcommand takes the following arguments:
+
+- `reportee-address`: Required. The Sui address of the validator you report or un-report.
+- `operation-cap-id`: A long option. Optional when the sender is the reporting validator itself and holds the Operation Cap. Required when the sender is not the reporting validator itself.
+- `undo-report`: A long option. Set it to true to undo an existing report.
