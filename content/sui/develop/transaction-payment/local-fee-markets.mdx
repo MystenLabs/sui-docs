@@ -90,3 +90,16 @@ There is no way to increase the total execution capacity of a particular shared 
 - When designing Move packages, avoid using a single shared object if possible. For example, a DEX application with a single, main shared object and dynamic fields for each currency pair suffers much more congestion than one with a separate object per currency pair.
 
 - If your object `O` is congested, optimize the execution time of the functions that are commonly used to access the object. For example, if all the accesses to your object happen through Move function `f`, halving the execution time of `f` effectively doubles the number of transactions that can touch `O` in a single commit.
+
+## Default per-object congestion limits
+
+Protocol configuration sets these limits through `ExecutionTimeEstimateParams`, and they can change between protocol versions. In recent protocol versions:
+
+- `target_utilization`: 50, an integer percentage of each shared object's execution capacity that transactions target.
+- `allowed_txn_cost_overage_burst_limit_us`: 500_000 (500 ms) of extra work that Sui schedules per object. No more than a single transaction can exceed this burst limit.
+- `randomness_scalar`: 20, a percentage that scales the preceding limits into a separate budget for transactions that use randomness.
+- `max_estimate_us`: 1_500_000 (1.5s), the absolute maximum execution time estimate for one transaction.
+
+## Deferral limit before cancellation
+
+The protocol configuration value `max_deferral_rounds_for_congestion_control` sets how long validators keep deferring a transaction. It is set to 10 consensus rounds. After a transaction waits that many rounds without being scheduled, validators cancel it with the `ExecutionCancelledDueToSharedObjectCongestion` error.
