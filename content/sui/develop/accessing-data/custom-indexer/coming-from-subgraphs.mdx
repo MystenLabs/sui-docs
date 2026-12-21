@@ -66,14 +66,14 @@ Build a custom indexer when you need derived data, such as aggregates, joins acr
 |---|---|
 | Subgraph manifest (`subgraph.yaml`): data sources, contract address, start block | Your indexer's `main` function. It registers 1 pipeline per output table and filters by package address in code. `--first-checkpoint` sets where indexing starts. |
 | `schema.graphql` entities | Database tables. With the built-in Postgres store, you define them as [Diesel](https://diesel.rs/) migrations and Rust structs. You can also [bring your own store](/develop/accessing-data/custom-indexer/bring-your-own-store). |
-| Event handlers (`handleSwap(event)`) | The `Processor::process` function. It receives a whole checkpoint, finds the events you care about, decodes them from BCS, and returns rows. |
+| Event handlers (`handleSwap(event)`) | The `Processor::process` function. It receives a whole checkpoint, finds the events you care about, decodes them from Binary Canonical Serialization (BCS), and returns rows. |
 | `entity.save()` | The `Handler::commit` function. The framework calls it with batches of rows to write. |
 | Block handlers | Checkpoints. Each call to `process` receives 1 checkpoint with all of its transactions, events, and object changes. |
 | Call handlers | Transactions in the checkpoint. Filter them by the Move functions they call or the objects they touch. |
 | Data source templates (contracts created at runtime) | Not needed for most packages. Sui objects carry their type, so you match events and objects by package address and type instead of by contract instance. |
 | Reorg handling | Not needed. Sui checkpoints are final, so indexed data is never rolled back. |
 | Indexing status and `_meta` block | Watermarks. The framework records the highest checkpoint each pipeline has committed. See [Indexer Pipeline Architecture](/develop/accessing-data/custom-indexer/pipeline-architecture#watermark-system). |
-| Auto-generated GraphQL API | You write the query API, such as a REST or GraphQL server over your database. |
+| Auto-generated GraphQL API | You write the query API, such as a REST or GraphQL server over your database. For an example, see [Step 6: Serve queries](#serve). |
 | Hosted service or decentralized network | You run a `sui-indexer-alt-framework` indexer, its database, and its API yourself. If you want a hosted service instead, third-party platforms such as [Sentio](https://www.sentio.xyz/docs/sui) and [Goldsky](https://docs.goldsky.com/chains/sui) index Sui data for you. |
 | Grafting onto an existing subgraph | Start a new pipeline from a checkpoint with `--first-checkpoint`, or backfill a range with `--first-checkpoint` and `--last-checkpoint`. |
 
