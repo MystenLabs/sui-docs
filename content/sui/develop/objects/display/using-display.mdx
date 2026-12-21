@@ -208,3 +208,7 @@ The `DisplayRegistry` that `new_with_publisher` requires is a shared singleton o
 `delete_legacy` belongs to the `sui::display_registry` module. The `display` argument is a reference to the shared V2 `Display<T>`, and `legacy` is the V1 display object (`LegacyDisplay<T>`, the `Display<T>` from `sui::display`) that the function destroys. The call aborts with `ECapNotClaimed` until someone claims the `DisplayCap<T>` for the type, so claim the capability first.
 
 <ImportContent source="crates/sui-framework/packages/sui-framework/sources/registries/display_registry.move" mode="code" fun="delete_legacy" />
+
+## Where can you keep `DisplayCap<T>`?
+
+`DisplayCap<T>` is a regular object with the `key` and `store` abilities, and the framework places no restriction on where it lives. You don't need to use it in the transaction that creates the display. You can transfer it to the account that maintains the display, or store it inside another object, and present it in any later transaction that calls `set`, `unset`, or `clear`. These functions take the capability by reference, so updating the display does not consume it. The capability has no `drop` ability, so you can't discard it: by the end of the creating transaction you must transfer or store it. The `Display<T>` records the ID of its capability when you create it, and you can read that ID with `cap_id`.
