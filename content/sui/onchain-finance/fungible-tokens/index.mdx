@@ -120,3 +120,14 @@ Currencies that you create with `new_currency` or `new_currency_with_otw` never 
 import DocCardList from '@theme/DocCardList';
 
 <DocCardList />
+
+## What happens to the `TreasuryCap` with uncontrolled supply?
+
+With uncontrolled supply, the `TreasuryCap` stays with you. Both `new_currency` and `new_currency_with_otw` return a `CurrencyInitializer<T>` and a `TreasuryCap<T>`, and the `Currency` records the cap ID in `treasury_cap_id`. The supply state stays `Unknown`, so `total_supply` returns no value, until you pass the cap to `make_supply_fixed` or `make_supply_burn_only`.
+
+The `TreasuryCap` and the `MetadataCap` are separate objects. `finalize` returns the `MetadataCap`, and `set_name`, `set_description`, and `set_icon_url` take only the `MetadataCap`. The `TreasuryCap` matters for metadata only when you claim the cap of a migrated currency with `claim_metadata_cap`. You can hold or transfer each cap independently, as the example module does:
+
+```move
+    transfer::public_transfer(treasury_cap, ctx.sender());
+    transfer::public_transfer(metadata_cap, ctx.sender());
+```
