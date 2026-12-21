@@ -14,6 +14,14 @@ keywords:
   - pending transaction
   - ValidDuring
   - agent payments
+  - x402
+  - gRPC
+  - LedgerService
+  - GraphQL
+  - waitForTransaction
+  - gasless stablecoin transfers
+  - idempotency
+  - transaction digest
 goal:
   description: >-
     Reader can apply the verify-then-deliver pattern to agent payments on Sui,
@@ -83,7 +91,7 @@ The pending branch never loops back to a new payment. It loops back to the same 
 
 A successful submission response means a full node accepted the bytes. It does not mean the transaction executed, or that it executed successfully. A transaction is final when a full node observes certified effects, either through a quorum of validator acknowledgments or through inclusion in a certified checkpoint. After that point Sui never reverts it ([Life of a Transaction](/develop/transactions/transaction-lifecycle#how-does-a-transaction-reach-finality)).
 
-To wait for finality and read the result, look up the transaction digest with gRPC `LedgerService.GetTransaction` or the GraphQL `Query.transaction` field ([Life of a Transaction](/develop/transactions/transaction-lifecycle#how-do-i-resend-or-verify-a-pending-transaction)). In the TypeScript SDK, `client.waitForTransaction` and `client.getTransaction` wrap the same lookup. Request the effects and the balance changes explicitly. With gRPC, include `effects` and `balance_changes` in the read mask ([Querying Data with gRPC](/develop/accessing-data/grpc/using-grpc#field-path-reference)). The [proposed x402 `exact` scheme for Sui](/onchain-finance/agentic-payments/x402-on-sui) makes the same requirement for facilitators: ask for balance changes when the RPC returns them only on request, and treat a missing set as a failure, not a match (Effects check section of [x402 PR #3081](https://github.com/x402-foundation/x402/pull/3081)).
+To wait for finality and read the result, look up the transaction digest with gRPC `LedgerService.GetTransaction` or the GraphQL `Query.transaction` field ([Life of a Transaction](/develop/transactions/transaction-lifecycle#how-do-i-resend-or-verify-a-pending-transaction)). In the TypeScript SDK, `client.waitForTransaction` and `client.getTransaction` wrap the same lookup. Request the effects and the balance changes explicitly. With gRPC, include `effects` and `balance_changes` in the read mask, which lists the fields that the response returns ([Querying Data with gRPC](/develop/accessing-data/grpc/using-grpc#field-path-reference)). The [proposed x402 `exact` scheme for Sui](/onchain-finance/agentic-payments/x402-on-sui) makes the same requirement for facilitators: ask for balance changes when the RPC returns them only on request, and treat a missing set as a failure, not a match (Effects check section of [x402 PR #3081](https://github.com/x402-foundation/x402/pull/3081)).
 
 ## How do I check the execution status? {#check-the-execution-status}
 
@@ -156,7 +164,7 @@ A not-found result is conclusive only after all of the following are true:
 - The digest lookup returned a definite not found. A network error or timeout means the outcome is unknown. It does not mean the transaction was not found.
 - The node you asked still holds history from before you first submitted the transaction, so a pruned result cannot pass for a missing one.
 
-SuiPay, a managed payment gateway for agents that runs on Testnet only with invite-only paid calls, applies these rules to x402 payments from a spend account whose outcome is unknown. The SuiPay gateway records the signed bytes and digest as pending before it broadcasts them. A background job marks a pending payment failed only when it can prove the bytes can never execute. The proof requires 3 conditions: the `ValidDuring` window closed at least 1 epoch ago, the digest lookup returns not found, and every configured full node still holds history from when the record was written. Any unreadable input leaves the payment pending. For transactions that pin gas coins instead of carrying `ValidDuring`, the first condition becomes that every pinned gas coin has moved to a newer version. The digest and full node history conditions still apply.
+SuiPay, a managed payment gateway for agents that runs on Testnet only with invite-only paid calls, applies these rules to x402 payments from a spend account whose outcome is unknown. The SuiPay gateway records the signed bytes and digest as pending before it broadcasts them. A background job marks a pending payment failed only when it can prove the bytes can never execute. The proof requires 3 conditions: the `ValidDuring` window closed at least 1 epoch ago, the digest lookup returns not found, and every configured full node still holds history from when the record was written. Any unreadable input leaves the payment pending.
 
 ## Should I poll or stream? {#poll-or-stream}
 
