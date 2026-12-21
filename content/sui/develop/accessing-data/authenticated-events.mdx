@@ -384,3 +384,9 @@ The following table summarizes the error types and how the client handles them:
 | `InternalError` | No | Stop. Invalid state; investigate the cause |
 
 The stream automatically retries transient errors. Terminal errors indicate verification failures or invalid state and require investigation.
+
+## Resume without a known checkpoint
+
+The client does not look for the nearest checkpoint with events. If the `EventStreamHead` did not change at the checkpoint you pass, stream creation fails. Stream creation also fails if that checkpoint has been pruned.
+
+If you never tracked a checkpoint where the stream had events, pass `0` to `stream_events_from_checkpoint`. The client then skips the starting stream head verification and streams the events of `stream_id` from checkpoint `0`. To avoid this replay, store the `checkpoint` of each event you receive and use the last stored value when you resume.
