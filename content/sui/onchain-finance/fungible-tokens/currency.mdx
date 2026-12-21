@@ -164,6 +164,8 @@ Both creation methods return a `CurrencyInitializer<T>` that allows for addition
 
 <ImportContent source="crates/sui-framework/packages/sui-framework/sources/registries/coin_registry.move" mode="code" struct="CurrencyInitializer" />
 
+After you configure the `CurrencyInitializer<T>`, call the `finalize` function to complete the currency. OTW currencies also require a later call to `finalize_registration`. See [Coin finalization](#coin-finalization) for both function signatures.
+
 ### Coin finalization
 
 Currency created with the `new_currency` function is immediately complete after the `finalize` function is called.
@@ -202,7 +204,7 @@ The `TreasuryCap` object is transferable, so a third party can take over the man
 
 Making a supply burn-only consumes the `TreasuryCap`. The `make_supply_burn_only` function takes the `TreasuryCap` by value, converts it into a `Supply`, and stores that supply in the `Currency` object as `SupplyState::BurnOnly`. After this call, no `TreasuryCap` exists for the coin type, so nobody can mint new coins. The conversion is irreversible: a `Supply` cannot become a `TreasuryCap` again.
 
-Mint the full amount before you make the supply burn-only. The initializer version, `make_supply_burn_only_init`, aborts with `EEmptySupply` if the total supply is `0`.
+Mint the full amount before you make the supply burn-only. The initializer version, `make_supply_burn_only_init`, aborts with `EEmptySupply` if the total supply is `0`, because the supply cannot be empty.
 
 ## Regulated coins
 
