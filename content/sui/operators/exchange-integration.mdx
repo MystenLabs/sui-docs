@@ -308,3 +308,9 @@ To compute the rewards on a stake, read the exchange rate for the epoch when the
 ## ML-DSA-65 signature size
 
 An ML-DSA-65 account signature serializes as `0x07 || signature (3309 bytes) || public_key (1952 bytes)`, for a total of 5,262 bytes. The signature and the public key use the ML-DSA-65 encodings from FIPS 204. The account address is `blake2b256(0x07 || public_key)`. ML-DSA signing is randomized, so one key can produce many valid signatures for the same message. Do not use signature bytes as an identifier or a replay key.
+
+## ML-DSA-65 signature format
+
+An ML-DSA-65 account signature uses the layout `0x07 || signature (3309 bytes) || public_key (1952 bytes)`, which produces a 5,262-byte envelope. Sui encodes both the signature and the public key as defined in FIPS 204. The address of the account is `blake2b256(0x07 || public_key)`.
+
+ML-DSA signing is randomized by default, so a signer can produce many valid signatures for the same key and message. Do not use signature bytes as an identifier or a replay key, for example when you deduplicate withdrawals.
