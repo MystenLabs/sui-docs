@@ -84,3 +84,9 @@ A call aborts with `EExtensionNotAllowed` when an app tries to perform a protect
 ## How do I disable, enable, or remove an app?
 
 To disable an app, call `kiosk_extension::disable<Ext>` with the kiosk and your `KioskOwnerCap`, where `Ext` is the app's witness type. The call aborts with `ENotOwner` if the cap does not match the kiosk, and with `EExtensionNotInstalled` if the app is not installed. To give the app its permissions back, call `enable` with the same arguments. To uninstall the app completely, call `remove`. This call succeeds only when the app storage is empty.
+
+## Removing an app with non-empty storage
+
+When the app storage still holds values, `remove` aborts with `EBagNotEmpty` (abort code `0`) from the `sui::bag` module. The `remove` function destroys the storage bag with `destroy_empty`, which only succeeds on an empty bag. Before that check, `remove` aborts with `ENotOwner` if the cap does not match the kiosk, and with `EExtensionNotInstalled` if the app is not installed.
+
+Only the app can access its storage, because `storage_mut` requires the app's witness. An app that keeps data in its storage can prevent you from removing it, so check how an app manages its storage before you install it.
