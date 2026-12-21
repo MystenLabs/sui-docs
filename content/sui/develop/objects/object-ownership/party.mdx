@@ -204,3 +204,12 @@ public macro fun public_transfer<$T: key + store>($self: Party, $obj: $T) {
     sui::transfer::public_party_transfer($obj, mp)
 }
 ```
+
+## Convert a party object back to address-owned
+
+To turn a party object back into an address-owned object, transfer it to an address with the regular `transfer` module functions. For example, you do this before you use a party object `Coin<SUI>` for gas.
+
+- Use `sui::transfer::public_transfer` for objects that have the `store` ability.
+- Use `sui::transfer::transfer` for objects without `store`. The Sui Move bytecode verifier requires that the object type is defined in the module that calls it.
+
+Both functions take the object and a `recipient` address and transfer ownership of the object to that address.
