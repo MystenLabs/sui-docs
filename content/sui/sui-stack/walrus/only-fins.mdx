@@ -103,7 +103,7 @@ This example teaches:
 
 The example has 4 actors and 1 onchain package. The frontend builds transactions and renders post feeds as a React app. The Enoki wallet handles zkLogin authentication and transaction signing. The posts Move package stores post metadata and issues `ViewerToken` objects as [shared](/develop/objects/object-ownership/shared) and [address-owned](/develop/objects/object-ownership/address-owned) objects on Sui. Seal key servers hold threshold encryption keys and release them only when the Move contract confirms access through `seal_approve_access`. Walrus stores the actual image blobs, both encrypted and unencrypted. The sponsor backend covers gas fees so users do not need SUI in their wallet.
 
-The sequence diagram in this section traces 1 full interaction from a user unlocking content to viewing the decrypted image.
+The sequence diagram in this section traces 1 full interaction from a user unlocking content to viewing the decrypted image. The arrow returning the `ViewerToken` to the frontend is logical rather than literal: the frontend refetches the user's owned objects after the transaction finalizes to pick up the new token.
 
 ```mermaid
 sequenceDiagram
@@ -140,7 +140,7 @@ The following steps walk through the flow:
 
 2. The frontend builds a `grant_access` transaction and sends it to the sponsor backend, which pays for gas and returns the co-signed transaction.
 
-3. The wallet signs and submits the transaction. The Move package creates a `ViewerToken` owned by the user.
+3. The wallet signs and submits the transaction. The Move package creates a `ViewerToken` owned by the user. The frontend does not receive the token in the transaction response: after the transaction finalizes, the hook refetches the user's owned objects so the new `ViewerToken` appears.
 
 4. After the user holds the new token, the `usePostDecryption` hook (`frontend/src/hooks/usePostDecryption.ts`) builds a `seal_approve_access` transaction and sends it to the Seal key servers.
 
