@@ -1012,7 +1012,7 @@ The gRPC call differs from the JSON-RPC call in the following ways:
 - Both use `signAndExecuteTransaction`, but the gRPC version accepts `signer` (a keypair) and `transaction` (a `Transaction` object or raw bytes).
 - The gRPC version uses `include` to select which fields the response contains, instead of request options.
 - The response is a discriminated union: check `result.$kind` for `'Transaction'` (success) or `'FailedTransaction'` (failure).
-- Gas resolution happens automatically during `build`. The SDK calls `SimulateTransaction` with `doGasSelection: true` to select gas coins and set the gas budget.
+- Gas resolution happens automatically during `build`. The SDK calls `SimulateTransaction` to select gas coins and set the gas budget.
 
 ### Manual gas resolution
 
@@ -1342,3 +1342,7 @@ gRPC streams can terminate for several reasons. Understanding the server's conne
 **Server-side timeout:** Unary requests use the general gRPC timeout, which defaults to 60 seconds. Each streaming `List*` API has its own configurable `timeout-ms`; the full node configuration examples use 5 seconds. This deadline covers the entire list stream, so a long backfill can end even after returning frames. Resume from the latest `watermark.cursor` while preserving the original upper bound. Network, proxy, and GOAWAY interruptions require the same cursor-based recovery.
 
 **Public endpoint limitations:** The public URLs at `https://fullnode.<network>.sui.io` are behind load balancers that impose their own connection timeouts and rate limits beyond what the Sui node configures. Public endpoints are more likely to interrupt long-running streams. For production streaming workloads, run your own [Sui full node](/operators/full-node/sui-full-node) or use a provider with a dedicated gRPC endpoint.
+
+## Batch checkpoint lookups
+
+`LedgerService` has no batch method for checkpoints. Its batch methods cover only objects (`BatchGetObjects`) and transactions (`BatchGetTransactions`). To fetch several checkpoints, call `LedgerService.GetCheckpoint` once for each checkpoint. To read a contiguous range, use `LedgerService.ListCheckpoints` with a start and end checkpoint.
