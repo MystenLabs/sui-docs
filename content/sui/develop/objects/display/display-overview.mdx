@@ -87,6 +87,8 @@ Each type has only one V2 display, so a second migration for the same type abort
     let (display, cap) = registry.new_with_publisher<T>(&mut publisher, scenario.ctx());
 ```
 
+These snippets and the other Move examples on this page come from test code that uses `test_scenario`. They show the calls, not a complete module with an entry function that runs against the live `DisplayRegistry` at `0xd`.
+
 ## How do you access the display registry?
 
 `DisplayRegistry` is a singleton shared object. The system creates and shares it at the hardcoded ID `0xd` through an end-of-epoch transaction sent from `0x0`, so you never create it yourself. Registry functions such as `migrate_v1_to_v2` take it as a `registry: &mut DisplayRegistry` parameter. To call one, pass the shared object at `0xd` as the registry input of your transaction, the same way you pass other system shared objects such as the `Clock` at `0x6`.
@@ -136,3 +138,20 @@ After a migration, handle the returned values the same way:
 
         publisher.burn();
 ```
+
+## Is the `DisplayRegistry` address fixed?
+
+The registry ID is a compile-time constant, not a runtime value. The Sui framework defines it in `sui::object`:
+
+```move
+/// The hardcoded ID for the Display Registry Object.
+const SUI_DISPLAY_REGISTRY_OBJECT_ID: address = @0xd;
+```
+
+The `create` function in `sui::display_registry` only accepts calls from `0x0`. It builds the `DisplayRegistry` with `object::sui_display_registry_object_id()` and shares it, so the registry always lives at `0xd`.
+
+## Managing a display with `DisplayCap<T>`
+
+`DisplayCap<T>` is the capability object that manages `Display<T>`. The `set`, `unset`, and `clear` functions each take a `&DisplayCap<T>`, so only the holder of the cap can add, replace, or remove display fields. The display records the ID of its cap, which you can read with `cap_id`.
+
+After `migrate_v1_to_v2` or `new_with_publisher` returns, call `share` on the `Display<T>` to finalize the creation, and keep the cap. `DisplayCap<T>` has `key` and `store`, so you can send it to an address with `transfer::public_transfer`.
