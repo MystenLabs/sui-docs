@@ -52,3 +52,7 @@ To leave, a validator calls `request_remove_validator`, and the validator set re
 ## How do validator rewards work?
 
 Sui distributes rewards at the end of each epoch. A validator's own reward equals its commission on staker rewards plus its share of storage fund rewards. Sui adds this reward as new stake in the validator's staking pool and transfers the resulting stake object to the validator's address. Sui deposits the remaining staker rewards into the staking pool, where they auto-compound for stakers. A preactive validator candidate earns no rewards, so stake delegated to a candidate earns nothing until the candidate joins the active set. For voting power, tallying, and slashing details, see [Validator Node Rewards](validator-rewards).
+
+## How Sui pays a validator's own reward
+
+Sui pays the validator's own reward in 2 steps. First, Sui submits the reward as a stake request to the validator's staking pool, with the validator's address as the staker. This request returns a stake object. Second, Sui transfers that stake object to the validator's address. The reward therefore sits in the pool as stake, and the validator holds the object that represents it. When a validator's reward for the epoch is zero, Sui skips both steps. After it handles the validator's reward, Sui deposits the staker rewards into the pool.
