@@ -424,3 +424,16 @@ The registry enforces several important validations:
 - **Capability proof:** Metadata deletion requires capability ownership.
 - **State consistency:** Regulatory state migration prevents double-setting.
 
+## How to claim a `MetadataCap`
+
+`claim_metadata_cap` takes 3 arguments: a mutable reference to the `Currency<T>`, a reference to the `TreasuryCap<T>`, and the transaction context. It returns a `MetadataCap<T>`. The function uses the `TreasuryCap<T>` as proof of authority, so you must hold the `TreasuryCap` when you call it.
+
+```move
+public fun claim_metadata_cap<T>(
+    currency: &mut Currency<T>,
+    _: &TreasuryCap<T>,
+    ctx: &mut TxContext,
+): MetadataCap<T> {
+```
+
+You can claim the cap only once. The call aborts with `EMetadataCapAlreadyClaimed` if someone has already claimed it, and you cannot reclaim a deleted `MetadataCap`. For a migrated legacy currency, apply any permissionless updates through `update_from_legacy_metadata` first. After you claim the cap, that function aborts with `ECannotUpdateManagedMetadata`.
