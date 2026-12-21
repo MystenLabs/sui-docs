@@ -96,3 +96,25 @@ Reading the address from publication metadata is a security property. If you cou
 ## How do I manage package addresses across networks?
 
 The package system records the address you publish to in `Published.toml`, keyed by environment name rather than chain ID. You can write a single `Move.toml` that works for multiple environments, such as Mainnet and Testnet, and override dependencies per environment. The `[addresses]` section no longer exists: dependency names and package names are unified. To learn how to manage addresses for each network, see [Move Package Management](/develop/manage-packages/move-package-management).
+
+## Valid toolchain version values
+
+The value must have exactly three dot-separated parts, and each part must contain only ASCII digits. A leading letter, a prerelease suffix, extra parts, or surrounding whitespace also make the value invalid. An invalid value does not fall back to the recorded version. Verification stops before any comparison and reports that the value is not a release version of the form `MAJOR.MINOR.PATCH`.
+
+## Migrate a manifest that uses the addresses section
+
+Your Move code takes package names from your own `Move.toml`. The key of each `[dependencies]` entry defines the name you use for that package in Move code, and the `name` in `[package]` defines how you refer to your own address. To migrate a manifest that uses `[addresses]`:
+
+- Change `name` in `[package]` to match the name your code uses for your package.
+- Add a `[dependencies]` entry for every package that your source code names, including packages your dependencies pull in.
+
+For example, for a package whose code uses `example_package`, `example_dependency`, and `dep_of_dep`:
+
+```toml
+[package]
+name = "example_package"
+
+[dependencies]
+example_dependency = { local = "../example_dependency" }
+dep_of_dep = { git = "..." }
+```
