@@ -144,3 +144,13 @@ public fun confirm_with_treasury_cap<T>(
 - `recipient` (`Option<address>`): the recipient recorded in the request, if any
 
 The function ignores the approvals in the request.
+
+## What happens to the remainder after a split?
+
+`split` borrows the original token mutably instead of consuming it:
+
+```move
+public fun split<T>(token: &mut Token<T>, amount: u64, ctx: &mut TxContext): Token<T> {
+```
+
+After the call, the original token stays in your transaction with the remaining balance. `Token` has only the `key` ability, so it has no `drop` and you cannot discard it. Handle the remainder before the transaction ends. For example, call `keep` to transfer it to the transaction sender, or call `join` to merge it into another `Token`. `EBalanceTooLow` is defined in `sui::token` with the value `3`.
