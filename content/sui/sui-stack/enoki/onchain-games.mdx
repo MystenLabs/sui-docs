@@ -135,3 +135,7 @@ Update the game screen as soon as the player acts, then confirm with the transac
 1. The frontend applies the move optimistically, reads the `CardRevealed` event from the result, and resyncs from the chain if the move fails.
 
 To run the example and read the code, see [Solitaire](/sui-stack/enoki/solitaire).
+
+## JSON-RPC status in full node software
+
+A full node configuration that still sets `json-rpc-address` does not bring JSON-RPC back. The node treats that key as a deprecated fallback for `rpc.http-address` and logs a warning. It serves its gRPC (`sui.rpc.v2`) methods on that address. The JSON-RPC client in the Rust `sui-sdk` crate was removed together with the full node JSON-RPC service. For Rust, use `sui-rust-sdk`, which talks to Sui over gRPC and GraphQL.
