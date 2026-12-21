@@ -174,3 +174,11 @@ Consensus sequences every transaction on Sui before execution, including transac
 
 - **Owned or immutable inputs only:** The transaction needs no version assignment. It runs once its referenced versions are available. If 2 transactions use the same version of an address-owned object, only the first in commit order acquires the lock and executes.
 - **Any consensus object input, such as a shared object:** The transaction waits for consensus to assign that object's version.
+
+## How does consensus handle address-owned objects?
+
+Consensus sequences every transaction before execution, and Sui has no separate fast path. A transaction whose inputs are all address-owned or immutable needs no version assignment from consensus. It runs once its referenced object versions are available. If two transactions use the same version of an address-owned object, the first one in commit order locks that version after consensus, and validators reject the others. A transaction with any consensus input, such as a shared object, waits for consensus to assign that object's version.
+
+## Which Move structs are objects?
+
+Not every Move struct is an object. A Sui object is a struct with the `key` ability, and it must have `id: UID` as its first field. A Sui bytecode verifier pass enforces this field for every struct with `key`. Each `UID` is globally unique, and you can derive one only from a `TxContext`, for example with `object::new(ctx)`. A struct without the `key` ability has no `UID`, so it is not an object in storage. This differs from Solidity, where any struct is plain data inside the contract.
