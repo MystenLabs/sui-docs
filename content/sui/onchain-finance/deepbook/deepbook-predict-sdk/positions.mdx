@@ -169,7 +169,7 @@ The whole position moves into the sell's own record, so after a sell, including 
 
 ### `tx.refund`, `tx.claimParked`, and `tx.payOpen` {#refund}
 
-Keepers refund an order still unfinished 5 seconds after its τ, so these builders are recovery paths, and each is permissionless:
+Keepers refund an order still unfinished at its deadline, a few seconds after its τ, so these builders are recovery paths, and each is permissionless:
 
 - **`tx.refund(m, { maxOrders })`** refunds the market's orders past their deadline. Offer it only when a record's `view.canRequestRefund` is `true`, and never prepend it to other transactions. It needs no account and works during the emergency freeze.
 - **`tx.claimParked(m, recordId)`** sends a finished record's parked USDC, a refund or change its receive address could not take while denied, to that address once it is clear.
