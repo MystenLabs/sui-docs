@@ -135,7 +135,7 @@ To integrate gasless stablecoins into wallets, you need to detect eligible trans
 
 1. Confirm the coin type is on the eligible stablecoins allowlist and the transfer meets the 0.01 minimum.
 2. Build a PTB that calls `0x2::balance::send_funds<T>` with a `Balance<T>` from `tx.balance()`.
-3. Submit it through `SuiGrpcClient`. The SDK detects eligibility during simulate and sets `gasPrice = 0` and `gasBudget = 0`.
+3. Submit it through `SuiGrpcClient`. The SDK detects eligibility during simulate and sets `gasPrice = 0` and `gasBudget = 0`. A gasless transfer also requires an empty `gasPayment`.
 
 ```tsx
 import { SuiGrpcClient } from '@mysten/sui/grpc';
@@ -202,3 +202,13 @@ The 0.01 minimum is in the stablecoin's display unit, so it equals $0.01 for eac
 ## How `tx.balance()` funds a transfer
 
 `tx.balance()` takes the coin type and the amount in base units. You do not pass a coin object reference. The SDK selects the funding source for the sender when it builds the transaction, and the resulting `Balance<T>` is the first argument to `0x2::balance::send_funds`.
+
+## Which endpoint does SuiGrpcClient connect to?
+
+`SuiGrpcClient` connects to the standard public full node URLs. You do not need a separate gRPC host. The full node JSON-RPC service has been removed, and the Sui examples pass these same URLs as `baseUrl` when they construct `SuiGrpcClient`. The Sui repository defines the public endpoints as:
+
+```rust
+pub const SUI_DEVNET_URL: &str = "https://fullnode.devnet.sui.io:443";
+pub const SUI_TESTNET_URL: &str = "https://fullnode.testnet.sui.io:443";
+pub const SUI_MAINNET_URL: &str = "https://fullnode.mainnet.sui.io:443";
+```
