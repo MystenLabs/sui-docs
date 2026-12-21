@@ -447,3 +447,9 @@ The queue record ID and a position's order ID are separate values:
 
 - **Record ID:** Identifies the queued order record. After the enqueue transaction executes with events included, decode it with `client.predict.decode.enqueue(result)`. Persist it, because you use it to follow the order, sell the position, and show the result. A filled mint stays in the market's queue as an Open record, so `outcome.order.view.position` holds the position. After a sell, the position lives under the sell's record ID instead.
 - **Order ID:** The `position.orderId` of a filled record. At expiry a keeper settles the market and deletes the records, so keep the order ID to compute what the position is owed afterward with `cost.settledPayout`.
+
+## What is the price instant of a queued order?
+
+A queued order's price instant (τ) is the fixed instant whose Pyth signed price fills the order. You place the order now, and it fills or refunds shortly after at the price for that instant, not at the price when you sign.
+
+With `enqueueExactCost`, `maxCost` is the all-in budget that the order escrows, and `minQuantity` is the smallest payout quantity you accept. If the fill at the price instant is below `minQuantity`, the order refunds rather than fills. If the order is still unfinished at its deadline, a few seconds after its price instant, keepers refund it.
