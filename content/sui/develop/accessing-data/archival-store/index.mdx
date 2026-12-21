@@ -54,10 +54,24 @@ import DocCardList from '@theme/DocCardList';
 
 ## When do you need the Archival Service?
 
-A full node serves ledger history only down to its serving floor. The serving floor is the oldest point in ledger history that the full node still retains after pruning. The full node has pruned all data under that floor, and that data is permanently gone from the node. When your request names a lower bound under the serving floor, or covers a checkpoint range that lies wholly under it, the full node rejects the request with `OutOfRange` instead of returning an empty page. When your request has no lower bound of its own, an ascending request starts at the serving floor. A descending request with no lower bound streams everything down to the serving floor, sends a watermark at the floor, and then fails with `OutOfRange`. The cursor in that watermark resumes the walk on a server that holds older history. That watermark frame claims the floor checkpoint and carries no `QueryEnd` reason. On the same full node, a `before` cursor at or under the floor fails with `OutOfRange`. Use the Archival Service for any data older than the serving floor of the full node you query.
+A full node serves ledger history only down to its serving floor. The serving floor is the oldest point in ledger history that the full node still retains after pruning. The full node has pruned all data under that floor, and that data is permanently gone from the node. When your request names a lower bound under the serving floor, or covers a checkpoint range that lies wholly under it, the full node rejects the request with `OutOfRange` instead of returning an empty page. When your request has no lower bound of its own, an ascending request starts at the serving floor. A descending request with no lower bound streams everything down to the serving floor, sends a watermark at the floor, and then fails with `OutOfRange`. The cursor in that watermark resumes the walk on a server that holds older history. That watermark frame claims the floor checkpoint. On the same full node, a `before` cursor at or under the floor fails with `OutOfRange`. Use the Archival Service for any data older than the serving floor of the full node you query.
 
 ## How do you detect a serving floor error?
 
 The full node returns the gRPC status code `OutOfRange` with an `ErrorInfo` detail whose reason is `BELOW_EARLIEST_AVAILABLE`. The `ErrorInfo` metadata key `lowestAvailableCheckpoint` holds the lowest checkpoint the full node still serves. The status message also states that checkpoint number. Match on the `ErrorInfo` reason rather than on the message text. Retrying the same request on the same full node fails the same way, so send it to the Archival Service instead.
 
 An `OutOfRange` status with the reason `ABOVE_LATEST_AVAILABLE` means something different. The request reads past the data the server has indexed, for example a cursor from a newer view of the ledger on another replica. That request becomes servable once the server catches up, so you can retry it.
+
+## Watermark frames
+
+Every frame in a list stream carries a `Watermark`. An item frame also carries the item, such as a transaction. A watermark frame carries only the watermark, with no item and no `end`. A terminal frame carries a watermark and a `QueryEnd` with its reason. A watermark includes these fields:
+
+- `cursor`: The token you pass to resume the listing.
+- `checkpoint`: The checkpoint the stream reports as fully covered.
+- `cursor_position`: The ledger position of the cursor.
+
+The serving-floor watermark frame holds a boundary cursor at the floor position and sets `checkpoint` to the floor checkpoint.
+
+## Pruned object state
+
+Object reads follow the same rule. A read of object state at a checkpoint below the floor fails with `OutOfRange` and the reason `BELOW_EARLIEST_AVAILABLE`. So does a read of a replaced object version that the full node has pruned. For object reads, the floor is the lowest checkpoint whose object state is intact. That checkpoint is just below the higher of the lowest available checkpoint for objects and the lowest checkpoint with index history. A listing of the versions of an object behaves differently when the server retains none of them up to the bounding checkpoint. The listing does not fail. It lists nothing and ends with the `CHECKPOINT_BOUND` reason.
