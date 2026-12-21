@@ -353,3 +353,7 @@ The `args` parameter takes the market ID and the 3 oracle object IDs that `cfg.u
 A numeric strike must be a whole multiple of the market's `admissionTickSize`. This step is coarser than `tickSize`, varies by cadence, and is mutable protocol state, so read it from the market rather than assuming a value. Round your target strike to the nearest multiple of that step. An off-grid strike throws `PredictInputError` when the SDK builds the transaction. The market's `referencePrice` is the only finite strike the chain admits off-grid.
 
 A range position has 2 finite numeric strikes as its bounds, so both bounds must sit on the admission grid. Strikes scale by 1e9, and the SDK throws when a value carries more than nine decimals. After you round to a sub-dollar step, trim the floating-point residue from the result.
+
+## Which strikes does a market admit?
+
+A numeric strike must be a whole multiple of the market's `admissionTickSize`. The multiples of that step form the admission grid. `admissionTickSize` is deliberately coarser than `tickSize` and varies by cadence. When you build a transaction with an off-grid strike, the SDK throws `PredictInputError`. The market's own `referencePrice` is the single finite strike the chain admits off the grid. Read `admissionTickSize` from the market rather than assuming a step, because the step is mutable protocol state. For a range position, both `lower` and `upper` must sit on the admission grid, and the chain requires `lower` strictly below `upper`.
