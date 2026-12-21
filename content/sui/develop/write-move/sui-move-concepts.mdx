@@ -72,6 +72,8 @@ Key differences of Move on Sui include:
 
 ### Object-centric storage {#global-storage}
 
+Move on Sui stores all state in objects instead of global storage, so it has no `move_to`, `move_from`, `borrow_global`, or `exists` operations.
+
 In Move on Diem, global storage is part of the programming model. Global storage holds resources and modules, which an account with an address owns. Transactions are free to access resources from any account in global storage when they run, using special operations such as `move_to` and `move_from`.
 
 This approach introduces a scaling issue, as it is not possible to statically determine which transactions are contending over the same resource and which are not. This is similar to the scaling issues that other blockchains face, where smart contracts typically store account information in large, internal mappings, which limit throughput.
@@ -79,6 +81,8 @@ This approach introduces a scaling issue, as it is not possible to statically de
 Move on Sui has no global storage. It also has none of the related operations, such as `move_to`, `move_from`, `borrow_global`, and `exists`. Instead, state lives in objects, and each object has a `UID`. This design addresses the scaling issue. When Sui stores objects (in contrast to resources) and packages (sets of modules), it gives each of them a unique identifier. Each transaction explicitly specifies all of its inputs up front using these unique identifiers to allow the network to schedule transactions with non-overlapping inputs in parallel.
 
 ### Addresses represent object IDs {#object-ids}
+
+Sui uses `address` as a 32 byte identifier for both objects and accounts, instead of a 16 byte account address.
 
 In Move on Diem, there is a 16 byte `address` type used to represent account addresses in global storage. A 16 byte address is sufficient for the Move on Diem security model.
 
@@ -88,15 +92,21 @@ See the [address section](https://move-book.com/reference/primitive-types/addres
 
 ### Object with key ability, globally unique IDs {#global-unique}
 
+On Sui, the `key` ability marks a struct as an object type, and the first field of that struct must be `id: UID`.
+
 In Move on Diem, the `key` ability indicates that the type is a resource, meaning you can use it, along with an account address, as a key in global storage.
 
 On Sui, the `key` ability indicates that a struct is an object type and comes with an additional requirement that the first field of the struct has signature `id: UID` to contain the object's unique address onchain. Sui's bytecode verifier ensures that Sui always assigns fresh `UID`s to new objects. Sui never reuses identifiers.
 
 ### What is a module initializer? {#module-initializers}
 
-As described in [object-centric storage](#global-storage), you publish Move modules into Sui storage. The Sui runtime executes a special initializer function you optionally define in a module only once at the time of module publication to pre-initialize module-specific data, for example, creating singleton objects. See the [module initializer section](https://move-book.com/programmability/module-initializer) in The Move Book for more information.
+A module initializer is an optional `init` function that the Sui runtime runs only once, when you publish the module.
+
+As described in [object-centric storage](#global-storage), you publish Move modules into Sui storage. The Sui runtime executes a special initializer function you optionally define in a module only once at the time of module publication to pre-initialize module-specific data, for example, creating singleton objects (objects that the module creates exactly once). See the [module initializer section](https://move-book.com/programmability/module-initializer) in The Move Book for more information.
 
 ### When should you use an entry function? {#entry-functions}
+
+Use `entry` on a private function when you want anyone to call it from a transaction, but you don't want other Sui packages to call it.
 
 The `entry` keyword has a specific use case in Move on Sui. Use `entry` when you want some functionality to be usable by anyone onchain, but you don't want other Move logic to wrap it. In other words, you can call the function in [programmable transaction blocks (PTBs)](/develop/transactions/ptbs/prog-txn-blocks) but not in other Sui packages. For example, you use this with Sui's onchain randomness standard to prevent other smart contract engineers from creating logic to essentially front-run or back-run the randomness generation. Find more information about this in the [onchain randomness page](/sui-stack/on-chain-primitives/randomness-onchain#use-non-public-entry-functions).
 
