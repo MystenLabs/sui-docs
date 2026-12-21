@@ -171,7 +171,7 @@ const { balance } = await withFailover((client, signal) =>
 console.log(balance.balance);
 ```
 
-`SuiGrpcClient` reports a network failure as `UNAVAILABLE` and a call ended by `AbortSignal.timeout` as `DEADLINE_EXCEEDED`, so the helper moves on in both cases. Errors that mean the request itself is wrong, such as `NOT_FOUND` or `INVALID_ARGUMENT`, are thrown immediately, because another endpoint returns the same answer. Most providers require an API key or token header, so pass their transport options when you create each client.
+The helper moves to the next endpoint when `error.code` matches an entry in `RETRYABLE`, which lists gRPC status names for network failures, timeouts, and rate limiting. The SDK puts the gRPC status name, such as `UNAVAILABLE`, in `error.code` as a string. Errors that mean the request itself is wrong, such as `NOT_FOUND` or `INVALID_ARGUMENT`, are thrown immediately, because another endpoint returns the same answer. Most providers require an API key or token header, so pass their transport options when you create each client.
 
 Apply the same pattern to each kind of call:
 
