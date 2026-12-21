@@ -111,6 +111,7 @@ For `grpcurl` and Buf CLI examples, replace `<FULL_NODE_URL>` with your provider
 The recipes on this page rely on the following terms:
 
 - **Field masks:** JSON-RPC selects response fields with per-field booleans such as `showContent` and `showEffects`. gRPC instead takes a `read_mask` that lists the field paths to return (`readMask` in the TypeScript proto client). The TypeScript SDK's `include` parameter expresses the same selection, so `include: { effects: true, events: true }` corresponds to `"read_mask": { "paths": ["effects", "events"] }` in `grpcurl`. See [field masks](/develop/accessing-data/grpc/using-grpc#field-masks).
+- **Core API and proto clients:** `client.core.*` methods are the SDK's high-level Core API and take the `include` parameter. `client.ledgerService.*` and `client.subscriptionService.*` are generated proto clients that expose the gRPC methods directly and take `readMask`, for example `readMask: { paths: ['effects', 'events'] }`. Use a proto client when no Core API wrapper exists, such as for checkpoint lookups and batch transaction lookups.
 - **Cursor:** An opaque binary token that marks a position in a stream. Pass it as `options.after` to resume ascending pagination, or `options.before` for descending.
 - **Watermark:** A progress marker in each `List*` response frame. It carries a resume `cursor`, a `cursor_position` that gives the same resume point as a public ledger position (checkpoint, transaction index, and event index), and a `checkpoint` field that tells you how much of the checkpoint range the server scanned.
 - **`QueryEnd`:** Appears on the final frame of a `List*` stream with the reason the stream ended. See [List and paginate transactions](#list-and-paginate-transactions).
@@ -500,6 +501,23 @@ The gRPC subscription differs from the JSON-RPC subscription in the following wa
 Use `LedgerService.ListEvents` to retrieve events matching an `EventFilter` across a range of checkpoints. This method replaces the paginated `suix_queryEvents` pattern.
 
 <Tabs groupId="transport">
+<TabItem value="json-rpc" label="JSON-RPC (deprecated)">
+
+```sh
+$ curl -X POST <FULL_NODE_URL> \
+  -H "Content-Type: application/json" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "suix_queryEvents",
+    "params": [
+      { "MoveEventType": "<PACKAGE>::module::MyEvent" },
+      null, 50, false
+    ]
+  }'
+```
+
+</TabItem>
 <TabItem value="grpc-proto" label="gRPC (proto client)">
 
 The `@mysten/sui` TypeScript SDK (v2.23.1+) exposes `client.listEvents()` as a high-level wrapper. You can also use the proto client directly through `client.ledgerService.listEvents()`. The `grpcurl` example in the next tab shows the raw protobuf JSON request shape.
@@ -701,6 +719,8 @@ $ grpcurl -d '{
 
 </TabItem>
 </Tabs>
+
+The TypeScript proto client sets the checkpoint through the `checkpointId` oneof, with `oneofKind: 'sequenceNumber'`. In the protobuf JSON that `grpcurl` sends, a oneof appears as its selected field, so the request passes `sequence_number` at the top level. Both forms select the same checkpoint.
 
 ## Get balances
 
@@ -1073,6 +1093,8 @@ $ curl -X POST <FULL_NODE_URL> \
 <TabItem value="grpc-sdk" label="gRPC (TypeScript SDK)">
 
 ```ts
+const txBytes = await tx.build({ client });
+
 const result = await client.core.simulateTransaction({
   transaction: txBytes,
   include: { effects: true, events: true },
