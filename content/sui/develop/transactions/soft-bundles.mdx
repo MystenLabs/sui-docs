@@ -21,6 +21,8 @@ keywords:
   - PostConsensusTxReorder
   - soft bundle validity
   - max_soft_bundle_size
+  - TypeScript SDK
+  - bundle submission
 questions:
   - How do I get several transactions executed together?
   - What is a soft bundle?
@@ -78,7 +80,18 @@ The validator then checks each transaction individually, with two possible outco
 - The whole request fails if any transaction cannot be deserialized, fails its validity check, or has an invalid signature.
 - Otherwise, a transaction that the validator cannot admit, for example because it is already executed or the validator is overloaded, is recorded as rejected for its position only and does not fail the rest of the bundle.
 
-The SIP originally specified stricter bundle-level rules, such as requiring every transaction to access a shared object. The current implementation does not require shared objects, but it does require the members to agree. The whole request fails with `GasPriceMismatchError` if the transactions use different gas prices, or with `InvalidExpiration` if they name different allowed proposers. The shared gas price also keeps the transactions in order after consensus, as described in [How soft bundles work](#how-soft-bundles-work).
+The SIP originally specified stricter bundle-level rules, such as requiring every transaction to access a shared object. The current implementation does not require shared objects, but it does require the members to agree. The whole request fails with `GasPriceMismatchError` if the transactions use different gas prices, or with `InvalidExpiration` if they name different [allowed proposers](#what-are-allowed-proposers). The shared gas price also keeps the transactions in order after consensus, as described in [How soft bundles work](#how-soft-bundles-work).
+
+The `GasPriceMismatchError` message reports the digest of the mismatched transaction, the expected gas price, and the actual gas price: `Gas price for transaction {digest} in Soft Bundle mismatch: want {expected}, have {actual}`. To resolve it, set the same gas price on every transaction in the bundle. When the members name different allowed proposers, the request fails with `InvalidExpiration` and the message `Invalid transaction expiration: {error}`. To resolve it, align the `allowed_proposers` values of every bundle member before signing.
+
+The following table summarizes the bundle-level requirements:
+
+| **Requirement** | **Limit** | **Result if not met** |
+|---|---|---|
+| Transaction count | At least 1 and at most `max_soft_bundle_size` (5 on Testnet and Mainnet) | The whole request fails |
+| Combined serialized size | At most half of `consensus_max_transactions_in_block_bytes` | The whole request fails |
+| Gas price | The same for every transaction | The whole request fails with `GasPriceMismatchError` |
+| Allowed proposers | The same for every transaction | The whole request fails with `InvalidExpiration` |
 
 Separately, owned-object locks are exclusive. If two transactions in the same bundle lock the same owned object, such as a shared gas object, the bundle cannot succeed. Give each transaction its own gas object. For the exact admission behavior of a specific service, see that service's documentation, such as the [Shio documentation](https://docs.getshio.com).
 
@@ -94,13 +107,20 @@ Most integrations today submit through an MEV service rather than calling a vali
 
 Soft bundle submission belongs to the validator submission API, not the public full-node `sui.rpc.v2` API. You submit a bundle through the validator `SubmitTransaction` gRPC method, with the request's submission type set to `SoftBundle` and the signed transactions included in the request. The response returns one result per transaction, where each result reports that the validator submitted the transaction to consensus, already executed it, or rejected it.
 
-The Sui TypeScript SDK does not wrap the validator submission API. Its public gRPC `TransactionExecutionService` executes single transactions through `ExecuteTransaction` only. Direct integration therefore requires you to build the request yourself. Call `/sui.validator.Validator/SubmitTransaction`. Sui defines its messages as Rust `prost` types in `crates/sui-types/src/messages_grpc.rs`, not in a `.proto` file. In `RawSubmitTxRequest`, set `transactions` (field 1) to the BCS-serialized signed transactions and `submit_type` (field 2) to `SoftBundle` (2).
+The Sui TypeScript SDK does not wrap the validator submission API. Its public gRPC `TransactionExecutionService` executes single transactions through `ExecuteTransaction` only. Direct integration therefore requires you to build the request yourself. Sui defines its messages as Rust `prost` types in `crates/sui-types/src/messages_grpc.rs`, not in a `.proto` file.
+
+To submit a soft bundle directly through gRPC:
+
+1. Build and sign each transaction in the bundle. Use the same gas price and the same `allowed_proposers` values in every transaction, and give each transaction its own gas object.
+2. In `RawSubmitTxRequest`, set `transactions` (field 1) to the BCS-serialized signed transactions and `submit_type` (field 2) to `SoftBundle` (2).
+3. Call `/sui.validator.Validator/SubmitTransaction` with the request.
+4. Read the per-transaction results in the response.
 
 Because no first-party SDK exposes this API today, most teams integrate through an MEV service instead.
 
 :::info
 
-Sui has migrated data access from JSON-RPC to gRPC and GraphQL RPC. Sui Foundation disabled JSON-RPC on Mainnet full nodes the week of July 27, 2026. The public full-node gRPC API does not include soft bundle execution. See [Sui and Community SDKs](/references/sui-sdks) for current SDK support.
+Sui has migrated data access from JSON-RPC to gRPC and GraphQL RPC. The public full-node gRPC API does not include soft bundle execution. See [Sui and Community SDKs](/references/sui-sdks) for current SDK support.
 
 :::
 
