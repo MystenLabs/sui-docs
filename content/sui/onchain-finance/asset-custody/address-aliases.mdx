@@ -139,3 +139,19 @@ The `enable` entry function takes the `AddressAliasState` object as its only exp
 ## How do I replace the whole alias set?
 
 `replace_all` takes the `AddressAliases` object and a vector of addresses, and overwrites the entire alias set with that vector in a single call. The call aborts with `ECannotRemoveLastAlias` if the vector is empty, and with `ETooManyAliases` if the new set holds more than `MAX_ALIASES` addresses. Unlike `add` and `remove`, it does not compare the new addresses with the current set. The vector must not contain the same address twice, or the call aborts with `EKeyAlreadyExists` from `sui::vec_set`. Use it when you rotate every signer at once, such as replacing the original key and all agent aliases with a new set, so you set the whole new list in one call instead of a series of `add` and `remove` calls.
+
+## How does `sui client ptb` name the framework package?
+
+The `--move-call` value takes the form `PACKAGE::MODULE::FUNCTION`. For framework modules, you can write the package as the named address `sui` instead of a hex package address. The `sui client ptb` help uses this form in its own examples, such as `--move-call sui::tx_context::sender` and `--move-call std::option::is_none <u64> none`. The `sui::address_alias::enable`, `sui::address_alias::add`, and `sui::address_alias::remove` calls on this page follow the same pattern, so you do not add a package address in front of them.
+
+## What arguments does `add` take?
+
+The `add` entry function takes the same arguments as `remove`, in the same order: the `AddressAliases` object first and the new alias address second. It aborts with `EAliasAlreadyExists` if the address is already in the set, and with `ETooManyAliases` if the set would then hold more than `MAX_ALIASES` addresses. These are its only abort conditions.
+
+```move
+entry fun add(aliases: &mut AddressAliases, alias: address) {
+    assert!(!aliases.aliases.contains(&alias), EAliasAlreadyExists);
+    aliases.aliases.insert(alias);
+    assert!(aliases.aliases.length() <= MAX_ALIASES, ETooManyAliases);
+}
+```
