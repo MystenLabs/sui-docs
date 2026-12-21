@@ -121,3 +121,7 @@ The module's `init` function registers the `GiftShop` rule during package public
 ## How does `confirm_with_treasury_cap` handle policy rules?
 
 `confirm_with_treasury_cap` ignores the rules in the `TokenPolicy`. It discards the approvals on the request without checking them, so a `spend` request confirmed this way does not need the `GiftShop` approval. If the request carries a spent balance, the function decreases the total supply of the token instead of moving the balance into the `TokenPolicy`. Because the function takes a mutable reference to the `TreasuryCap`, only the `TreasuryCap` holder can bypass the rules this way. The `reward_user` function relies on this to confirm the `transfer` action that `token::transfer` creates.
+
+## Rewarding multiple users
+
+`reward_user` accepts a single `recipient` address and a single `amount`. It calls `token::mint`, which creates one `Token` holding the given `amount`. It then calls `token::transfer`, which sends that token to the recipient and returns a `transfer` request that `confirm_with_treasury_cap` confirms. Neither `examples::loyalty` nor `sui::token` provides a function that mints to a list of recipients. To reward several users, call `reward_user` once for each recipient.
