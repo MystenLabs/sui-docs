@@ -59,17 +59,17 @@ answer: >-
 
 A payment agent in production needs safety controls beyond correct business logic. Bugs, compromised keys, and flaky networks all lead to the same failures: an agent that keeps spending when it should stop, or that pays twice for one purchase. The controls that prevent those failures are kill switches, safe retries, circuit breakers, rate limits, and monitoring.
 
-## Kill switches
+## How do I add a kill switch to a payment agent? {#kill-switches}
 
 A kill switch halts an agent's spending immediately. Use 2 layers. An offchain stop takes effect fastest, but it works only if the agent honors it. An onchain stop takes a transaction, but it holds even when the agent is buggy, compromised, or running stale configuration, because Sui rejects the spend itself.
 
-### Offchain stop
+### How does an offchain stop work? {#offchain-stop}
 
 Have the agent check a flag before it signs any transaction. Keep the flag in a feature flag service or configuration store that on-call operators can change without a deploy. When the flag is set, the agent refuses to sign and reports why. The check costs nothing onchain, so it is the right first response to any incident.
 
 An offchain stop does not protect against a leaked key. Whoever holds the key can sign without asking your flag service, so also plan an onchain stop.
 
-### Revoke a `sui::allowance`
+### How do I revoke a `sui::allowance`? {#revoke-a-suiallowance}
 
 If the agent spends from a funder's [address balance](/onchain-finance/asset-custody/address-balances) through an [allowance](/onchain-finance/allowances/allowances-overview), the funder's onchain kill switch is revocation. The funder calls `sui::allowance::revoke` with the `AllowanceCap` they received at issuance. The call deletes both the allowance and the cap ([Using Allowances](/onchain-finance/allowances/using-allowances#revoke-an-allowance)). Sui rejects any spend that reaches the network after that, and a spend already in flight fails when it executes, so no funds move after the revoke takes effect ([Allowances FAQ](/onchain-finance/allowances/allowances-faq#what-happens-to-an-in-flight-spend-during-revocation)).
 
@@ -79,7 +79,7 @@ The `sui::allowance` module has no pause. Revocation is the only way to stop an 
 - Set an expiration on every allowance as a backstop. An expired allowance stops spends without any action, although each attempted spend still fails during execution and costs the spender gas ([Allowances FAQ](/onchain-finance/allowances/allowances-faq#what-is-the-difference-between-expiration-and-revocation)).
 - For an app-bound allowance, the app can replace a compromised agent key with `rotate_spender` without the funder reissuing the allowance. A direct allowance has a fixed spender address, so revoke and reissue, or keep the address and rotate its key with an [address alias](/onchain-finance/asset-custody/address-aliases#how-do-i-rotate-keys-without-migrating-assets) ([Allowances FAQ](/onchain-finance/allowances/allowances-faq#can-you-change-the-spender)).
 
-### Pause or revoke a SuiPay spend account
+### How do I pause or revoke a SuiPay spend account? {#pause-or-revoke-a-suipay-spend-account}
 
 SuiPay is a managed payment gateway for agents that runs on Testnet only, and paid calls are invite only. It has the `@mysten-incubation/suipay`, `@mysten-incubation/suipay-buyer`, and `@mysten-incubation/suipay-mcp` npm packages for clients. SuiPay holds the owner's funds onchain in its `spend_account` Move module. A shared `Account<T>` object holds the funds, `SpendPolicy` entries in the account set per-service ceilings, and a spend account grant (`Grant<T>`) lets 1 delegate key spend, with an optional budget, per-payment maximum, and expiry, and, for a policy grant, a list of the policies it can use. Only the owner can pause, resume, or revoke each of the 3 levels.
 
@@ -108,15 +108,15 @@ For each operation:
 1. Compute the transaction digest from the signed bytes.
 1. Write a durable record for the key that holds the digest, the signed bytes, the `maxEpoch`, and a pending state. Make the write an atomic insert, so that when 2 workers race on the same key, only the winner submits.
 1. Submit the signed bytes.
-1. Move the record to a terminal state only when the outcome is known, as described in [Verifying Payment Settlement for Agents](/onchain-finance/agentic-payments/settlement-verification#handle-each-outcome).
+1. Move the record to a terminal state, such as settled or failed, only when the outcome is known, as described in [Verifying Payment Settlement for Agents](/onchain-finance/agentic-payments/settlement-verification#handle-each-outcome).
 
 Never record the key after submission. If the process crashes between submitting and recording, the next attempt finds no record, signs a second transaction, and pays twice. Recording first means a crash leaves a pending record with the exact bytes to resubmit. The Sui docs give the same rule for pending transactions: store each signed transaction before you send it, and remove it only after a full node confirms its finality or invalidity ([Life of a Transaction](/develop/transactions/transaction-lifecycle#how-do-i-resend-or-verify-a-pending-transaction)).
 
-Never re-sign to retry. Signing the same intent again usually produces different bytes, for example with a different gas payment or expiration, and therefore a different digest that Sui treats as a separate transaction. Resubmitting the stored bytes is always safe, because Sui executes a given transaction at most once.
+Never re-sign to retry. Signing the same intent again can produce different bytes, for example with a different gas payment or expiration, and therefore a different digest that Sui treats as a separate transaction, so if the original also executes, the agent pays twice. Resubmitting the stored bytes is always safe, because Sui executes a given transaction at most once.
 
 The [proposed x402 `exact` scheme for Sui](/onchain-finance/agentic-payments/x402-on-sui) applies this pattern to facilitators: the claim key is the transaction digest, the facilitator claims it before submitting, and the check-and-record step must be atomic across concurrent requests (Settlement deduplication section of [x402 PR #3081](https://github.com/x402-foundation/x402/pull/3081)). The SuiPay gateway does the same with a durable execution record. It writes the digest and signed bytes as pending before broadcast, lets only the winner of the insert submit, and, once it has submitted the bytes, marks the record settled or failed only when it finds the effects or proves the bytes can never execute.
 
-### Keep the key until the window has passed
+### When can I delete an idempotency key? {#keep-the-key-until-the-window-has-passed}
 
 Do not expire idempotency keys on a timer. A record deleted while its transaction can still execute is as dangerous as no record. The agent forgets the payment is pending, signs a new one, and the original can still land.
 
@@ -128,13 +128,13 @@ Store keys somewhere that survives process restarts and that every agent instanc
 
 If the agent pays sellers that use [Payment Kit](/onchain-finance/payment-kit) registry payments, the registry adds an onchain guard. It rejects a second payment with the same nonce, amount, coin type, and receiver, so reuse a stable nonce for every retry of the same purchase ([Payment Kit Standard](/onchain-finance/payment-kit#how-do-i-retry-a-payment-safely)). This guard complements an idempotency store. It does not replace one.
 
-## Circuit breaker
+## How does a circuit breaker protect the agent? {#circuit-breaker}
 
 A circuit breaker stops the agent after repeated failures, so an upstream problem does not waste gas on transactions that keep failing. Count consecutive failures, such as failed transactions, RPC errors, or verification mismatches. When the count reaches a threshold, open the breaker: refuse new payments, alert an operator, and keep processing pending records so that in-flight payments still resolve. Close the breaker after a cool-down period, or only after an operator resets it if the failures involved money moving to the wrong place.
 
 Count a pending payment as neither a success nor a failure. A burst of pending results usually means an RPC or network problem, which is a reason to switch endpoints, not to sign more transactions.
 
-## Rate limiting
+## How do I rate limit an agent's payments? {#rate-limiting}
 
 Cap how many payments, and how much value, each agent can send per time window. A rate limit contains bugs that cause rapid repeated submissions and bounds the damage from a leaked key. Enforce limits in 2 places:
 
@@ -143,7 +143,7 @@ Cap how many payments, and how much value, each agent can send per time window. 
 
 Set the onchain limits as the hard ceiling and the offchain limits lower, so the offchain check fires first and the onchain check is the backstop.
 
-## Monitoring checklist
+## What should I monitor in production? {#monitoring-checklist}
 
 Track these signals for every production agent:
 
@@ -158,7 +158,7 @@ Track these signals for every production agent:
 
 Emit a structured log line for each payment attempt that includes the idempotency key, the digest, the `maxEpoch`, the state, the amount, the coin type, and the recipient. With the digest in every line, you can look up the onchain outcome of any attempt later.
 
-## Pre-production checklist
+## What should I check before running an agent on Mainnet? {#pre-production-checklist}
 
 Before you run an agent on Mainnet:
 
