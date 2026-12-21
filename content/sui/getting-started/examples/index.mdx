@@ -42,7 +42,14 @@ If you are new to Sui, start with ["Hello, World!"](/getting-started/onboarding)
 
 ## How do I run an example?
 
-1. Clone the repository.
+1. Clone the repository from the example's source link, and change into the example's directory:
+
+   ```sh
+   $ git clone https://github.com/MystenLabs/REPOSITORY_NAME
+   $ cd REPOSITORY_NAME/EXAMPLE_DIRECTORY
+   ```
+
+   For example, for the scenario testing example, `REPOSITORY_NAME` is `sui-move-bootcamp` and `EXAMPLE_DIRECTORY` is `G1/scenario`. If the source link includes a branch name after `tree/`, such as `solution`, check out that branch before you change directories.
 2. If the example includes a Move package, publish it to Testnet.
 3. Follow the setup and run instructions in the example's README.
 
@@ -82,7 +89,7 @@ The [CTF repository](https://github.com/MystenLabs/CTF) holds capture-the-flag c
 
 ## Why should functions that use randomness be private `entry`?
 
-The Sui Move linter warns when a `public` function takes `random::Random` or `random::RandomGenerator`. This is the rule the Lootbox challenge teaches. A `public entry` function is still `public`. The `entry` modifier on a `public` function adds no additional permissions or restrictions, and other code can still call it. Declare functions that consume randomness as private `entry` functions instead, as the `basics::random` example does:
+The Sui Move linter warns when a `public` function takes `random::Random` or `random::RandomGenerator`. This is the rule the Lootbox challenge teaches. A `public entry` function is still `public`. The `entry` modifier on a `public` function adds no additional permissions or restrictions, and other Move code can still call it. A transaction can call a private `entry` function only as a top-level command, and other Move code cannot call it. Declare functions that consume randomness as private `entry` functions instead, as the `basics::random` example does:
 
 <ImportContent source="examples/move/basics/sources/random.move" mode="code" fun="new" />
 
