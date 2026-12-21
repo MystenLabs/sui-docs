@@ -74,7 +74,7 @@ Sui Mainnet and Sui Testnet each run a separate deployment of the package, and t
 | `sessions` package, original ID (`SessionGrant` and dynamic-field key types) | `0x9a068beffa019ae756f4a6d2611e9899d3c6dd888812dd9eca87535d2ac55e2a` | `0x1908eee49d7a08d74a537d7f23766b363a145517fe0d3e0d85635d1682831ffd` |
 | `SessionsConfig` | `0xb2fba483748aac7508676020d4e691d68239b66f8bf7c5e7634dd1a76a329317` | `0xc096b97289821b27badfdf758d614bbbfa386f93d3faa409ecc1fcc6075d1186` |
 
-Call the call target, and build `SessionGrant` and every dynamic-field key, including `DataKey<…::sessions::SessionsApp>`, from the original ID. The 2 differ on both networks. [Upgraded packages carry 2 IDs](/onchain-finance/deepbook/deepbook-predict/contract-information) explains the rule.
+Call the call target, and build `SessionGrant` and every dynamic-field key, including `DataKey<SessionsApp>`, from the original ID. The 2 differ on both networks. [Upgraded packages carry 2 IDs](/onchain-finance/deepbook/deepbook-predict/contract-information) explains the rule.
 
 A grant lives on one network's account. Sessions that an owner authorized on an earlier deployment are not visible on either current deployment.
 
@@ -200,7 +200,7 @@ There is no bulk onchain read. `session_expiration_ms` answers one address at a 
 	struct="SessionsApp,SessionsData"
 />
 
-Build the field's key, `DataKey<…::sessions::SessionsApp>`, from the `sessions` package original ID, not the call target, and derive the field ID under the canonical account rather than the wrapper. [Predict Sessions SDK](/onchain-finance/deepbook/deepbook-predict-sdk/sessions) walks through that derivation, the fetch, and decoding the field into a list of grants.
+Build the field's key, `DataKey<SessionsApp>`, from the `sessions` package original ID, not the call target, and derive the field ID under the canonical account rather than the wrapper. [Predict Sessions SDK](/onchain-finance/deepbook/deepbook-predict-sdk/sessions) walks through that derivation, the fetch, and decoding the field into a list of grants.
 
 Nothing prunes expired grants. Time passing executes no Move code, so a dead grant counts toward the 20-address limit until the owner revokes it, and the 21st `authorize_session` aborts `ESessionLimitExceeded` even when every stored grant is long dead. List, revoke what has expired, then grant.
 
@@ -452,3 +452,7 @@ For the account object these grants attach to, see [Accounts and Custody](/oncha
 ## What is a canonical account? {#canonical-account}
 
 A canonical account is the `Account` that `account_registry` creates for 1 owner address, held inside an `AccountWrapper` that `account::share` makes a shared object. The registry derives 2 IDs from its own ID and the owner address: the account ID (`derived_address`), which is the account's identity and the parent of app data such as session grants, and the wrapper ID (`derived_wrapper_address`), which is the object every sessions wrapper takes as `&mut AccountWrapper`. Because both IDs are derived, you can compute them before the account exists, and creation aborts with `EAccountAlreadyExists` if either is already claimed, so each owner address has at most 1 canonical account. `account_registry::new` uses the transaction sender as the owner, so the owner signs. `account_registry::new_self_owned` uses an object's ID as the owner instead, so an object-owned account is also a canonical account.
+
+## Passing the accumulator root
+
+The `AccumulatorRoot` argument is the Sui framework singleton `sui::accumulator::AccumulatorRoot`. The system creates it once as a shared object at the hardcoded ID `0xacc`, and it stores the funds accumulators that track settled address-owned and object-owned balances. The framework reads a balance from it as of the beginning of the current consensus commit. In a programmable transaction block, pass the object ID `0xacc` as the shared object input for that argument. You do not create or look up a per-account instance.
