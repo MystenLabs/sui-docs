@@ -533,3 +533,24 @@ $ SELECT * FROM transaction_digests LIMIT 5;
 To confirm your data is accurate, copy any transaction digest from your database and verify it on SuiScan: [https://suiscan.xyz/testnet/home](https://suiscan.xyz/testnet/home)
 
 The key concepts covered here apply to any custom indexer: define your data structure, implement the `Processor` and `Handler` traits, and let the framework handle the infrastructure.
+
+## Command-line arguments
+
+The indexer does not define its own argument struct. It imports `Args` from the framework's `cluster` module, parses it with clap's `Parser` trait through `Args::parse()`, and passes it to the cluster builder with `.with_args(args)`. `Args` bundles three groups:
+
+- `IndexerArgs`: Controls what to index, including the checkpoint range (`--first-checkpoint`, `--last-checkpoint`), which pipelines to run, and watermark behavior.
+- `ClientArgs`: Specifies where to fetch checkpoint data from (remote store, local path, or RPC). The parser rejects more than one ingestion source with an `ArgumentConflict` error.
+- `MetricsArgs`: Configures the address that serves Prometheus metrics.
+
+To add your own flags, define a struct with `clap::Parser` and flatten the framework groups into it, as the ClickHouse example does:
+
+```rust
+#[derive(clap::Parser, Debug, Clone)]
+struct Args {
+    #[clap(flatten)]
+    pub indexer_args: IndexerArgs,
+
+    #[clap(flatten)]
+    pub client_args: ClientArgs,
+}
+```
