@@ -79,3 +79,13 @@ Sequential and concurrent pipeline types and their trade-offs are detailed in [P
 import DocCardList from '@theme/DocCardList';
 
 <DocCardList />
+
+## What is a pipeline watermark?
+
+A watermark is a record in your store that tracks how far a pipeline has progressed. The framework keys watermarks by pipeline name, and also by task name when you run a tasked indexer. A watermark holds these values:
+
+- `checkpoint_hi_inclusive`, `epoch_hi_inclusive`, `tx_hi`, and `timestamp_ms_hi_inclusive`: The committer watermark. The committer updates it after it commits data.
+- `reader_lo`: The lowest checkpoint that is safe to read. For a concurrent pipeline, the framework computes it as `checkpoint_hi_inclusive + 1` minus the retention value.
+- `pruner_hi`: The first checkpoint that the pruner has not yet pruned. The pruner advances it as prune ranges complete.
+
+If a pipeline has no reader watermark, the framework assumes that pruning is not enabled and treats every checkpoint from 0 as valid.
