@@ -169,7 +169,7 @@ The public Sui Foundation endpoints at `fullnode.<network>.sui.io` are behind lo
 
 When using gRPC with Sui, it's important to understand how [field presence](https://github.com/protocolbuffers/protobuf/blob/main/docs/field_presence.md) works, especially when dealing with `proto3` syntax. In `proto3`, primitive fields like numbers, booleans, and strings always take a default value if the message does not include them. This means you cannot tell whether the sender explicitly set a value or just left it out. To give you that distinction, Sui marks all fields as `optional`, even if the API requires them.
 
-As a user of the API, this lets you detect whether a field value is actually present or just a default, and write clients that can perform partial updates or simulate intent like distinguishing between an explicitly empty input versus a missing one.
+As a user of the API, this lets you detect whether a field value is actually present or just a default, and write clients that can perform partial updates or simulate intent like distinguishing between an explicitly empty input versus a missing one. How you check whether a field is present depends on the protobuf library and generated code for your language.
 
 :::info
 
@@ -396,9 +396,9 @@ Every response frame in a list API stream includes a `watermark` with a `cursor`
 | `CHECKPOINT_BOUND` | Reached the `end_checkpoint` specified in the request, or the request's starting cursor already lies outside the requested checkpoint range in the scan direction. | No more results in this range. |
 | `CURSOR_BOUND` | Reached a cursor-derived boundary. | Resume from the latest `watermark.cursor`. |
 
-To paginate, take the `cursor` from the latest `watermark` in the stream and pass it as `options.after` (for ascending order) or `options.before` (for descending order) in your next request. The `watermark` also tells you how much of the checkpoint range the server has covered, which is useful when a sparse filter produces few or no matching items.
+To paginate, take the `cursor` from the latest `watermark` in the stream and pass it in your next request as the after cursor (for ascending order) or the before cursor (for descending order). For the exact request field names, see the `ListTransactions`, `ListEvents`, and `ListCheckpoints` request messages in the [`sui-apis` proto source](https://github.com/MystenLabs/sui-apis/tree/main/proto). The `watermark` also tells you how much of the checkpoint range the server has covered, which is useful when a sparse filter produces few or no matching items.
 
-A cursor from `ListTransactions` or `ListEvents` works in either direction, so you can pass a cursor from an ascending stream as `options.before` in a descending request without skipping items.
+A cursor from `ListTransactions` or `ListEvents` works in either direction, so you can pass a cursor from an ascending stream as the before cursor in a descending request without skipping items.
 
 Servers reject a cursor in an outdated format with `INVALID_ARGUMENT`. `ListTransactions` and `ListEvents` reject cursors that servers older than Sui v1.83 returned, and every `List*` method rejects cursors in the original cursor format. If a saved cursor fails this way, restart the scan from a checkpoint with `start_checkpoint` or `end_checkpoint`.
 
@@ -679,3 +679,9 @@ The example assumes that gRPC is available on port `443` which requires SSL. The
 </TabItem>
 
 </Tabs>
+
+## Set the `read_mask` for `GetTransaction`
+
+The `read_mask` field in `GetTransactionRequest` takes a field mask of the `google.protobuf.FieldMask` type. Build the mask from a list of field paths, such as `digest` and `checkpoint`, in the `paths` field of the mask.
+
+If you omit `read_mask`, `GetTransaction` and `ListTransactions` return only the `digest` field. The server validates every path against the `ExecutedTransaction` message and rejects an invalid path with a field violation on `read_mask`.
