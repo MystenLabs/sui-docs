@@ -169,7 +169,7 @@ commands:
 
 ### Compatibility coin reservations for legacy clients
 
-A compatibility coin reservation is a synthetic object reference that encodes a withdrawal from an address balance. It has the same shape as a coin object reference (an object ID, a version, and a digest), so a client that only understands coin object references can still spend address balance funds. It is not a persisted `Coin<T>` object. The digest carries the maximum amount to withdraw, the epoch that the reservation targets, and a fixed marker that identifies the reference as a reservation.
+A compatibility coin reservation is a synthetic object reference that encodes a withdrawal from an address balance. It has the same shape as a coin object reference (an object ID, a version, and a digest), so a client that only understands coin object references can still spend address balance funds. It is not a persisted `Coin<T>` object. The digest carries the maximum amount to withdraw, an epoch number, and a fixed marker that identifies the reference as a reservation.
 
 Validators recognize a coin reservation by its digest and process it as a withdrawal from the sender's address balance, whether the transaction uses it as an input or as a gas payment. A coin reservation used as a gas payment must reserve the sender's own SUI address balance, so sponsored transactions cannot pay gas with one. The gRPC `SimulateTransaction` method accepts coin reservations without looking them up as objects. When `SimulateTransaction` selects gas for a transaction that uses the gas coin as a command argument, and the sender has a SUI address balance, it adds a coin reservation as the first gas payment so the gas coin can draw on that balance.
 
@@ -218,3 +218,11 @@ Validators recognize a reservation by checking whether the last 20 bytes of the 
 The object ID in a coin reservation points to an accumulator object, which is a dynamic field of the accumulator root object. The accumulator object identifies both the owner and the coin type (for example, SUI or USDC) of the balance being spent. The reservation masks this ID by XORing it with the chain identifier (the genesis checkpoint digest), which prevents cross-chain replay.
 
 Read APIs can detect a masked ID. If the requested object ID does not exist, unmask it with the local chain identifier and read it again. If the object exists on the second attempt, the ID came from masking an accumulator object ID. The version in the reference is typically the version of the accumulator root object, and the protocol does not use it.
+
+## Accumulator object IDs in coin reservations
+
+The object ID in a coin reservation is derived from an accumulator object. An accumulator object is a dynamic field of the accumulator root object, and its key identifies both the owner address and the currency type (for example, SUI or USDC) of the balance being spent. The reservation does not carry this ID directly: it XORs the ID with the chain identifier, which is the genesis checkpoint digest. This masking prevents cross-chain replay. It also lets read APIs recognize a reservation ID: if a requested object ID does not exist, unmask it with the local chain identifier and read it again. If the second read finds an object, the ID came from masking an accumulator object ID. The version in the reference is typically the version of the accumulator root object, and the protocol does not use it.
+
+## Withdrawal limits larger than the address balance
+
+When a `Withdrawal` comes from a transaction input for the sender, validators check at signing time that its limit is less than or equal to the sender's address balance, so a limit larger than the balance does not pass signing. Funds that the address receives in the same transaction do not count toward the balance available to reserve. For a coin reservation, the account can lose funds between signing and execution. In that case, the scheduler cancels the transaction if no funds are available. A withdrawal created from an object, rather than from the sender, is checked only at redemption.
