@@ -110,7 +110,7 @@ The Payment Kit supports two payment processing modes:
 
 Duplicate prevention is enforced when processing payments through a `PaymentRegistry`. The system uses a composite `PaymentKey` derived from:
 
-- **Nonce**: Unique identifier for each payment `(UUIDv4)`.
+- **Nonce**: Unique ASCII-based identifier for each payment, up to 36 characters. The recommended format is `UUIDv4`.
 - **Amount**: Payment value in coin units.
 - **Coin type**: The specific coin type, carried as the phantom type parameter `T` of `PaymentKey<T>` rather than as a field.
 - **Receiver address**: Destination address for the payment.
@@ -429,7 +429,13 @@ When implementing transaction URI support:
 
 :::tip
 
-Integration checklist: ensure nonce uniqueness for every payment, handle backend payment processing idempotently (so retries and webhook replays, where your backend receives the same payment notification more than once, do not double-process; see [How do I retry a payment safely?](#how-do-i-retry-a-payment-safely)), and verify the receiver, amount, coin type, and package IDs against your own expected values rather than trusting client-supplied or URI-supplied data. Do not rely on client-only state to determine whether a payment succeeded. Confirm against onchain receipts and events. For broader guidance, see [Security Best Practices](/develop/security/best-practices).
+Follow this integration checklist:
+
+- Ensure nonce uniqueness for every payment.
+- Handle backend payment processing idempotently, so retries and webhook replays (where your backend receives the same payment notification more than once) do not double-process. See [How do I retry a payment safely?](#how-do-i-retry-a-payment-safely).
+- Verify the receiver, amount, coin type, and package IDs against your own expected values rather than trusting client-supplied or URI-supplied data.
+- Do not rely on client-only state to determine whether a payment succeeded. Confirm against onchain receipts and events.
+- For broader guidance, see [Security Best Practices](/develop/security/best-practices).
 
 :::
 
