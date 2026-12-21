@@ -180,3 +180,14 @@ Neither function returns a value. Each takes the `TreasuryCap` by value, deletes
 - **`BurnOnly`:** No minting, and you burn coins through the `Currency` with `currency.burn` or `currency.burn_balance`, which lowers the recorded total supply.
 
 Calling `burn` or `burn_balance` on a fixed supply aborts with `ESupplyNotBurnOnly`. You can set the supply state only once: a second call to either function aborts with `EInvariantViolation`.
+
+## Open-loop coins and closed-loop tokens
+
+`Coin<T>` is an open-loop system. For applications that need fine-grained control over the actions performed on a currency, the `sui::token` module provides a Closed-Loop Token, `Token<T>`. A Closed-Loop Token uses a configurable policy: a set of rules that each action must satisfy before it runs. This level of control is something an open-loop system cannot provide.
+
+| **Module** | **Main type** | **Abilities** |
+|---|---|---|
+| `sui::coin` | `Coin<T>` | `key` and `store` |
+| `sui::token` | `Token<T>` | `key` |
+
+Both types use a `TreasuryCap<T>` for minting and burning. A Closed-Loop Token can replace, extend, or act as a companion to an existing open-loop coin.
