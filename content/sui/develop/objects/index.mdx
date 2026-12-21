@@ -98,3 +98,7 @@ The pages in this section cover the object model, how to use objects, and the di
 import DocCardList from '@theme/DocCardList';
 
 <DocCardList />
+
+## Party transfer permission requirements
+
+The `is_single_owner` check compares the permissions of the single member to `ALL_PERMISSIONS` for equality. A member that holds only a subset of the flags, for example only `TRANSFER`, fails the check, and the call aborts. The native transfer function enforces the same rule. It rejects any value other than 1 member with all permissions and no default permissions, and reports `Party transfer only supports one party member with all permissions`. As a result, the single owner of an object that `party_transfer` sends always holds `READ`, `WRITE`, `DELETE`, and `TRANSFER`.
