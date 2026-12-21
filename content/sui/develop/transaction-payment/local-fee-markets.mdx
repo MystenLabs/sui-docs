@@ -47,7 +47,7 @@ The Sui network's object-based architecture allows processing many different use
 
 ## How does Sui limit the write rate to a single shared object?
 
-Sui's local fee market algorithm runs every time a new batch of sequenced transactions is received from consensus. When it runs, it:
+Sui's local fee market algorithm runs every time consensus produces a new batch of sequenced transactions, called a consensus commit. When it runs, it:
 
 1. Sorts all transactions in order of gas price, from highest to lowest.
 
@@ -59,13 +59,13 @@ Sui's local fee market algorithm runs every time a new batch of sequenced transa
 
 Transaction priority is determined solely by gas price. If you want your transaction to be assigned access to shared objects ahead of others in the same consensus commit, you must pay a higher gas price than the others. This is the only way to get priority access.
 
-Every transaction can be submitted to 3 validators for consensus at no extra cost. A gas price of `n` times the reference gas price pays for `n` submissions, so a gas price above 3 times the reference gas price increases the likelihood that the network includes your transaction in the earliest possible consensus commit. A transaction that restricts its proposers with the `allowed_proposers` field can name at most the larger of 3 and `gas_price / reference_gas_price` validators, and no more than the committee size. Naming more fails validation with an `InvalidExpiration` error. See [SIP-45](https://github.com/sui-foundation/sips/blob/main/sips/sip-45.md) for details.
+Every transaction can be submitted to 3 validators for consensus at no extra cost. A higher gas price raises the cap on how many validators a transaction can name: at `n` times the reference gas price the cap becomes `n` (still at least 3 and never more than the committee size), so a gas price above 3 times the reference gas price increases the likelihood that the network includes your transaction in the earliest possible consensus commit. A transaction that restricts its proposers with the `allowed_proposers` field can name at most the larger of 3 and `gas_price / reference_gas_price` validators, and no more than the committee size. Naming more fails validation with an `InvalidExpiration` error. See [SIP-45](https://github.com/sui-foundation/sips/blob/main/sips/sip-45.md) for details.
 
 ### Cost estimation of transactions
 
 Sui limits the per-commit execution capacity of each shared object. If transactions touching a shared object have a low estimated execution time, more of them can fit. If they have a high estimated execution time, fewer can fit.  
 
-Transaction execution time is estimated separately for each top-level Move function called from a PTB. Measurements of actual execution time are shared between the validators, and the cost estimate used for scheduling is the stake-weighted median of these measurements of past invocations. For most functions, which are never called with congested inputs, a low default estimate is used.
+Sui estimates transaction execution time separately for each top-level Move function that a programmable transaction block (PTB) calls. Measurements of actual execution time are shared between the validators, and the cost estimate used for scheduling is the stake-weighted median of these measurements of past invocations. For most functions, which are never called with congested inputs, a low default estimate is used.
 
 ### Why is my transaction on a busy shared object being deferred?
 
