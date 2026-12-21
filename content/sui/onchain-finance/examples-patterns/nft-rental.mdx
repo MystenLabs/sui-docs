@@ -119,3 +119,9 @@ When you call `rent`, the NFT does not become a regular item in the borrower's k
 A `ProtectedTP<T>` is a shared object that holds an empty `TransferPolicy<T>` and its `TransferPolicyCap<T>`. It gives the rental extension authorized access to a policy with no rules, which `list` uses to confirm the zero-price purchase that moves the NFT out of the lender's kiosk. Because that policy has no rules, `list` can move the NFT out of the kiosk even when the creator's main `TransferPolicy<T>` has a lock rule. The object stores the cap with no way to access it, so no one can modify the policy. Every creator should mint one, even creators that do not enforce royalties.
 
 To create it, the publisher of type `T` calls `setup_renting` with its `Publisher` and `amount_bp`. The function also shares a `RentalPolicy<T>` that stores `amount_bp`, the creator's royalty on each rent in basis points (10000 basis points represent 100%).
+
+## How is the rental fee calculated?
+
+When a borrower calls `rent`, the extension computes the total price by multiplying `price_per_day` by `duration`, the rental length in days. The payment coin must equal this total exactly, or the call aborts with `ENotEnoughCoins`. If the multiplication overflows a `u64`, the call aborts with `ETotalPriceOverflow`.
+
+The creator royalty applies once, to the total payment, not to each day. `rent` multiplies the coin value by the `amount_bp` of the `RentalPolicy`, divides the result by `MAX_BASIS_POINTS` (`10_000`), and splits that amount from the coin. The `RentalPolicy` keeps the split amount in its balance. For example, an `amount_bp` of 100 represents 1% of the total price.
