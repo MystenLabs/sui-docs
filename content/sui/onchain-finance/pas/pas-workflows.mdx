@@ -245,3 +245,13 @@ Steps 3 and 4 must be in the same PTB. The request is a hot potato. If the trans
 |---|---|---|
 | [Loyalty](https://github.com/MystenLabs/pas/tree/main/packages/examples/loyalty) | `send_funds` (permissionless), `unlock_funds` (per-address registry) | Transfers are open, and points stay in the system. Redemptions are gated by a `RedeemRegistry` and resolved in Move. Once unlocked, funds leave the managed system entirely. |
 | [KYC](https://github.com/MystenLabs/pas/tree/main/packages/examples/kyc) | `send_funds` (KYC registry), `clawback_funds` (issuer) | Every transfer checks the recipient against a `KYCRegistry`. Clawbacks are approved unconditionally, allowing the issuer to burn tokens from any account. |
+
+## Calling `send_funds` on a balance
+
+The `send_funds` function in the Sui framework `balance` module takes the `Balance<T>` to send as its first parameter and the recipient `address` as its second. Because the first parameter is a `Balance<T>`, you can call it with method syntax on a balance value, as the deposit example does, or as a module-level call. The framework's `coin` module uses the module-level form:
+
+```move
+    balance::send_funds(coin.into_balance(), recipient);
+```
+
+Both forms add the balance to the funds accumulator of the recipient address.
