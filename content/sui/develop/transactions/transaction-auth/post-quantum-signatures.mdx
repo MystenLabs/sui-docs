@@ -48,7 +48,7 @@ answer: >-
 
 Sui accepts ML-DSA-65 signatures for transactions. ML-DSA-65 is the post-quantum signature scheme that NIST standardized in [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final), at security category 3.
 
-A quantum computer large enough to run Shor's algorithm could recover the private key of an Ed25519, ECDSA Secp256k1, or ECDSA Secp256r1 public key. A transaction signed directly with an Ed25519 or ECDSA account key includes that key's public key, so the public key of every such address that has sent a transaction is onchain. ML-DSA-65 security rests on lattice problems that Shor's algorithm does not solve. To learn why Sui chose ML-DSA-65, see [How we chose Sui's post-quantum signature schemes](https://www.sui.io/blog/suis-post-quantum-signature-schemes).
+A quantum computer large enough to run Shor's algorithm could recover the private key of an Ed25519, ECDSA Secp256k1, or ECDSA Secp256r1 public key. A transaction signed directly with an Ed25519 or ECDSA account key includes that key's public key, so the public key of every such address that has sent a transaction is onchain. ML-DSA-65 security rests on lattice problems that Shor's algorithm does not solve. To learn why Sui chose ML-DSA-65, see [How we chose Sui's post-quantum signature schemes](https://www.sui.io/blog/suis-post-quantum-signature-schemes). To follow the rest of Sui's post-quantum work, such as validator keys and zkLogin, see [Post-Quantum Security Progress and Plan](https://www.sui.io/post-quantum).
 
 You can use ML-DSA-65 in 3 ways:
 - Create a new address from an ML-DSA-65 key.
@@ -164,6 +164,8 @@ Sui rejects ML-DSA-65 members in the deprecated legacy multisig format. Use the 
 ## How do I move an existing address to a post-quantum key? {#migrate-with-aliases}
 
 A new ML-DSA-65 key gives you a new address. To keep the address that already owns your objects, add an ML-DSA-65 address to its [alias set](/develop/transactions/transaction-auth/address-aliases). The ML-DSA-65 key can then sign transactions for the existing address, and `TxContext::sender` stays the existing address.
+
+The Slush wallet can do this for you. In its Developer Mode Alpha, Slush moves an existing account to an ML-DSA-65 key and keeps the address and recovery phrase. See [Post-quantum accounts (alpha)](https://slush.app/guides/quantum-resistant-accounts-alpha).
 
 :::caution
 
