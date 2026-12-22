@@ -40,3 +40,24 @@ Messages with more than 4 non-`oneof` fields show only a summary here. Use the *
 See also: [Enum and Scalar Type Definitions](fullnode-protocol-types) | [Methods](fullnode-protocol) | [Proto source files](https://github.com/MystenLabs/sui-apis/tree/main/proto)
 
 <Protocol />
+
+## What does `zklogin_guardian::create` do?
+
+`zklogin_guardian::create` creates the shared registry of enclave signing keys that act as [zkLogin](/concepts/cryptography/zklogin) guardians. The registry is a `ZkLoginGuardianState` object whose ID derives from the Sui system state UID (`0x5`), so it has one canonical address on each network.
+
+The function is `public` so the system package at `0x3` can call it, and it accepts only the system state UID as its parent. To create the registry, call the `create_zklogin_guardian_state` entry function in the `sui_system` module:
+
+```move
+entry fun create_zklogin_guardian_state(wrapper: &mut SuiSystemState) {
+    zklogin_guardian::create(&mut wrapper.id);
+}
+```
+
+Anyone can call it once on a network with a zkLogin guardian policy. Protocol version 148 allows a network-specific zkLogin guardian policy, starting with a Devnet policy.
+
+The function aborts in these cases:
+
+- `EInvalidParent`: the parent UID is not `0x5`.
+- `EGuardianNotEnabled`: the network has no configured operator or no approved PCR measurements.
+
+On success, the function shares the registry at version 1 with 128 empty key slots, indexed from 0 to 127. After that, only the configured operator manages keys. Registration fails with `ETooManyEnclaveKeys` when every slot holds a key. The `remove` entry function aborts with `ENotOperator` for any other sender, frees the slot of the removed key, leaves other indices unchanged, and emits an `EnclaveKeyRemoved` event. The operator can register the same key again with a valid attestation.
