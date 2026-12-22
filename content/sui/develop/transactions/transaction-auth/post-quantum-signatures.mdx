@@ -48,18 +48,12 @@ answer: >-
 
 Sui accepts ML-DSA-65 signatures for transactions. ML-DSA-65 is the post-quantum signature scheme that NIST standardized in [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final), at security category 3.
 
-A quantum computer large enough to run Shor's algorithm could recover the private key of an Ed25519, ECDSA Secp256k1, or ECDSA Secp256r1 public key. A transaction signed directly with an Ed25519 or ECDSA account key includes that key's public key, so the public key of every such address that has sent a transaction is onchain. ML-DSA-65 security rests on lattice problems that Shor's algorithm does not solve. To learn why Sui chose ML-DSA-65, see [How we chose Sui's post-quantum signature schemes](https://www.sui.io/blog/suis-post-quantum-signature-schemes).
+A quantum computer large enough to run Shor's algorithm could recover the private key of an Ed25519, ECDSA Secp256k1, or ECDSA Secp256r1 public key. A transaction signed directly with an Ed25519 or ECDSA account key includes that key's public key, so the public key of every such address that has sent a transaction is onchain. ML-DSA-65 security rests on lattice problems that Shor's algorithm does not solve. To learn why Sui chose ML-DSA-65, see [How we chose Sui's post-quantum signature schemes](https://www.sui.io/blog/suis-post-quantum-signature-schemes). To follow the rest of Sui's post-quantum work, such as validator keys and zkLogin, see [Post-Quantum Security Progress and Plan](https://www.sui.io/post-quantum).
 
 You can use ML-DSA-65 in 3 ways:
 - Create a new address from an ML-DSA-65 key.
 - Add an ML-DSA-65 key as a member of a [multisig](/develop/transactions/transaction-auth/multisig).
 - Keep an existing address and let an ML-DSA-65 key sign for it with [address aliases](/develop/transactions/transaction-auth/address-aliases).
-
-:::info
-
-Devnet and Testnet accept ML-DSA-65 signatures. Mainnet accepts them from protocol version 145.
-
-:::
 
 ## How do ML-DSA-65 keys and signatures work on Sui? {#how-it-works}
 
@@ -171,6 +165,8 @@ Sui rejects ML-DSA-65 members in the deprecated legacy multisig format. Use the 
 
 A new ML-DSA-65 key gives you a new address. To keep the address that already owns your objects, add an ML-DSA-65 address to its [alias set](/develop/transactions/transaction-auth/address-aliases). The ML-DSA-65 key can then sign transactions for the existing address, and `TxContext::sender` stays the existing address.
 
+The Slush wallet can do this for you. In its Developer Mode Alpha, Slush moves an existing account to an ML-DSA-65 key and keeps the address and recovery phrase. See [Post-quantum accounts (alpha)](https://slush.app/guides/quantum-resistant-accounts-alpha).
+
 :::caution
 
 The address is post-quantum secure only after you remove every classical key from its alias set. While the original Ed25519 or ECDSA key stays in the set, an attacker who recovers that key can still sign for the address, and can replace your aliases.
@@ -253,8 +249,8 @@ FIPS 204 defines a hedged signing mode, which mixes fresh randomness into each s
 ## What are the limitations of ML-DSA-65 on Sui? {#limitations}
 
 - zkLogin does not accept an ML-DSA-65 key as its ephemeral key. zkLogin proofs rely on classical cryptography, so a post-quantum ephemeral key does not make a zkLogin address post-quantum.
-- Mainnet and Testnet accept ML-DSA-65 signatures for transactions, but their Move frameworks have no ML-DSA-65 verification function. On Devnet, Move verifies ML-DSA-65 signatures with `sui::mldsa::mldsa65_verify`. To verify a Sui account signature in Move, split the serialized signature `0x07 || signature || public_key`, and pass `blake2b256(intent || bcs(value))` as the message.
-- Validator keys do not change. Protocol keys stay BLS12-381, and network and worker keys stay Ed25519. Post-quantum validator keys are a separate effort.
+- Move on Mainnet cannot verify ML-DSA-65 signatures. On Devnet and Testnet, Move verifies them with `sui::mldsa::mldsa65_verify` from protocol version 148. To verify a Sui account signature in Move, split the serialized signature `0x07 || signature || public_key`, and pass `blake2b256(intent || bcs(value))` as the message.
+- ML-DSA-65 does not change validator keys. Protocol keys stay BLS12-381, and network and worker keys stay Ed25519. From protocol version 148, validators on Devnet can also register post-quantum public keys in their metadata. That work is separate from ML-DSA-65 account signatures.
 - The Sui Ledger app and the YubiKey external signer do not sign with ML-DSA-65 yet. Hardware wallets such as Ledger are actively working to bring ML-DSA signing to their devices in production, and Ledger's roadmap targets 2027. See [What Ledger Is Doing To Prepare for Post-Quantum Cryptography](https://www.ledger.com/blog-preparing-post-quantum-cryptography). Check that a wallet supports ML-DSA-65 signing before you create keys for it.
 - Wallets and explorers need updated SDKs to sign or display ML-DSA-65 signatures. Rust consumers need `sui-sdk-types` 0.5.0 or later, and `sui-crypto` 0.5.0 or later with the `mldsa65` feature. TypeScript consumers need `@mysten/sui` 2.38.0 or later.
 - Sui CLI versions before 1.86 report ML-DSA-65 signatures as invalid in `sui keytool decode-or-verify-tx` and `sui keytool decode-multi-sig`. The network still accepts these signatures.
