@@ -126,7 +126,7 @@ public struct AdminCap<phantom T> has key, store {
 
 #### Method signatures
 
-The `AdminCap` here acts both as an admin capability and a type insurance, encoding the information of the asset type that is allowed to be deleted with this ticket. This function should assert that the asset `T` is burnable and return a `BurnTicket<T>`:
+The `AdminCap` here acts both as an admin capability and a type insurance, encoding the information of the asset type that is allowed to be deleted with this ticket. This function should assert that the asset `T` is burnable (the `burnable` field of the `AdminCap` is `true`) before it returns a `BurnTicket<T>`:
 
 ```move
 public fun mint_burn_ticket<T>(
@@ -136,7 +136,7 @@ public fun mint_burn_ticket<T>(
 ): BurnTicket<T>
 ```
 
-Burning on the user side requires accessing the shared `Treasury` object. This function burns the tokenized asset and decreases the supply:
+Burning on the user side requires accessing the shared `Treasury` object. This function should assert that the `tokenized_asset_id` in the ticket matches the ID of `self`. It then burns the tokenized asset and decreases the supply:
 
 ```move
 public fun burn_with_ticket<T>(
