@@ -176,7 +176,7 @@ Rotate an agent's key on a schedule, and immediately when you suspect a leak. Wh
 2. **Authorize the new key.** The funder or owner issues a new authorization that names the new address as the spender:
    - **Allowance:** Issue a new allowance to the new address. A direct allowance cannot change its spender address, so issue a new allowance, or keep the address and rotate its key with an [address alias](/onchain-finance/asset-custody/address-aliases#how-do-i-rotate-keys-without-migrating-assets). See [Can you change the spender?](/onchain-finance/allowances/allowances-faq#can-you-change-the-spender).
    - **Spend account grant:** The owner creates a new spend account grant on the same spend account for the new delegate key address (`spend_account::create_policy_grant`).
-3. **Switch the agent to the new key.** Deploy the agent with the new key, and confirm that a small payment succeeds.
+3. **Switch the agent to the new key.** Deploy the agent with the new key, so that it loads the new secret at startup with `Ed25519Keypair.fromSecretKey()` or creates its KMS signer from the new KMS key. Confirm that a small payment succeeds.
 4. **Revoke the old authorization.** The funder revokes the old allowance (see [Revoke an allowance](/onchain-finance/allowances/using-allowances#revoke-an-allowance)), or the owner revokes the old spend account grant (`spend_account::revoke_grant`, which is terminal). Any later spend signed by the old key fails onchain.
 5. **Destroy the old key material.** Delete the old secret from the secrets manager, or schedule deletion of the old KMS key. For a SuiPay MCP agent, the local credentials file holds the old key, so replace it as well.
 
