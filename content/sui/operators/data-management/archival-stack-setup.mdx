@@ -220,6 +220,7 @@ That one command backfills from genesis and then indexes at the tip. There is no
 | `--first-checkpoint` | No | Start checkpoint for pipelines with no watermark. Default 0. |
 | `--last-checkpoint` | No | Inclusive stop checkpoint. |
 | `--metrics-address` | No | Prometheus bind address. Default `0.0.0.0:9184`. |
+| `--rpc-listen-address` | No | Address for the indexer's gRPC health protocol (`grpc.health.v1`). This does not apply to `sui-kv-rpc`, which serves `GET /health` over HTTP on port 8081. See [Health check](#health-check). |
 | `--write-legacy-data` | No | Do not set this. |
 
 The indexer allows exactly one checkpoint source (`--remote-store-gcs`, `--remote-store-url`, `--rpc-api-url`, and so on); passing two is a startup error. `--streaming-url` is not one of them and runs alongside whichever you pick.
@@ -384,7 +385,7 @@ Run `sui-kv-rpc --config-schema` to print the full JSON Schema with per-field do
 | `ledger-history` | See List API tuning | List API tuning. |
 | `stages` | See Read stages | Read concurrency tuning. |
 
-`sui-kv-rpc` always serves the three List APIs, so the `kvstore_tx_seq_digest`, `kvstore_transaction_dimensions`, and `kvstore_event_dimensions` pipelines (with the default `bitmap-schema`) must run, and their watermarks bound the served checkpoint. It ignores the `enable-list-apis` and `enable-experimental-query-apis` settings, so config files that still set them keep loading.
+`sui-kv-rpc` always serves the three List APIs, so the `kvstore_tx_seq_digest`, `kvstore_transaction_dimensions`, and `kvstore_event_dimensions` pipelines must run, and their watermarks bound the served checkpoint. It ignores the `enable-list-apis` and `enable-experimental-query-apis` settings, so config files that still set them keep loading.
 
 The old positional and flag form (`<INSTANCE_ID>`, `<ADDRESS>`, `--credentials`, `--tls-cert`, and so on) still works, takes precedence over the config file, and logs a deprecation warning. Use the config file.
 
