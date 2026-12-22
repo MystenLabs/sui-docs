@@ -55,12 +55,6 @@ You can use ML-DSA-65 in 3 ways:
 - Add an ML-DSA-65 key as a member of a [multisig](/develop/transactions/transaction-auth/multisig).
 - Keep an existing address and let an ML-DSA-65 key sign for it with [address aliases](/develop/transactions/transaction-auth/address-aliases).
 
-:::info
-
-Devnet and Testnet accept ML-DSA-65 signatures. Mainnet accepts them from protocol version 145.
-
-:::
-
 ## How do ML-DSA-65 keys and signatures work on Sui? {#how-it-works}
 
 ML-DSA-65 uses the same `flag || sig || pk` signature structure as Ed25519, Secp256k1, and Secp256r1, with flag `0x07`. The address is the BLAKE2b-256 hash of `0x07 || pk`, the same rule as for [other schemes](/develop/transactions/transaction-auth/auth-overview#address-format).
@@ -74,7 +68,7 @@ ML-DSA-65 uses the same `flag || sig || pk` signature structure as Ed25519, Secp
 
 The private key is the 32-byte seed that FIPS 204 key generation expands into the full key pair. The Sui keystore and the `suiprivkey` Bech32 encoding store this seed with flag `0x07`.
 
-A serialized ML-DSA-65 signature (5,262 bytes) is about 54 times the size of a serialized Ed25519 signature (97 bytes). A transfer signed by one ML-DSA-65 key serializes to about 5.5KB. The 128KB transaction size limit applies to the transaction data and all its signatures together. Gasless transactions, which have a gas price of 0 and no gas payment objects, have a smaller 16KB limit set by the protocol config parameter `gasless_max_tx_size_bytes`. This limit fits a single ML-DSA-65 signature or a 2-of-3 ML-DSA-65 multisig (about 12.5KB), but not a larger ML-DSA-65 multisig such as 3-of-5.
+A serialized ML-DSA-65 signature (5,262 bytes) is about 54 times the size of a serialized Ed25519 signature (97 bytes). A transfer signed by one ML-DSA-65 key serializes to about 5.5KB. The 128KB transaction size limit applies to the transaction data and all its signatures together. Gasless transactions, which have a gas price of 0 and no gas payment objects, have smaller limits. Before protocol version 148, the transaction data and its signatures must fit in 16KB together (`gasless_max_tx_size_bytes`). From protocol version 148, the signatures have their own 16KB limit (`gasless_max_signatures_size_bytes`), and the transaction data has an 8KB limit. Under both rules, a gasless transaction fits a single ML-DSA-65 signature or a 2-of-3 ML-DSA-65 multisig (about 12.5KB), but not a 3-of-5 ML-DSA-65 multisig (about 19.7KB).
 
 ### Which derivation path do ML-DSA-65 keys use? {#derivation-path}
 
@@ -253,8 +247,8 @@ FIPS 204 defines a hedged signing mode, which mixes fresh randomness into each s
 ## What are the limitations of ML-DSA-65 on Sui? {#limitations}
 
 - zkLogin does not accept an ML-DSA-65 key as its ephemeral key. zkLogin proofs rely on classical cryptography, so a post-quantum ephemeral key does not make a zkLogin address post-quantum.
-- Mainnet and Testnet accept ML-DSA-65 signatures for transactions, but their Move frameworks have no ML-DSA-65 verification function. On Devnet, Move verifies ML-DSA-65 signatures with `sui::mldsa::mldsa65_verify`. To verify a Sui account signature in Move, split the serialized signature `0x07 || signature || public_key`, and pass `blake2b256(intent || bcs(value))` as the message.
-- Validator keys do not change. Protocol keys stay BLS12-381, and network and worker keys stay Ed25519. Post-quantum validator keys are a separate effort.
+- Move on Mainnet cannot verify ML-DSA-65 signatures. On Devnet and Testnet, Move verifies them with `sui::mldsa::mldsa65_verify` from protocol version 148. To verify a Sui account signature in Move, split the serialized signature `0x07 || signature || public_key`, and pass `blake2b256(intent || bcs(value))` as the message.
+- ML-DSA-65 does not change validator keys. Protocol keys stay BLS12-381, and network and worker keys stay Ed25519. From protocol version 148, validators on Devnet can also register post-quantum public keys in their metadata. That work is separate from ML-DSA-65 account signatures.
 - The Sui Ledger app and the YubiKey external signer do not sign with ML-DSA-65 yet. Hardware wallets such as Ledger are actively working to bring ML-DSA signing to their devices in production, and Ledger's roadmap targets 2027. See [What Ledger Is Doing To Prepare for Post-Quantum Cryptography](https://www.ledger.com/blog-preparing-post-quantum-cryptography). Check that a wallet supports ML-DSA-65 signing before you create keys for it.
 - Wallets and explorers need updated SDKs to sign or display ML-DSA-65 signatures. Rust consumers need `sui-sdk-types` 0.5.0 or later, and `sui-crypto` 0.5.0 or later with the `mldsa65` feature. TypeScript consumers need `@mysten/sui` 2.38.0 or later.
 - Sui CLI versions before 1.86 report ML-DSA-65 signatures as invalid in `sui keytool decode-or-verify-tx` and `sui keytool decode-multi-sig`. The network still accepts these signatures.
