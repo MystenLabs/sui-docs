@@ -200,8 +200,8 @@ tx.moveCall({
 
 `put_back` also checks what you return and aborts in these cases:
 
-- `EWrongValue`: The object you return is not the object you borrowed. Its ID does not match the borrowed object, which means you tried to swap the `Referent` value with another object of the same type. Return the same object that `get_asset` returned.
-- `EWrongBorrow`: The `Borrow` you pass belongs to a different `Referent`. Pass the `Borrow` that `get_asset` returned together with the asset.
+- `EWrongValue`: The ID of the object you return does not match the object ID that the `Borrow` recorded. This happens when you return a different object of the same type, or when you pass a `Borrow` from a different `get_asset` call. Return the object and the `Borrow` that the same `get_asset` call returned.
+- `EWrongBorrow`: The object matches the `Borrow`, but a different `Referent` issued the `Borrow`. This happens when you return an object and its `Borrow` to a `Referent` other than the one they came from. Return them to the `AssetManager` you borrowed from.
 
 The borrow module defines these abort codes as follows:
 
