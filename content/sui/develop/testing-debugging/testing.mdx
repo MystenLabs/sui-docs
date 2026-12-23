@@ -183,7 +183,7 @@ Key operations:
 | `scenario.ctx()` | Get the current transaction context |
 | `scenario.end()` | End the scenario and clean up |
 
-To use a shared object in a scenario, call `test_scenario::take_shared<T>(&scenario)` to take it and `test_scenario::return_shared(obj)` to give it back. Always pair `take_shared` with `return_shared` within the same transaction block. Owned objects taken with `take_from_sender` can be returned, transferred, or destroyed; they do not need to be returned to the sender.
+Always pair `take_shared` with `return_shared` within the same transaction block. Owned objects taken with `take_from_sender` can be returned, transferred, or destroyed; they do not need to be returned to the sender.
 
 For a complete walkthrough with access control, cross-module interactions, and transaction effects inspection, see the [scenario testing example app](https://github.com/MystenLabs/sui-move-bootcamp/tree/solution/G1/scenario).
 
@@ -200,7 +200,7 @@ Use `std::unit_test::destroy` for cleanup, not `sui::test_utils::destroy`, which
 
 To create vectors in tests, use the `vector[]` literal syntax instead of `vector::empty()`.
 
-The `std::unit_test` module is part of the Move standard library (`move-stdlib`), which is why the table links there. Import the module with `use std::unit_test;` and call `unit_test::destroy(obj)`, as the following example shows.
+The `std::unit_test` module is part of the Move standard library (`move-stdlib`) and is test-only, so import it with `use std::unit_test;` only in a `#[test_only]` module or behind a `#[test_only]` attribute.
 
 Example using `std::unit_test::destroy` to clean up an object without writing a custom destructor:
 
