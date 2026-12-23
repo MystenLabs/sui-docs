@@ -67,7 +67,7 @@ public struct TodoList has key {
 }
 ```
 
-The `key` ability marks this struct as a Sui object. The `id` field of type `UID` holds the globally unique ID that every Sui object has, so it gives each instance a unique onchain identifier. When you create a value of this type and transfer it to an address, it becomes an owned object on Sui.
+The `key` ability marks this struct as a Sui object. The `id` field of type `UID` gives each instance a unique onchain identifier. When you create a value of this type and transfer it to an address, it becomes an owned object on Sui.
 
 ## What is party object ownership?
 
@@ -78,7 +78,7 @@ The object model has 2 related owner types:
 - **`ConsensusAddressOwner`:** A single address exclusively owns the object, and Sui sequences it through consensus.
 - **`Party`:** Sui sequences the object through consensus with per-address permissions. Each listed address receives a subset of permission flags, and addresses not explicitly listed fall back to the default permissions.
 
-`party_transfer` and `public_party_transfer` assert that the `Party` value passes `is_single_owner`: the `default` permissions must be `NO_PERMISSIONS`, and `members` must hold exactly 1 address with `ALL_PERMISSIONS`. For any other `Party` value, the call aborts with `EInvalidPartyPermissions` and the message `Party transfer is currently limited to one party.` The `party::single_owner` function builds a `Party` value that meets these conditions. Sui then records the object owner as `ConsensusAddressOwner` for that address, so you cannot currently use either function to grant different per-address permissions to several members or to set non-empty `default` permissions.
+`party_transfer` and `public_party_transfer` assert that the `Party` value passes `is_single_owner`: the `default` permissions must be `NO_PERMISSIONS`, and `members` must hold exactly 1 address with `ALL_PERMISSIONS`. For any other `Party` value, the call aborts with `EInvalidPartyPermissions`. The `party::single_owner` function builds a `Party` value that meets these conditions. Sui then records the object owner as `ConsensusAddressOwner` for that address, so you cannot currently use either function to grant different per-address permissions to several members or to set non-empty `default` permissions.
 
 ## Where are the party transfer functions defined?
 
