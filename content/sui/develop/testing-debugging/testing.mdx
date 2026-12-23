@@ -78,6 +78,7 @@ Key points:
 - Call `tx_context::dummy()` to create a transaction context for testing without a real transaction.
 - Objects with the `key` ability contain a `UID` that must be created with `object::new`. Transfer or destroy every object before the test ends to avoid resource safety errors.
 - Use `assert!` to verify expected values. The second argument is an error code that appears in the test output if the assertion fails.
+- For equality checks, use the `assert_eq!` macro from `std::unit_test`. It gives better error messages than `assert!`. See [Test utilities](#test-utilities).
 
 ### Test-only code
 
@@ -132,7 +133,7 @@ You can also match on other failure types:
 
 ## Scenario testing with `test_scenario`
 
-Unit tests execute in a single transaction context. Real Sui transactions involve multiple steps, multiple senders, and objects that move between addresses. The `test_scenario` module simulates this by maintaining a virtual object store and advancing through transactions.
+Unit tests execute in a single transaction context. Real Sui transactions involve multiple steps, multiple senders, and objects that move between addresses. The `test_scenario` module simulates this by maintaining a virtual object store and advancing through transactions. The virtual object store is a test-only record of the objects that each transaction creates, transfers, and shares. It exists only while the test runs and does not read or write onchain state.
 
 ```move
 #[test]
@@ -182,7 +183,7 @@ Key operations:
 | `scenario.ctx()` | Get the current transaction context |
 | `scenario.end()` | End the scenario and clean up |
 
-Always pair `take_shared` with `return_shared` within the same transaction block. Owned objects taken with `take_from_sender` can be returned, transferred, or destroyed; they do not need to be returned to the sender.
+To use a shared object in a scenario, call `test_scenario::take_shared<T>(&scenario)` to take it and `test_scenario::return_shared(obj)` to give it back. Always pair `take_shared` with `return_shared` within the same transaction block. Owned objects taken with `take_from_sender` can be returned, transferred, or destroyed; they do not need to be returned to the sender.
 
 For a complete walkthrough with access control, cross-module interactions, and transaction effects inspection, see the [scenario testing example app](https://github.com/MystenLabs/sui-move-bootcamp/tree/solution/G1/scenario).
 
@@ -198,6 +199,8 @@ The Sui framework provides several modules that simplify common testing tasks:
 Use `std::unit_test::destroy` for cleanup, not `sui::test_utils::destroy`, which is deprecated.
 
 To create vectors in tests, use the `vector[]` literal syntax instead of `vector::empty()`.
+
+The `std::unit_test` module is part of the Move standard library (`move-stdlib`), which is why the table links there. Import the module with `use std::unit_test;` and call `unit_test::destroy(obj)`, as the following example shows.
 
 Example using `std::unit_test::destroy` to clean up an object without writing a custom destructor:
 
