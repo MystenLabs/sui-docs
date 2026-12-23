@@ -61,7 +61,7 @@ You can use input objects to the PTB, objects created by the PTB (like `MakeMove
 
 The Sui framework includes a [borrow](https://github.com/MystenLabs/sui/blob/main/crates/sui-framework/docs/sui/borrow.md) module that hands out an object by value while guaranteeing that it comes back unchanged. The module provides access to an object by value but builds a model that makes it impossible to destroy, transfer, or wrap the object retrieved. The borrow module exposes a `Referent` object that wraps another object (the object you want to reference). The module uses the hot potato pattern (through a `Borrow` instance, a value that you cannot drop or save anywhere, so it must be consumed in the same transaction that retrieves it) to allow retrieval of the wrapped object by value. Within the same PTB, the module then forces the object to be returned to the `Referent`. The `Borrow` instance guarantees that the object returned is the same that was retrieved.
 
-As an example, consider the following module stub that exposes an object (`Asset`) and a function (`use_asset`) to use that object. The `Referent` wraps the object, and wrapping requires the `store` ability, so the type you want to borrow must have `store`. The `Asset` struct in the stub has both `key` and `store`.
+As an example, consider the following module stub that exposes an object (`Asset`) and a function (`use_asset`) to use that object. `Referent<T>` requires `T` to have both the `key` and `store` abilities, so the type you want to borrow must have both. The `Asset` struct in the stub has `key` and `store`.
 
 ```move
 module a_module {
