@@ -61,7 +61,7 @@ You can use input objects to the PTB, objects created by the PTB (like `MakeMove
 
 The Sui framework includes a [borrow](https://github.com/MystenLabs/sui/blob/main/crates/sui-framework/docs/sui/borrow.md) module that hands out an object by value while guaranteeing that it comes back unchanged. The module provides access to an object by value but builds a model that makes it impossible to destroy, transfer, or wrap the object retrieved. The borrow module exposes a `Referent` object that wraps another object (the object you want to reference). The module uses the hot potato pattern (through a `Borrow` instance, a value that you cannot drop or save anywhere, so it must be consumed in the same transaction that retrieves it) to allow retrieval of the wrapped object by value. Within the same PTB, the module then forces the object to be returned to the `Referent`. The `Borrow` instance guarantees that the object returned is the same that was retrieved.
 
-As an example, consider the following module stub that exposes an object (`Asset`) and a function (`use_asset`) to use that object.
+As an example, consider the following module stub that exposes an object (`Asset`) and a function (`use_asset`) to use that object. `Referent<T>` requires `T` to have both the `key` and `store` abilities, so the type you want to borrow must have both. The `Asset` struct in the stub has `key` and `store`.
 
 ```move
 module a_module {
@@ -196,7 +196,14 @@ tx.moveCall({
 
 `Borrow` declares no abilities, so a PTB cannot store, drop, or transfer it. The only way to finish the transaction is to pass it to `return_asset`, which calls `borrow::put_back`. If no command consumes the `Borrow`, the transaction fails with an `UnusedValueWithoutDrop` execution error, and none of its commands take effect.
 
-`put_back` also checks what you return. It aborts with `EWrongValue` if the object ID does not match the borrowed object, and with `EWrongBorrow` if the `Borrow` belongs to a different `Referent`:
+### What do `EWrongValue` and `EWrongBorrow` mean?
+
+`put_back` also checks what you return and aborts in these cases:
+
+- `EWrongValue`: The ID of the object you return does not match the object ID that the `Borrow` recorded. This happens when you return a different object of the same type, or when you pass a `Borrow` from a different `get_asset` call. Return the object and the `Borrow` that the same `get_asset` call returned.
+- `EWrongBorrow`: The object matches the `Borrow`, but a different `Referent` issued the `Borrow`. This happens when you return an object and its `Borrow` to a `Referent` other than the one they came from. Return them to the `AssetManager` you borrowed from.
+
+The borrow module defines these abort codes as follows:
 
 ```move
 /// The `Borrow` does not match the `Referent`.
@@ -213,4 +220,4 @@ The borrowing rules still apply:
 
 - A command cannot take or mutably borrow a value while an immutable borrow of it is active.
 - A mutable borrow requires unique usage.
-- Once a command takes a value, no later command can use it. The transaction fails with an `ArgumentWithoutValue` command argument error.
+- Once a command takes a value, no later command can use it. The transaction fails with an `ArgumentWithoutValue` command argument error, which means the argument location no longer holds a value that a command can use. In the example, do not pass `asset` to any command after `return_asset`.
