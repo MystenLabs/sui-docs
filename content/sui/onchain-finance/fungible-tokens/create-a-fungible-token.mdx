@@ -87,13 +87,15 @@ Both creation methods return a `CurrencyInitializer<T>` that allows for addition
 
 ## How do I create a currency?
 
-To create a currency with the Currency Standard:
+To create a currency with the Currency Standard, follow these steps. Steps 1 to 4 apply to both creation flows. Step 5 applies to One-Time Witness creation only.
 
 1. Publish a package that defines your coin type.
-2. Call `coin_registry::new_currency` after publishing, or call `coin_registry::new_currency_with_otw` in the package's `init` function, to get a `CurrencyInitializer<T>` and a `TreasuryCap<T>`.
+2. Get a `CurrencyInitializer<T>` and a `TreasuryCap<T>`:
+   - **Standard creation:** Call `coin_registry::new_currency` after publishing.
+   - **One-Time Witness creation:** Call `coin_registry::new_currency_with_otw` in the package's `init` function.
 3. Optionally, add deny-list support by calling `make_regulated` on the `CurrencyInitializer` before you call `finalize`. To lock the supply, mint the total supply with the `TreasuryCap`, then call `make_supply_fixed` or `make_supply_burn_only`.
 4. Call `finalize` to complete currency creation. The `finalize` function returns the `MetadataCap<T>`.
-5. For One-Time Witness creation only, call `coin_registry::finalize_registration` in a second transaction to place the currency into the registry.
+5. **One-Time Witness creation only:** Call `coin_registry::finalize_registration` in a second transaction to place the currency into the registry. Skip this step for standard creation.
 
 ## Standard creation (recommended)
 
@@ -163,7 +165,7 @@ The `make_regulated` function takes a `bool` parameter controlling whether the c
 
 ## How do I mint and burn coins?
 
-How you mint and burn depends on the supply model:
+How you mint and burn depends on the supply model. You get the `TreasuryCap<T>` together with the `CurrencyInitializer<T>` when you call `coin_registry::new_currency` or `coin_registry::new_currency_with_otw` (see [How do I create a currency?](#how-do-i-create-a-currency)).
 
 **Uncontrolled supply:** The `TreasuryCap` holder mints and burns directly with `coin::mint` and `coin::burn`, called here in method syntax. See the [`coin` module reference](/references/framework/sui_sui/coin):
 
@@ -230,4 +232,8 @@ The `make_supply_burn_only` function takes the `TreasuryCap` by value and conver
 - `burn`: Burns a `Coin<T>`.
 - `burn_balance`: Burns a `Balance<T>`.
 
-Both functions abort with `ESupplyNotBurnOnly` if the `Currency` does not have a burn-only supply state. Each burn decreases the value that `total_supply` returns. You cannot make a supply fixed or burn-only twice.
+Each burn decreases the value that `total_supply` returns. You cannot make a supply fixed or burn-only twice.
+
+### Why does a burn abort with `ESupplyNotBurnOnly`?
+
+Both `burn` and `burn_balance` abort with `ESupplyNotBurnOnly` (`Cannot burn on a non burn-only supply`) if the `Currency` does not have a burn-only supply state. Call these functions only on a currency that you configured with `make_supply_burn_only`. With an uncontrolled supply, the `TreasuryCap` holder burns with `coin::burn` instead. With a fixed supply, burning is not possible.
