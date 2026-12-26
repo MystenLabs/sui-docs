@@ -54,7 +54,7 @@ The protocol supports 2 core flows:
 
 - **Deposit:**
   1. You send BTC to the Hashi deposit address derived for your Sui address. The `@mysten/hashi` SDK returns it from `client.hashi.generateDepositAddress({ suiAddress })`.
-  2. You notify Hashi by calling `hashi::deposit::deposit` on Sui with the Bitcoin transaction ID, output index, and amount (`client.hashi.deposit` in the SDK).
+  2. You notify Hashi by calling `hashi::deposit::deposit` on Sui with the Bitcoin transaction ID, output index, and amount (`client.hashi.deposit` in the SDK). This call only registers the deposit; it does not mint the coin, because minting happens in the next step after Bitcoin confirmation and committee approval.
   3. After the Bitcoin network confirms the transaction and the committee approves the deposit, Hashi mints an equivalent `Coin<BTC>` and delivers it to your address. For the full flow, see [Deposit](https://mystenlabs.github.io/hashi/design/deposit/).
 - **Withdrawal:**
   1. You burn your `Coin<BTC>` on Sui and specify a Bitcoin destination address.

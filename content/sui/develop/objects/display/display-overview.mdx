@@ -59,7 +59,7 @@ Check out the [interactive preview application](/develop/objects/display/display
 
 Object Display V2 is the current Object Display standard. The legacy standard, Display V1, used an event-discovery model. V2 replaces it with a registry-backed model, which means each object type `T` has one deterministic `Display<T>` derived from the global display registry and that type. This makes the display for any type predictable: there is exactly one `Display<T>` for each type, and it comes from the registry.
 
-Use the `sui::display_registry` APIs when creating a display from Move code. For legacy displays, use `migrate_v1_to_v2` only if you are explicitly migrating a V1 display that has no V2 display yet.
+Use the `sui::display_registry` APIs when creating a display from Move code: the package or type owner calls `display_registry::new_with_publisher<T>`, sets its fields, and shares it. For legacy displays, use `migrate_v1_to_v2` only if you are explicitly migrating a V1 display that has no V2 display yet.
 
 ### What features does Display V2 add?
 
@@ -85,7 +85,7 @@ To migrate a legacy display, call `migrate_v1_to_v2` on the `DisplayRegistry` ob
         let (_display, _cap) = registry.migrate_v1_to_v2(legacy_display, scenario.ctx());
 ```
 
-Each type has only one V2 display, so a second migration for the same type aborts with `EDisplayAlreadyExists`. To create a V2 display for a type that has no V1 display, call `new_with_publisher<T>` with the package `Publisher` instead:
+Each type has only one V2 display, so a second migration for the same type aborts with `EDisplayAlreadyExists`. To create a V2 display for a type that has no V1 display, call `new_with_publisher<T>` with the package `Publisher` instead. The package or type owner holds that `Publisher` and must explicitly create and then maintain the display; for the full call reference, see [How do I create a display?](/develop/objects/display/using-display#how-do-i-create-a-display):
 
 ```move
     let (display, cap) = registry.new_with_publisher<T>(&mut publisher, scenario.ctx());
