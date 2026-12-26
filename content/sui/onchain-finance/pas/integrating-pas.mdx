@@ -48,7 +48,7 @@ To integrate with the Permissioned Assets Standard (PAS), you must:
 
 4. Set template commands so clients can build [programmable transaction blocks](/develop/transactions/ptbs/prog-txn-blocks) (PTBs) automatically. See [How do I set template commands?](#how-do-i-set-template-commands).
 
-These pieces fit together as follows: the policy names which approval witness each action requires, your approval function checks a `Request` and stamps it with that witness, and the template tells clients which approval function to call. Clients then build a PTB that creates the request, runs your approval, and resolves it (see [How clients use templates](#how-clients-use-templates)).
+These pieces fit together as follows: the policy names which approval witness each action requires, your approval function checks a `Request` and stamps it with that witness, and the template tells clients which approval function to call. Each request is a hot potato: a value with no `drop` or `store` ability, so the transaction aborts if it does not resolve the request. Clients then build a PTB that creates the request, runs your approval, and resolves it (see [How clients use templates](#how-clients-use-templates)).
 
 You can use PAS through the [TypeScript package](https://www.npmjs.com/package/@mysten/pas) or learn more in the [GitHub repo](https://github.com/MystenLabs/pas).
 
@@ -64,7 +64,7 @@ public struct MyTransferApproval() has drop;
 public struct MyClawbackApproval() has drop;
 ```
 
-You can define one witness type per action to serve as its approval. You register each witness independently in the policy, and each witness can optionally have its own template command.
+You define one witness type per action to serve as its approval; in the current version, each action supports only a single approval witness. You register each witness independently in the policy, and each witness can optionally have its own template command.
 
 The policy names the witness required for each action, and your approval function passes that witness to `request.approve()` once its checks pass, so the witness type is what links an action to your approval logic.
 
@@ -92,7 +92,7 @@ policy.share();
 
 In this example, `T` is your currency type, the same type as `C` in `Policy<Balance<C>>`. The `namespace` argument is the shared, singleton `pas::namespace::Namespace` object that the PAS package creates when it is published. Pass it as `&mut Namespace`. See [Namespace](/onchain-finance/pas/pas-architecture#namespace).
 
-Supported actions are `"send_funds"`, `"unlock_funds"`, and `"clawback_funds"`.
+Supported actions are `"send_funds"`, `"unlock_funds"`, and `"clawback_funds"`. You also use the `PolicyCap` to remove action approvals, which makes requests for that action unresolvable.
 
 ## How do I define approval logic?
 
