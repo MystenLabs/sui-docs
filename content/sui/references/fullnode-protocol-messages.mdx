@@ -40,3 +40,26 @@ Messages with more than 4 non-`oneof` fields show only a summary here. Use the *
 See also: [Enum and Scalar Type Definitions](fullnode-protocol-types) | [Methods](fullnode-protocol) | [Proto source files](https://github.com/MystenLabs/sui-apis/tree/main/proto)
 
 <Protocol />
+
+## What is the `zklogin_guardian::EnclaveKeyRegistered` event?
+
+`EnclaveKeyRegistered` is a Move event in the `sui::zklogin_guardian` module, not a gRPC message. The module keeps a registry of enclave signing keys authorized to act as zkLogin guardians. The registry emits `EnclaveKeyRegistered` each time an enclave signing key becomes active, and `EnclaveKeyRemoved` each time the operator removes a key from the active set.
+
+```move
+/// Emitted when an enclave signing key becomes active.
+public struct EnclaveKeyRegistered has copy, drop {
+    key_index: u8,
+    public_key: vector<u8>,
+}
+```
+
+The event carries 2 fields:
+
+- `key_index`: The slot that holds the key. The registry has 128 fixed slots indexed from 0 to 127.
+- `public_key`: The enclave public key bytes.
+
+The registry fills the first empty slot. Removing a key frees its slot immediately and leaves all other key indices unchanged, so a later registration can reuse the same `key_index`. To track the active key set offchain, apply `EnclaveKeyRegistered` and `EnclaveKeyRemoved` events in order and key your view by `key_index`.
+
+A registration fails, and emits no event, when the attestation PCR measurements do not match the approved policy, when the key is already registered, or when all 128 slots are full. Only the configured operator can remove a key.
+
+The registry exists only on networks with a zkLogin guardian policy. Protocol version 148 allows a network-specific zkLogin guardian policy with a Devnet policy. Anyone can create the shared registry once by calling `create_zklogin_guardian_state` in the Sui system package.
