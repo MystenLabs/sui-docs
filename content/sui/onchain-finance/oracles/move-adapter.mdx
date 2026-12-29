@@ -56,7 +56,7 @@ builder_paths:
 
 Reading a provider feed directly scatters two concerns across every call site: the provider's data shape, and the safety checks. An adapter collapses both into one module. Consumers call the adapter, never the provider, so the price shape and every guard live in one place, and swapping or adding a provider never touches a consumer.
 
-The reference module lives in `examples/oracle-adapter/move`, with the adapter in `sources/price_adapter.move` and its tests in `tests/price_adapter_tests.move`. It builds and its tests pass against the real Pyth Testnet package with `sui move test`.
+The reference module lives in `examples/oracle-adapter/move`, with the adapter in `sources/price_adapter.move` and its tests in `tests/price_adapter_tests.move`. Every code block on this page is extracted from those two files, so open them in the example directory for the complete module. It builds and its tests pass against the real Pyth Testnet package with `sui move test`.
 
 ## What price type does the adapter return?
 
@@ -125,7 +125,7 @@ The suite in `tests/price_adapter_tests.move` contains these tests:
 
 The guard tests build a `Price` with `pa::new_for_testing`, and the freshness tests set the clock with the `clock_at` helper. The normalization tests build a raw Pyth price with `pa::pyth_price_for_testing` and pass it to `pa::normalize_for_testing`.
 
-The `confidence_blowout_aborts` test in `tests/price_adapter_tests.move` covers the branch where confidence is over the bound:
+The `confidence_blowout_aborts` test in `tests/price_adapter_tests.move` covers the branch where confidence is over the bound, and the remaining tests listed above live in that same file:
 
 <ImportContent source="examples/oracle-adapter/move/tests/price_adapter_tests.move" mode="code" fun="confidence_blowout_aborts" />
 
