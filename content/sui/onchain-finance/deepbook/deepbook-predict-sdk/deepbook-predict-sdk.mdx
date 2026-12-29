@@ -44,22 +44,23 @@ answer: >-
   Install @mysten/deepbook-v3 with the @mysten/sui peer dependency it names,
   then register the Predict client with client.$extend(predict({ network })).
   Mainnet needs version 2.13.0 or later, which requires @mysten/sui 2.39.1 or
-  later. Testnet needs version 3.2.0 or later, which requires @mysten/sui
-  3.1.1 or later. The client exposes transaction
+  later. Testnet needs version 3.2.0 or later. Version 3.2.0 requires
+  @mysten/sui 3.1.1 or later, and 3.2.1 requires 3.1.2 or later. The client
+  exposes transaction
   builders that return unsigned transactions, reads that simulate against a
   full node with no indexer, and pure decoders that turn an execution result's
   events into typed receipts. The SDK throws PredictInputError for input it
   rejects before building anything and PredictMoveError for a Move abort during
   a simulation.
-last_verified: 2026-11-16
-verified_against: '@mysten/deepbook-v3 2.7.0 (ts-sdks 26f6fdfa), 2.8.0 (ts-sdks 82a8cdb6), and the Testnet call targets of 2.9.0, 2.10.0, and 2.11.0 read from their npm packages (2.10.0 is the first whose Testnet targets compile Predict 5, deepbook_predict_orders 2, and Sessions 4); predict protocol version 5, deepbook_predict_orders 2, and sessions 4 on both networks (Mainnet after its Version 5 cutover), publication records at deepbookv3 046ffd1e; @mysten/deepbook-v3 2.12.0 and 2.13.0 and their @mysten/sui ^2.39.1 peer dependency read from npm 2026-11-16, 2.12.0 with the Mainnet predict v5, predict_orders v2, and account v2 call targets but sessions v3, and 2.13.0 the first with the Mainnet sessions v4 call target'
+last_verified: 2026-12-14
+verified_against: '@mysten/deepbook-v3 2.7.0 (ts-sdks 26f6fdfa), 2.8.0 (ts-sdks 82a8cdb6), and the Testnet call targets of 2.9.0, 2.10.0, and 2.11.0 read from their npm packages (2.10.0 is the first whose Testnet targets compile Predict 5, deepbook_predict_orders 2, and Sessions 4); predict protocol version 5, deepbook_predict_orders 2, and sessions 4 on Mainnet (after its Version 5 cutover), publication records at deepbookv3 046ffd1e; @mysten/deepbook-v3 2.12.0 and 2.13.0 and their @mysten/sui ^2.39.1 peer dependency read from npm 2026-11-16, 2.12.0 with the Mainnet predict v5, predict_orders v2, and account v2 call targets but sessions v3, and 2.13.0 the first with the Mainnet sessions v4 call target; Testnet predict protocol version 6, deepbook_predict_orders 3, and sessions 5 (watermarks 6, 3, and 5) and Mainnet watermarks 5, 2, and 4 re-read 2026-12-14; @mysten/deepbook-v3 3.2.0 (@mysten/sui ^3.1.1) and 3.2.1 (^3.1.2) peer dependencies read from npm'
 ---
 
 The DeepBook Predict SDK builds every Predict transaction, reads live Predict state through your Sui client, and decodes the receipts that executed transactions emit. It ships as the `/predict` subpath of the `@mysten/deepbook-v3` TypeScript package, and [DeepBook Predict](/onchain-finance/deepbook/deepbook-predict) explains the markets, positions, and pool behind each call.
 
 ## How do I install the Predict SDK? {#install}
 
-Install `@mysten/deepbook-v3` from [npm](https://www.npmjs.com/package/@mysten/deepbook-v3), together with the `@mysten/sui` peer dependency at the version that release names. Mainnet needs version 2.13.0 or later, and Testnet needs version 3.2.0 or later, as [Create the client](#client) explains. Version 2.13 requires `@mysten/sui` 2.39.1 or later, version 3.0 requires `@mysten/sui` 3.0 or later, and version 3.2 requires `@mysten/sui` 3.1.1 or later. The package requires Node.js 22 or later.
+Install `@mysten/deepbook-v3` from [npm](https://www.npmjs.com/package/@mysten/deepbook-v3), together with the `@mysten/sui` peer dependency at the version that release names. Mainnet needs version 2.13.0 or later, and Testnet needs version 3.2.0 or later, as [Create the client](#client) explains. Version 2.13 requires `@mysten/sui` 2.39.1 or later, version 3.0 requires `@mysten/sui` 3.0 or later, version 3.2.0 requires `@mysten/sui` 3.1.1 or later, and 3.2.1 requires 3.1.2 or later. The package requires Node.js 22 or later.
 
 ```sh npm2yarn
 npm install @mysten/deepbook-v3 @mysten/sui
@@ -105,7 +106,7 @@ The Predict client exposes 3 groups of members:
 
 The client also carries `wrapperIdFor(owner)`, which [Predict Accounts SDK](/onchain-finance/deepbook/deepbook-predict-sdk/accounts) covers, `queueIdFor(marketId)`, which derives a market's queue ID, and `cfg`, the `PredictConfig` that the client uses.
 
-Mainnet runs Predict protocol version 5 and Testnet version 6. On both, every mint and early sell is a queued order placed with `tx.enqueuePlan` and the other `enqueue*` builders, and `tx.mint`, its siblings, and `tx.claimSettled` always abort. Testnet's watermarks of 6 for Predict, 3 for `deepbook_predict_orders`, and 5 for Sessions retire every earlier version, so Testnet needs version 3.2.0 or later, the first release whose Testnet call targets compile Predict version 6 and `deepbook_predict_orders` version 3. Mainnet needs version 2.13.0 or later. Version 2.12.0 resolves Mainnet's Predict version 5 and `deepbook_predict_orders` version 2 but still Sessions version 3, and earlier releases also resolve Predict protocol version 4 and `deepbook_predict_orders` version 1. The watermarks of 5, 2, and 4 retire those versions, so every version-gated call such a release builds there aborts with `EPackageVersionDisabled`. `packages.predictCurrentVersion` and `packages.predictOrdersCurrentVersion` record the versions each network's call targets compile, and `packages.accountLatest` is the account call target, because a transaction cannot call an account version older than the one Predict links. `client.predict.read.executionMode()` reports `'delayed'` once the configuration records the deployment. [Predict Positions SDK](/onchain-finance/deepbook/deepbook-predict-sdk/positions#queued-orders) covers the queued path.
+Mainnet runs Predict protocol version 5 and Testnet version 6. On both, every mint and early sell is a queued order placed with `tx.enqueuePlan` and the other `enqueue*` builders, and `tx.mint`, its siblings, and `tx.claimSettled` always abort. Testnet's watermarks of 6 for Predict, 3 for `deepbook_predict_orders`, and 5 for Sessions retire every earlier version, so Testnet needs version 3.2.0 or later, the first release whose Testnet call targets compile Predict version 6 and `deepbook_predict_orders` version 3. Mainnet needs version 2.13.0 or later. Version 2.12.0 resolves Mainnet's Predict version 5 and `deepbook_predict_orders` version 2 but still Sessions version 3, and earlier releases also resolve Predict protocol version 4 and `deepbook_predict_orders` version 1. Mainnet's watermarks of 5, 2, and 4 retire those versions, so every version-gated call such a release builds there aborts with `EPackageVersionDisabled`. `packages.predictCurrentVersion` and `packages.predictOrdersCurrentVersion` record the versions each network's call targets compile, and `packages.accountLatest` is the account call target, because a transaction cannot call an account version older than the one Predict links. `client.predict.read.executionMode()` reports `'delayed'` once the configuration records the deployment. [Predict Positions SDK](/onchain-finance/deepbook/deepbook-predict-sdk/positions#queued-orders) covers the queued path.
 
 ## Configuration {#configuration}
 

@@ -72,8 +72,8 @@ answer: >-
   DeepBook Predict trading lives in the deepbook_predict::expiry_market module.
   One shared ExpiryMarket object holds each expiry's cash, exposure index, and
   pause flag. You load a transaction-local Pricer with load_live_pricer and
-  estimate a trade with quote_mint. Both networks run protocol version 5, and
-  every trade is a queued order: you place one through the
+  estimate a trade with quote_mint. Mainnet runs protocol version 5 and Testnet
+  protocol version 6, and on both every trade is a queued order: you place one through the
   deepbook_predict_orders package, it fills at Pyth's signed price for an
   instant about 800 ms later or the queue refunds it, and a filled mint stays
   in the market's queue as an Open record that settlement pays automatically.
@@ -83,8 +83,8 @@ answer: >-
   redeem_live, redeem_settled, and redeem_settled_permissionless keep their
   signatures and always abort with EDelayedExecutionRequired. Settlement is the
   permissionless try_settle.
-last_verified: 2026-11-17
-verified_against: deepbookv3 046ffd1e (predict protocol version 5, deepbook_predict_orders protocol version 2, and sessions protocol version 4, the source Testnet runs and Mainnet's Version 5 upgrade builds); Testnet ProtocolConfig, OrderDesk, and SessionsConfig re-read 2026-11-12 at watermarks 5, 2, and 4, with no fee-band template, the default builder fee cap, and a 0.15 to 0.75 template entry band; both OrderDesk policies read and identical; Mainnet ProtocolConfig, OrderDesk, and SessionsConfig re-read 2026-11-17 after its Version 5 cutover at watermarks 5, 2, and 4, with the same fee-band template, builder fee cap, template entry band, and no_trade_window_ms as Testnet; queued-order examples at MystenLabs/sui 856527de type-checked against @mysten/deepbook-v3 2.11.0, and again against 2.13.0 with @mysten/sui 2.39.1 on 2026-11-16 (strike selection reads each market's own entry band)
+last_verified: 2026-12-10
+verified_against: deepbookv3 046ffd1e (predict protocol version 5, deepbook_predict_orders protocol version 2, and sessions protocol version 4, the source Mainnet's Version 5 upgrade builds); deepbookv3 53d2ebbe (predict protocol version 6, deepbook_predict_orders protocol version 3, and sessions protocol version 5, the source Testnet runs, with its watermarks 6, 3, and 5, both fee schedules, and a 0.15 to 0.85 entry band read 2026-12-10, and Mainnet's 0.15 to 0.85 template entry band read the same day); Testnet ProtocolConfig, OrderDesk, and SessionsConfig re-read 2026-11-12 at watermarks 5, 2, and 4, with no fee-band template, the default builder fee cap, and a 0.15 to 0.75 template entry band; both OrderDesk policies read and identical; Mainnet ProtocolConfig, OrderDesk, and SessionsConfig re-read 2026-11-17 after its Version 5 cutover at watermarks 5, 2, and 4, with the same fee-band template, builder fee cap, template entry band, and no_trade_window_ms as Testnet; queued-order examples at MystenLabs/sui 856527de type-checked against @mysten/deepbook-v3 2.11.0, and again against 2.13.0 with @mysten/sui 2.39.1 on 2026-11-16 (strike selection reads each market's own entry band)
 ---
 
 Trading on DeepBook Predict runs through the `deepbook_predict::expiry_market` module and, from protocol version 4, through the `queue` module of the `deepbook_predict_orders` package. One shared `ExpiryMarket` object exists per underlying and expiry, and it owns that expiry's USDC custody, strike exposure index, congestion estimator, mint pause flag, and flush stamp. Every call on this page is a `public fun` that you invoke from a programmable transaction block with a `moveCall`. Several of them take values only another command in the same block can produce, a transaction-local `Pricer` and a single-use account `Auth`, so plan the whole flow as one block.
@@ -93,7 +93,7 @@ The module lives at [`packages/predict/sources/expiry_market.move`](https://gith
 
 :::info
 
-Both networks run Predict protocol version 5. Every trade is a queued order placed through the `deepbook_predict_orders` package, which [Queued orders](#queued-orders) covers. The immediate mint, live-redeem, and settled-redeem functions keep their signatures and always abort with `EDelayedExecutionRequired`, as [Retired immediate trades](#mint-a-position) and [Retired settled redemption](#redeem-a-position) describe.
+Mainnet runs Predict protocol version 5 and Testnet runs protocol version 6, which adds per-underlying fee schedules and leaves the trading entrypoints unchanged. Every trade is a queued order placed through the `deepbook_predict_orders` package, which [Queued orders](#queued-orders) covers. The immediate mint, live-redeem, and settled-redeem functions keep their signatures and always abort with `EDelayedExecutionRequired`, as [Retired immediate trades](#mint-a-position) and [Retired settled redemption](#redeem-a-position) describe.
 
 :::
 
@@ -783,9 +783,9 @@ The order fee is per order, not per contract. A fill moves it into market cash, 
 
 | **Package** | **Floor** | **Bumped by** | **Testnet value** | **Mainnet value** |
 | --- | --- | --- | --- | --- |
-| `deepbook_predict` | `ProtocolConfig.version_watermark` | `protocol_config::bump_version_watermark` | `5` | `5` |
-| `deepbook_predict_orders` | `OrderDesk.version_watermark` | `desk::bump_version_watermark` | `2` | `2` |
-| `sessions` | `SessionsConfig.version_watermark` | `session_config::bump_version_watermark` | `4` | `4` |
+| `deepbook_predict` | `ProtocolConfig.version_watermark` | `protocol_config::bump_version_watermark` | `6` | `5` |
+| `deepbook_predict_orders` | `OrderDesk.version_watermark` | `desk::bump_version_watermark` | `3` | `2` |
+| `sessions` | `SessionsConfig.version_watermark` | `session_config::bump_version_watermark` | `5` | `4` |
 
 A package runs the dependency versions it linked at publication, so the order-flow package and Sessions need relinking to each new Predict version before Predict's watermark retires the old one. An order-flow package still linked to a retired Predict version aborts on every call into Predict. A Sessions package linked to one aborts its Predict wrappers, while placing orders directly keeps working.
 
@@ -1069,6 +1069,7 @@ Aborts from other modules reach these calls too. The admission rules of `strike_
 - `EEwmaRetired` (`14`), from the retired EWMA setters
 - `EBuilderFeeCutoverNotReached` (`16`), when an order names a builder before the watermark reached 5
 - `ESettledRedeemRetired` (`17`), from the retired settled-redeem keeper allowlist setters
+- `EUnderlyingFeesCutoverNotReached` (`18`), on protocol version 6, when `set_underlying_fees` runs before the watermark reached 6
 
 `ETradeWindowClosed` (`7`) belongs to the retired immediate trades, and no live path raises it. A queued order's placement can also abort inside `pricing` with `EPythForwardRequired` (`19`) while `use_pyth_spot_for_forward` is off, and the order-flow package raises the codes in [Order-flow package errors](#queue-errors).
 
@@ -1129,11 +1130,11 @@ The 2 ordinary reasons a first order fails are admission rules that live in `dee
 | `2` | `EInvalidFeeProbability` | A probability above `1.0` reached the Bernoulli fee curve. |
 | `3` | `EPremiumBelowMinimum` | The premium is below the `min_premium` floor of `1_000_000` base units, which is 1 USDC. |
 
-The minimum premium is the size floor, and it is the one an integrator meets first. Premium is `quantity * entry_probability`, so the smallest admissible quantity is `1 / max_entry_probability` USDC of payout at best, and it rises as the strike moves away from the money. Each market snapshots its band at creation, from the template or narrower when the market's creator asked for a narrower band. The template band is `0.15` to `0.75` on both networks. With the `0.75` maximum, the smallest admissible quantity is about `1.34` USDC of payout. At an entry probability of `0.25`, the smallest admissible quantity is `4` USDC of payout, rounded up to the lot size.
+The minimum premium is the size floor, and it is the one an integrator meets first. Premium is `quantity * entry_probability`, so the smallest admissible quantity is `1 / max_entry_probability` USDC of payout at best, and it rises as the strike moves away from the money. Each market snapshots its band at creation, from the template or, on Testnet, from its underlying's [fee schedule](/onchain-finance/deepbook/deepbook-predict/contract-information#fee-terms), or narrower when the market's creator asked for a narrower band. The band is `0.15` to `0.85` on both networks: the template's on Mainnet, and each underlying's own on Testnet. With the `0.85` maximum, the smallest admissible quantity is about `1.18` USDC of payout. At an entry probability of `0.25`, the smallest admissible quantity is `4` USDC of payout, rounded up to the lot size.
 
 The entry-probability band is the other rule. A strike far enough out of the money prices below `min_entry_probability`, and admission rejects it before computing the premium. The band is narrow on both networks, so a strike far from the money, including a window's reference strike once the price has moved away from it, can fall outside it. Read the market's band with the SDK's `read.feePolicy` rather than assuming one.
 
-A two-sided range meets the band at each finite boundary as well: the probability that settlement ends above the lower strike and the probability that it ends at or below the higher strike must each sit inside the band. On a market with the `0.15` to `0.75` template band, a range with a 0.9 probability of settling above its lower strike and a 0.4 probability of settling above its higher strike has a range probability of 0.5, inside the band, yet admission refuses it, because 0.9 exceeds the `0.75` maximum. The range probability is the 2 boundary probabilities summed, minus 1, so a band whose maximum is `m` admits ranges only up to a range probability of `2m - 1`: up to 0.5 under a `0.75` maximum, and none under a maximum of `0.50` or lower.
+A two-sided range meets the band at each finite boundary as well: the probability that settlement ends above the lower strike and the probability that it ends at or below the higher strike must each sit inside the band. On a market with the `0.15` to `0.85` band, a range with a 0.9 probability of settling above its lower strike and a 0.4 probability of settling above its higher strike has a range probability of 0.5, inside the band, yet admission refuses it, because 0.9 exceeds the `0.85` maximum. The range probability is the 2 boundary probabilities summed, minus 1, so a band whose maximum is `m` admits ranges only up to a range probability of `2m - 1`: up to 0.7 under a `0.85` maximum, and none under a maximum of `0.50` or lower.
 
 Because error numbers repeat across modules, the number alone identifies nothing. Read the module out of the abort location before you look the number up. Code `3` is `EPremiumBelowMinimum` in `strike_exposure_config`, `EMintProbabilityAboveMax` in `expiry_market`, `EReferenceTickAlreadySet` in `strike_exposure`, and `EInvalidQuantity` in `order`. See [Strikes and Ticks](/onchain-finance/deepbook/deepbook-predict/contract-information/market-keys) for the `order` and `strike_exposure` tables.
 
